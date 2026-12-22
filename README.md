@@ -48,8 +48,8 @@ npm run test:body
 
 | Path | What it holds |
 |---|---|
-| `site/body/` | The app: `index.html`, `app.mjs`, the part notes, close-ups, stories and motions, plus the built data (`data/`), narration (`audio/`) and close-up pictures (`img/`). |
-| `site/v2/` | Version 2 of the app: the same website with new bodies built from one atlas ([how version 2 is made](docs/how-v2-is-made.md)). Not deployed yet. `BODY_SITE=v2 npm run serve:body` serves it. |
+| `site/body/` | Version 1 of the app, kept for rolling back: `index.html`, `app.mjs`, the part notes, close-ups, stories and motions, plus the built data (`data/`), narration (`audio/`) and close-up pictures (`img/`). |
+| `site/v2/` | Version 2 of the app: the same website with new bodies built from one atlas ([how version 2 is made](docs/how-v2-is-made.md)). This is what anatomy.wooten-labs.com serves. `BODY_SITE=v2 npm run serve:body` serves it. |
 | `scripts/v2/` | The build of version 2's bodies, and its checks. |
 | `site/index.html` | The earlier single-page pelvis model. The female build still opens it to generate her vulva and clitoris (`scripts/body/export-pelvic-detail.mjs`). |
 | `scripts/body/` | The build that turns the source models into `site/body/data/`, and its checks: `build-male.mjs`, then `build-female.mjs` ([how to rebuild](docs/how-it-is-made.md)). |

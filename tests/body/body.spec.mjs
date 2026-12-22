@@ -139,6 +139,20 @@ test.describe('moving', () => {
 test.describe('clothing', () => {
   test.use({ reducedMotion: 'reduce' });
   for (const sex of ['male', 'female']) {
+    test(`${sex}: under solid skin only the eyes and the inside of the nose are drawn, and the rest comes as the skin clears`, async ({ page }) => {
+      test.skip(process.env.BODY_SITE !== 'v2', 'version 1 draws what lies under the skin');
+      await open(page, { sex });
+      const drawn = () => model(page, () => { const m = window.bodyModel; return m.body().parts.filter(part => part.layer !== 'skin' && m.opacityOf(part.index) > 0).map(part => part.name); });
+      const beneath = await drawn();
+      expect(beneath).toEqual(expect.arrayContaining(['Left iris', 'Right iris', 'Left sclera', 'Mucosa of nasal cavity']));
+      expect(beneath.filter(name => !/sclera|iris|lens|eyeball|eyelid|nasal cavity/i.test(name))).toEqual([]);
+      await model(page, () => { window.bodyModel.setPeel(0.05); return window.bodyModel.ready(); });
+      expect((await drawn()).length).toBeGreaterThan(1000);
+      /* as solid as the slide has them, not faded in from nothing */
+      expect(await model(page, () => { const m = window.bodyModel; return m.body().parts.filter(part => ['skeleton', 'organs'].includes(part.layer) && m.opacityOf(part.index) > 0 && m.opacityOf(part.index) < 0.9).length; })).toBe(0);
+      await model(page, () => { window.bodyModel.setPeel(0); return window.bodyModel.ready(); });
+      expect(await drawn()).toEqual(beneath);
+    });
     test(`${sex}: the body opens clothed and solid, and has no switch to take the clothes off`, async ({ page }) => {
       await open(page, { sex });
       const skin = await model(page, () => window.bodyModel.findPart('Skin'));

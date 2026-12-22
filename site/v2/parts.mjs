@@ -103,6 +103,10 @@ export const TOUR = [
    The cornea and the fluid behind it are clear: drawn solid they hid the iris and the pupil. The lens is drawn dark, as
    the eye's story draws it, so that it shows as the pupil through the hole in the iris. */
 export const SHOWN_WHEN_CHOSEN = /platysma$|cornea$|^anterior chamber of/i;
+
+/* What is seen past solid skin, through its openings: the eyes, the plates of the eyelids and the inside of the nose. The rest is not drawn under
+   it: here and there a cartilage or a nerve lies within a fraction of a millimetre of the skin and showed as a mark on it. */
+export const SEEN_PAST_SKIN = /^(left|right) (sclera|iris|lens)$|^tarsal plate of|^suspensory ligament of (left|right) (eyeball|lens)$|^mucosa of nasal cavity$/i;
 /* Never drawn: the eyelid lifter's tendon, which BodyParts3D has twice, once as part of the muscle and once on its own
    in the same place. Drawn together the two fight for the same surface and show as a patchwork. */
 export const NEVER_DRAWN = /^tendon of (left|right) levator palpebrae superioris/i;

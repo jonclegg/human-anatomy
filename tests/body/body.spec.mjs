@@ -146,8 +146,10 @@ test.describe('clothing', () => {
       const beneath = await drawn();
       expect(beneath).toEqual(expect.arrayContaining(['Left iris', 'Right iris', 'Left sclera', 'Mucosa of nasal cavity']));
       expect(beneath.filter(name => !/sclera|iris|lens|eyeball|eyelid|nasal cavity/i.test(name))).toEqual([]);
-      await model(page, () => { window.bodyModel.setPeel(0.5); return window.bodyModel.ready(); });
+      await model(page, () => { window.bodyModel.setPeel(0.05); return window.bodyModel.ready(); });
       expect((await drawn()).length).toBeGreaterThan(1000);
+      /* as solid as the slide has them, not faded in from nothing */
+      expect(await model(page, () => { const m = window.bodyModel; return m.body().parts.filter(part => ['skeleton', 'organs'].includes(part.layer) && m.opacityOf(part.index) > 0 && m.opacityOf(part.index) < 0.9).length; })).toBe(0);
       await model(page, () => { window.bodyModel.setPeel(0); return window.bodyModel.ready(); });
       expect(await drawn()).toEqual(beneath);
     });

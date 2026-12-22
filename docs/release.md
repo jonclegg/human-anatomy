@@ -5,7 +5,7 @@ Newest first. Each entry: date, PR, what changed for people using the site, and 
 ## 2026-12-22 · Version 2: marks on the skin removed ([#7](https://github.com/jonclegg/human-anatomy/pull/7))
 
 - **For users:** the dark marks beside his nose, the flecks on both bodies, the thin cracks at his ankles and the lines between patches of his skin are gone. Skin no longer shows through his shorts or hers.
-- **What was wrong:** the atlas draws his skin as some 250 patches, which the build did not join; in the buttocks, thighs, ankles and forearms it also kept part of the skin's inner lining; and the page drew the bones, organs and nerves under solid skin, where the shallowest showed through. On the skin view only the eyes and the inside of the nose are now drawn beneath it.
+- **What was wrong:** the atlas draws his skin as some 250 patches, which the build did not join; in the buttocks, thighs, ankles and forearms it also kept part of the skin's inner lining; and the page drew the bones, organs and nerves under solid skin, where the shallowest showed through. On the skin view only the eyes, the eyelid plates and the inside of the nose are now drawn beneath it.
 - **For operators:** deploy `site/v2/` as usual; no cost change. Only his skin and shorts were rebuilt. Her files are unchanged, so her next full rebuild will start from his joined skin and should be looked over.
 
 ## 2026-12-22 · Version 2: new bodies built from one atlas ([#6](https://github.com/jonclegg/human-anatomy/pull/6))

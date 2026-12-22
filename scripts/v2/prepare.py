@@ -154,6 +154,30 @@ def tone(entry, slots):
     return numpy.array(pale + [False] * 64)[numpy.minimum(slots, 63)].astype(numpy.int64)
 
 
+def joined_skin(regions):
+    """The atlas draws the skin as some 250 regions. Joined here, with the hair apart: neighbours share their border points
+    to within .02 mm, and those are made one, so that no crack or edge of light runs along a border.
+    Most regions are 3 mm thick: an outer wall, its copy as the lining (the second half of the points, or the first), and a
+    rim between them. The lining is told by which half it is, since in the buttocks, thighs, ankles and forearms the atlas
+    has part of it in the outer wall's colour; left in, it lay inside the body as a second skin."""
+    pieces = defaultdict(list)
+    for entry, points, triangles, slots in regions:
+        materials = numpy.array([(name or '') for name in entry['materials']] + [''] * 64); drawn = materials[numpy.minimum(slots, 63)]; low = points[triangles].mean(1)[:, 1] < 110
+        lining, second = drawn == 'Skin-in', (triangles >= len(points) // 2).sum(1); outer = drawn != 'Black'
+        if lining.any():
+            walls = [(lining & (second == corners)).sum() for corners in (0, 3)]
+            if len(points) % 2 or min(walls): raise ValueError(f"{entry['name']}: its lining is not one half of it")
+            outer &= second == (0 if walls[1] else 3)
+        for kind, chosen in (('Pubic hair', (drawn == 'Black') & low), ('Hair', (drawn == 'Black') & ~low), ('Skin', outer)):
+            if chosen.any(): pieces[kind].append(part_of(points, triangles, numpy.zeros(len(triangles), numpy.int64), chosen))
+    joined = {}
+    for kind, parts in pieces.items():
+        start = numpy.cumsum([0] + [len(points) for points, _, _ in parts])
+        mesh = numpy.concatenate([part[0] for part in parts]), numpy.concatenate([part[1] + first for part, first in zip(parts, start)]), numpy.concatenate([part[2] for part in parts])
+        joined[kind] = welded(*mesh) if kind == 'Skin' else mesh
+    return joined
+
+
 def main(folder):
     atlas, bodyparts = Store(f'{folder}/atlas'), Store(f'{folder}/bodyparts3d'); body, notes = {}, []
     def add(name, layer, group, source, points, triangles, marks):
@@ -236,14 +260,7 @@ def main(folder):
         if around > 9: points, triangles, marks = close_hole(points, triangles, marks, loop)
     body['Stomach'] = (fields, points, triangles, marks)
 
-    # ----- the skin: the atlas draws it as regions; joined here, with the hair apart -----
-    pieces = defaultdict(list)
-    for entry, points, triangles, slots in skin:
-        materials = numpy.array([(name or '') for name in entry['materials']] + [''] * 64); drawn = materials[numpy.minimum(slots, 63)]; low = points[triangles].mean(1)[:, 1] < 110
-        for kind, chosen in (('Pubic hair', (drawn == 'Black') & low), ('Hair', (drawn == 'Black') & ~low), ('Skin', (drawn != 'Black') & (drawn != 'Skin-in'))):
-            if chosen.any(): pieces[kind].append(part_of(points, triangles, numpy.zeros(len(triangles), numpy.int64), chosen))
-    for kind, parts in pieces.items():
-        for part in parts: add(kind, 'skin', 'skin', 'Z-Anatomy', *part)
+    for kind, mesh in joined_skin(skin).items(): add(kind, 'skin', 'skin', 'Z-Anatomy', *mesh)
 
     # ----- soft parts that run through bone are pressed out of it -----
     twins = [f'{side} lateral temporomandibular ligament' for side in ('Left', 'Right')]   # each named for the other side in the atlas
@@ -252,8 +269,9 @@ def main(folder):
     for side in ('Left', 'Right'):   # the atlas calls it the quadrangular membrane, which lies inside the larynx; this one hangs the larynx from the hyoid
         body[f'{side} thyrohyoid membrane'] = ({**body[f'{side} quadrangular membrane'][0], 'name': f'{side} thyrohyoid membrane'}, *body.pop(f'{side} quadrangular membrane')[1:])
     body = press_out(body, notes)
+    # not the skin: it is fine already, and rounding deepens its creases
     fine = {'skeleton': .22, 'muscles': .3, 'organs': .2, 'skin': .4}
-    body = {name: (fields, *rounded(*mesh, fine[fields['layer']])) if fields['layer'] in fine and fields['source'] == 'Z-Anatomy' else (fields, *mesh) for name, (fields, *mesh) in body.items()}
+    body = {name: (fields, *rounded(*mesh, fine[fields['layer']])) if fields['layer'] in fine and fields['source'] == 'Z-Anatomy' and name != 'Skin' else (fields, *mesh) for name, (fields, *mesh) in body.items()}
     write(f'{folder}/male', list(body.values()))
     for note in notes: print(note)
     count = defaultdict(int)

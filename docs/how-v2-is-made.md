@@ -25,7 +25,7 @@ Known limits:
 
 1. `scripts/v2/export-atlas.py` exports every structure of the atlas, unchanged.
 2. `scripts/v2/bodyparts3d.py` reads BodyParts3D.
-3. `scripts/v2/prepare.py` chooses what is shown, names it, and corrects the atlas. Each correction is listed there with its reason. Examples: jaw-joint ligaments labelled with the wrong side, a membrane of the larynx with the wrong name, and parts left out of place.
+3. `scripts/v2/prepare.py` chooses what is shown, names it, and corrects the atlas. Each correction is listed there with its reason. Examples: jaw-joint ligaments labelled with the wrong side, a membrane of the larynx with the wrong name, and parts left out of place. It also joins the atlas's 250 patches of skin into one surface and leaves out their inner lining.
 4. `scripts/v2/press.py` moves soft parts that run through a bone to the outside of it. A move that would distort the part is refused.
 5. `scripts/v2/pack.mjs` simplifies the meshes and writes the files the page loads. Tendon and cartilage keep a paler tone.
 

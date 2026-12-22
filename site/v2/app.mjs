@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LAYER_INFO, GROUP_INFO, VIEW_INFO, TOUR, colourOf, SHOWN_WHEN_CHOSEN, NEVER_DRAWN } from './parts.mjs';
+import { LAYER_INFO, GROUP_INFO, VIEW_INFO, TOUR, colourOf, SHOWN_WHEN_CHOSEN, SEEN_PAST_SKIN, NEVER_DRAWN } from './parts.mjs';
 import { REGIONS, GROUPS, DETAILS, ALL, indexParts, regionContext, sideOfPart } from './closeups.mjs';
 import { MOTIONS } from './motions.mjs';
 import { STORIES } from './stories.mjs';
@@ -417,6 +417,8 @@ function loadLayer(body, layer) {
 }
 /* the clothing (data/<sex>/clothing.glb), its colours in the file; not a part, so it is neither listed nor picked */
 const CLOTH = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+/* the cloth is drawn 3 mm nearer the eye, along the line of sight, which leaves it where it is on the screen: skin that just reaches it does not show through */
+CLOTH.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz -= 0.3 * normalize(mvPosition.xyz);\ngl_Position = projectionMatrix * mvPosition;'); };
 const CUT_PLANE = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);   // keeps x < 0, as the parts' own cut does
 renderer.localClippingEnabled = true;
 function loadClothing(body) {
@@ -515,12 +517,15 @@ function applyVisibility() {
   if ((CLOTH.clippingPlanes?.length || 0) !== (state.cut ? 1 : 0)) { CLOTH.clippingPlanes = state.cut ? [CUT_PLANE] : []; CLOTH.needsUpdate = true; }
   const colours = stateTexture.colour.image.data, flags = stateTexture.flags.image.data;
   const chosen = new Set(selectedParts()), isolate = isolating(), colour = new THREE.Color(), live = moving() ? MOTIONS[state.region] : null;
+  /* under solid skin nothing inside is drawn; it comes as the skin starts to clear, so that it does not appear at once */
+  const beneath = state.region || state.cut || state.layers.skin === 'off' ? 1 : Math.min(1, (1 - state.body) / 0.15);
   body.parts.forEach((part, index) => {
     const mode = state.layers[part.layer];
     let opacity = state.blend ? state.blend[part.layer] : mode === 'solid' ? 1 : mode === 'ghost' ? GHOST : 0;
     if (part.layer === 'skin') opacity = mode === 'off' || (state.clothed && !revealed() && !state.region && /pubic hair/i.test(part.name)) ? 0 : state.body * (live?.skin ?? 1);
     else if (around) opacity = around.own.has(index) ? 1 : around.context.has(index) ? GHOST * (live?.context ?? 1) : 0;   // a close-up: its parts, and its context faint
     if (mode === 'solid' && !state.blend && view.xray.includes(part.layer)) opacity = 1 - (1 - GHOST) * state.xray;
+    if (part.layer !== 'skin' && !isolate && !SEEN_PAST_SKIN.test(part.name)) opacity *= beneath;
     if (SHOWN_WHEN_CHOSEN.test(part.name) && !chosen.has(index)) opacity = 0;
     if (NEVER_DRAWN.test(part.name)) opacity = 0;
     if (isolate) opacity = chosen.has(index) ? 1 : Math.min(opacity, part.layer === 'skin' ? Math.min(0.05, state.rest) : state.rest);

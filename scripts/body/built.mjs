@@ -3,10 +3,13 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { readFileSync } from 'node:fs';
+import { TONE } from './mesh.mjs';
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
-export const builtFolder = sex => new URL(`../../site/body/data/${sex}/`, import.meta.url);
+/* the site whose bodies are read and written: BODY_SITE=v2 for site/v2 */
+export const V2 = process.env.BODY_SITE === 'v2';
+export const builtFolder = sex => new URL(`../../site/${process.env.BODY_SITE || 'body'}/data/${sex}/`, import.meta.url);
 export const readParts = sex => JSON.parse(readFileSync(new URL('parts.json', builtFolder(sex)), 'utf8'));
 
 /* a layer's structures: [{ part (index into parts.json), positions (model frame, cm), indices }] */
@@ -29,14 +32,14 @@ export async function readLayerFile(path) {
   const byPart = new Map();
   const indices = index.getArray();
   for (let t = 0; t < indices.length; t += 3) {
-    const id = owner[indices[t]];
-    let entry = byPart.get(id); if (!entry) byPart.set(id, entry = { part: id, map: new Map(), positions: [], indices: [] });
+    const id = owner[indices[t]] % TONE;
+    let entry = byPart.get(id); if (!entry) byPart.set(id, entry = { part: id, map: new Map(), positions: [], indices: [], tones: [] });
     for (let c = 0; c < 3; c++) {
       const v = indices[t + c];
       let local = entry.map.get(v);
-      if (local === undefined) { local = entry.positions.length / 3; entry.map.set(v, local); entry.positions.push(world[3 * v], world[3 * v + 1], world[3 * v + 2]); }
+      if (local === undefined) { local = entry.positions.length / 3; entry.map.set(v, local); entry.positions.push(world[3 * v], world[3 * v + 1], world[3 * v + 2]); entry.tones.push(Math.floor(owner[v] / TONE)); }
       entry.indices.push(local);
     }
   }
-  return [...byPart.values()].map(entry => ({ part: entry.part, positions: Float32Array.from(entry.positions), indices: Uint32Array.from(entry.indices) }));
+  return [...byPart.values()].map(entry => ({ part: entry.part, positions: Float32Array.from(entry.positions), indices: Uint32Array.from(entry.indices), ...(entry.tones.some(tone => tone > 0) ? { tones: Uint8Array.from(entry.tones) } : {}) }));
 }

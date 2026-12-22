@@ -251,17 +251,20 @@ export function poseMakeHuman(body, target, log = console.log) {
     ['foot' + side]: ['lowerShin' + side, `foot.${side}`],
   });
   /* sizes: { hand, foot }, how many times larger than in this pose the other shape's hands and feet are drawn, each
-     about its own wrist or ankle (MakeHuman's woman has a child's hands and feet) */
-  const poseOther = (other, sizes = {}) => {
+     about its own wrist or ankle (MakeHuman's woman has a child's hands and feet)
+     lengths: { shin, foot }, how many times longer than in this pose the shin is drawn from knee to ankle, and how many
+     times taller the foot from ankle to sole */
+  const poseOther = (other, sizes = {}, lengths = {}) => {
     /* the trunk's depth and curve are given height by height: the other shape's trunk is read at the matching height */
     const span = body => [trunkMap(scale(add(body.bones['upperleg01.L'].head, body.bones['upperleg01.R'].head), 0.5))[1], trunkMap(body.bones.neck01.head)[1]];
     const [myHips, myNeck] = span({ bones }), [theirHips, theirNeck] = span(other);
     const theirs = { trunk: p => { const q = trunkMap(p), [, a, b] = rowAt(myHips + (q[1] - theirHips) * (myNeck - myHips) / (theirNeck - theirHips)); return [q[0], q[1], a * q[2] + b]; } };
     for (const [name, [parent, bone]] of Object.entries(JOINT)) {
       const mine = bones[bone].head, joint = other.bones[bone].head, map = maps[name], parentMap = parent === 'trunk' ? bent : maps[parent];
-      const size = sizes[name.slice(0, -1)] ?? 1, origin = map([0, 0, 0]), columns = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(axis => scale(sub(map(axis), origin), size));
+      const limb = name.slice(0, -1), side = name.at(-1), longer = lengths[limb === 'lowerShin' ? 'shin' : limb] ?? 1, way = limb === 'foot' ? [0, 1, 0] : /shin/i.test(limb) ? unit(sub(other.bones[`foot.${side}`].head, joint)) : [0, 0, 0];
+      const size = sizes[limb] ?? 1, origin = map([0, 0, 0]), columns = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(axis => scale(sub(map(axis), origin), size));
       const base = add(theirs[parent](joint), sub(map(mine), parentMap(mine)));
-      theirs[name] = p => { const d = sub(p, joint); return [0, 1, 2].map(c => base[c] + columns[0][c] * d[0] + columns[1][c] * d[1] + columns[2][c] * d[2]); };
+      theirs[name] = p => { const straight = sub(p, joint), d = add(straight, scale(way, (longer - 1) * dot(straight, way))); return [0, 1, 2].map(c => base[c] + columns[0][c] * d[0] + columns[1][c] * d[1] + columns[2][c] * d[2]); };
     }
     return { positions: blended(other.positions, theirs, theirs.trunk), place: (bone, point) => theirs[segmentOf(bone)](point) };
   };

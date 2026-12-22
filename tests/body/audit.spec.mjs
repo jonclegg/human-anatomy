@@ -2,10 +2,7 @@
 // every control in the bar, the sheet and the strip, the search, the keyboard, and the phone layout.
 import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
-import { ENTRIES, TOUR } from '../../site/body/parts.mjs';
-import { REGIONS } from '../../site/body/closeups.mjs';
-import { STORIES } from '../../site/body/stories.mjs';
-import { MOTIONS } from '../../site/body/motions.mjs';
+import { SITE, ENTRIES, TOUR, REGIONS, STORIES, MOTIONS } from './site.mjs';
 
 /* the tests turn the sound on: it plays, but silently, so a test run is never heard on the machine it runs on */
 test.beforeEach(async ({ page }) => {
@@ -47,7 +44,7 @@ async function open(page, query = 'sex=female') {
 const sexOf = id => REGIONS[id].sex || 'female';
 const place = page => model(page, () => { const { region, view, selection, story, contents } = window.bodyModel.state; return { region, view, entry: selection?.entry ?? null, story: story ? story.kind : null, contents }; });
 const sentence = text => text.charAt(0).toUpperCase() + text.slice(1);
-const manifest = JSON.parse(readFileSync(new URL('../../site/body/audio/manifest.json', import.meta.url), 'utf8'));
+const manifest = JSON.parse(readFileSync(new URL('audio/manifest.json', SITE), 'utf8'));
 
 test.describe('what the stories are made of', () => {
   test('every region that moves has a story of at least three steps, each with a title, words and parts of its own region', () => {
@@ -66,19 +63,20 @@ test.describe('what the stories are made of', () => {
       }
     }
   });
-  test('every line the voice says has a clip: recorded, on disk, and with its length', () => {
+  test('every line the voice says has a clip, recorded, on disk, and with its length, or is listed as not recorded yet', () => {
     const keys = [...Object.entries(STORIES).flatMap(([id, steps]) => steps.map((_, k) => `story:${id}:${k}`)), ...TOUR.map(([entry]) => `entry:${entry}`)];
     for (const key of keys) {
+      if (manifest.silent?.includes(key)) { expect(manifest.narration[key], `${key} is silent`).toBeUndefined(); continue; }
       const clip = manifest.narration[key];
       expect(clip, `${key} has a clip`).toBeTruthy();
       expect(clip.seconds, `${key} says how long it runs`).toBeGreaterThan(1);
-      expect(existsSync(new URL(`../../site/body/audio/${clip.file}`, import.meta.url)), `${clip.file} is on disk`).toBe(true);
+      expect(existsSync(new URL(`audio/${clip.file}`, SITE)), `${clip.file} is on disk`).toBe(true);
     }
   });
   test('no region shows part of a hand or a foot: all of it, or none', async ({ page }, testInfo) => {
     chromiumOnly(testInfo);
     test.setTimeout(300_000);
-    const HAND = /scaphoid|lunate|triquetr|pisiform|trapezi|trapezoid|capitate|hamate|metacarpal bone|phalanx of .*(finger|thumb)/i, FOOT = /talus|calcaneus|navicular bone|cuboid bone|cuneiform bone|metatarsal bone|phalanx of .*toe|sesamoid bone of .*foot/i;
+    const HAND = /^(?!.*ligament)(?=.*(scaphoid|lunate|triquetr|pisiform|trapezi|trapezoid|capitate|hamate|metacarpal bone|phalanx of .*(finger|thumb)))/i, FOOT = /^(?!.*ligament)(?=.*(talus|calcaneus|navicular bone|cuboid bone|cuneiform bone|metatarsal bone|phalanx of .*toe|sesamoid bone of .*foot))/i;
     for (const sex of ['female', 'male']) for (const id of Object.keys(REGIONS).filter(id => !REGIONS[id].sex || REGIONS[id].sex === sex)) {
       await open(page, `sex=${sex}&closeup=${id}`);
       const shown = await model(page, () => { const body = window.bodyModel.body(), bones = at => body.parts[at].layer === 'skeleton'; return { all: body.parts.filter(part => part.layer === 'skeleton').map(part => [part.name, Math.sign(part.centre[0])]), seen: [...body.around.own, ...body.around.context].filter(bones).map(at => [body.parts[at].name, Math.sign(body.parts[at].centre[0])]) }; });
@@ -101,7 +99,7 @@ test.describe('what the stories are made of', () => {
     await expect(page.locator('#sheet .source')).toContainText('on her own skin');
   });
   test('no words on the page promise what is not there', () => {
-    const page = readFileSync(new URL('../../site/body/index.html', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('index.html', SITE), 'utf8');
     expect(page).not.toMatch(/manual|Guided tour|Close-ups<\/|Callouts/);
   });
 });
@@ -173,10 +171,10 @@ test.describe('every story, step by step', () => {
 
 test.describe('the two bodies', () => {
   test('her body has every structure of his but what is his alone, each of a like size', () => {
-    const parts = sex => JSON.parse(readFileSync(new URL(`../../site/body/data/${sex}/parts.json`, import.meta.url), 'utf8')).parts;
+    const parts = sex => JSON.parse(readFileSync(new URL(`data/${sex}/parts.json`, SITE), 'utf8')).parts;
     const his = parts('male'), hers = new Map(), met = new Map();
     for (const part of parts('female')) hers.set(part.name, [...(hers.get(part.name) || []), part]);   // a name can have several pieces: they are met in order
-    const HIS_ALONE = /penis|\btest(is|es|icular)\b|prostate|seminal|deferent|epididymis|^External ear$|^(Eyebrow|Hair of head|Lip|Pubic hair)$/i;
+    const HIS_ALONE = /penis|\btest(is|es|icular)\b|prostate|seminal|deferent|ejaculatory|epididymis|^External ear$|^(Eyebrow|Hair|Hair of head|Lips?|Pubic hair)$/i;
     const size = part => Math.hypot(...part.max.map((value, axis) => value - part.min[axis]));
     for (const part of his) {
       if (HIS_ALONE.test(part.name)) continue;

@@ -2,6 +2,9 @@
 // The spline (3D biharmonic kernel, |r|) maps every point of the source body smoothly so the matched points land on their
 // targets; between them it bends no more than it must.
 
+import { solveTogether, splineAt } from './together.mjs';
+
+const cellKey = (i, j, k) => ((i + 32768) * 65536 + (j + 32768)) * 65536 + (k + 32768);
 /* a grid of cells for nearest-point lookups among many points */
 export class PointGrid {
   constructor(points, cell = 1) {
@@ -12,7 +15,7 @@ export class PointGrid {
       list.push(k / 3);
     }
   }
-  key(x, y, z) { return `${Math.floor(x / this.cell)},${Math.floor(y / this.cell)},${Math.floor(z / this.cell)}`; }
+  key(x, y, z) { return cellKey(Math.floor(x / this.cell), Math.floor(y / this.cell), Math.floor(z / this.cell)); }
   /* nearest point within maxDistance: [index, distance], or [-1, Infinity] */
   nearest(x, y, z, maxDistance = Infinity) {
     const reach = Math.min(Math.ceil(maxDistance / this.cell), 40);
@@ -20,9 +23,9 @@ export class PointGrid {
     let best = -1, bestDistance = Infinity;
     for (let ring = 0; ring <= reach; ring++) {
       if (best >= 0 && (ring - 1) * this.cell > bestDistance) break;
-      for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) for (let k = -ring; k <= ring; k++) {
-        if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) !== ring) continue;
-        const list = this.cells.get(`${cx + i},${cy + j},${cz + k}`);
+      /* the cells `ring` away: all along k on the outer sheets, else the two ends */
+      for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) for (let k = -ring; k <= ring; k += ring && Math.max(Math.abs(i), Math.abs(j)) < ring ? 2 * ring : 1) {
+        const list = this.cells.get(cellKey(cx + i, cy + j, cz + k));
         if (!list) continue;
         for (const index of list) {
           const d = (this.points[3 * index] - x) ** 2 + (this.points[3 * index + 1] - y) ** 2 + (this.points[3 * index + 2] - z) ** 2;
@@ -37,7 +40,7 @@ export class PointGrid {
     const reach = Math.ceil(distance / this.cell), out = [], limit = distance * distance;
     const cx = Math.floor(x / this.cell), cy = Math.floor(y / this.cell), cz = Math.floor(z / this.cell);
     for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) for (let k = -reach; k <= reach; k++) {
-      const list = this.cells.get(`${cx + i},${cy + j},${cz + k}`);
+      const list = this.cells.get(cellKey(cx + i, cy + j, cz + k));
       if (!list) continue;
       for (const index of list) if ((this.points[3 * index] - x) ** 2 + (this.points[3 * index + 1] - y) ** 2 + (this.points[3 * index + 2] - z) ** 2 <= limit) out.push(index);
     }
@@ -129,9 +132,9 @@ export function thinPlateSpline(source, target, lambda = 0) {
     for (let k = 0; k < 4; k++) { A[i * size + n + k] = row[k]; A[(n + k) * size + i] = row[k]; }
     for (let c = 0; c < 3; c++) b[i * 3 + c] = target[3 * i + c];
   }
-  solve(A, b, size, 3);
+  if (n < 1500) solve(A, b, size, 3); else solveTogether(A, b, size, 3);
   const weights = b;
-  return (x, y, z) => {
+  const at = (x, y, z) => {
     const out = [0, 0, 0];
     for (let i = 0; i < n; i++) {
       const r = -Math.hypot(x - source[3 * i], y - source[3 * i + 1], z - source[3 * i + 2]);
@@ -140,6 +143,8 @@ export function thinPlateSpline(source, target, lambda = 0) {
     for (let c = 0; c < 3; c++) out[c] += weights[(n) * 3 + c] + weights[(n + 1) * 3 + c] * x + weights[(n + 2) * 3 + c] * y + weights[(n + 3) * 3 + c] * z;
     return out;
   };
+  at.all = points => splineAt(points, source, weights);   // many points at once
+  return at;
 }
 
 /* evenly spread sample of a point cloud: at most one point per cell of the given size */

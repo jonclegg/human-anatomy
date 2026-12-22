@@ -1,8 +1,9 @@
-// Checks the close-ups (site/body/closeups/) against the built bodies: every listed part must match structures in each
+// Checks the close-ups (site/body/closeups/, or site/v2's with BODY_SITE=v2) against the built bodies: every listed part must match structures in each
 // body that has the region, and every entry must have its text. Prints, per region and body, how many structures each
 // part takes. Usage: node scripts/body/check-closeups.mjs [region]
 import { readParts } from './built.mjs';
-import { REGIONS, ALL, indexParts, regionContext } from '../../site/body/closeups.mjs';
+
+const { REGIONS, ALL, indexParts, regionContext } = await import(new URL(`../../site/${process.env.BODY_SITE || 'body'}/closeups.mjs`, import.meta.url));
 
 const only = process.argv[2];
 let problems = 0;

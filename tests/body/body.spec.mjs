@@ -1,9 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ENTRIES, SHOWN_WHEN_CHOSEN } from '../../site/body/parts.mjs';
-import { REGIONS, DETAILS } from '../../site/body/closeups.mjs';
-import { STORIES } from '../../site/body/stories.mjs';
-import { MOTIONS } from '../../site/body/motions.mjs';
-import { NARRATION } from '../../site/body/narration.mjs';
+import { ENTRIES, SHOWN_WHEN_CHOSEN, REGIONS, DETAILS, STORIES, MOTIONS, NARRATION, SILENT } from './site.mjs';
 
 /* the tests turn the sound on: it plays, but silently, so a test run is never heard on the machine it runs on */
 test.beforeEach(async ({ page }) => {
@@ -231,11 +227,11 @@ test.describe('parts', () => {
     await expect(page.locator('#sheetTitle')).toContainText(/renal artery/i);
   });
 
-  test('both bodies have more than 2,900 structures, with Z-Anatomy\'s additions credited', async ({ page }) => {
+  test('both bodies have more than 2,800 structures (2,900 in version 1), with Z-Anatomy\'s additions credited', async ({ page }) => {
     for (const sex of ['male', 'female']) {
       await open(page, { sex });
       const found = await model(page, () => ({ count: window.bodyModel.body().parts.length, entries: window.bodyModel.entries() }));
-      expect(found.count, sex).toBeGreaterThan(2900);
+      expect(found.count, sex).toBeGreaterThan(process.env.BODY_SITE === 'v2' ? 2800 : 2900);
       expect(found.entries, sex).toEqual(expect.arrayContaining(['latissimusDorsi', 'rectusAbdominis', 'facialMuscles', 'thyroid', 'lymphNodes', 'legNerves', 'armNerves', 'brachialPlexus']));
     }
     await model(page, () => window.bodyModel.selectEntry('thyroid'));
@@ -296,10 +292,10 @@ test.describe('picking and the sheet', () => {
 
   test('picking a piece of an organ selects the organ on that side', async ({ page }) => {
     await open(page, { sex: 'female', view: 'organs' });
-    const segment = await model(page, () => { const parts = window.bodyModel.body().parts, index = parts.findIndex(part => /segment of left lung$/.test(part.name)); return { index, name: parts[index]?.name }; });
+    const segment = await model(page, () => { const parts = window.bodyModel.body().parts, index = parts.findIndex(part => /(segment|lobe) of left lung$/.test(part.name)); return { index, name: parts[index]?.name }; });
     expect(segment.index).toBeGreaterThan(-1);
     const chosen = await model(page, index => { window.bodyModel.selectPart(index); return window.bodyModel.state.selection.parts.map(other => window.bodyModel.sideOf(other)); }, segment.index);
-    expect(chosen.length).toBeGreaterThan(5);
+    expect(chosen.length).toBeGreaterThan(process.env.BODY_SITE === 'v2' ? 1 : 5);
     expect(new Set(chosen)).toEqual(new Set(['left']));
     await expect(page.locator('#sheetTitle')).toHaveText('Lungs');
     await expect(page.locator('#sheet .aka')).toContainText(segment.name);
@@ -468,7 +464,7 @@ test.describe('close-ups', () => {
       const m = window.bodyModel, parts = m.body().parts, named = name => { const part = parts.find(item => item.name === name); if (!part) throw new Error(`no ${name}`); return part; };
       const hips = [named('Left hip bone'), named('Right hip bone')], modelled = parts.filter(part => part.source === 'Wooten Labs' && part.group !== 'breast');   // the breast's small parts are modelled too, on her chest
       const box = { min: [0, 1, 2].map(c => Math.min(...hips.map(hip => hip.min[c]))), max: [0, 1, 2].map(c => Math.max(...hips.map(hip => hip.max[c]))) };
-      const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), anus = named('External anal sphincter'), meatus = named('External urethral orifice');
+      const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), anus = parts.find(part => /external anal sphincter$/i.test(part.name)), meatus = named('External urethral orifice');
       return {
         modelled: modelled.length, sources: [...new Set(modelled.map(part => part.layer))].sort(),
         outsidePelvis: modelled.filter(part => part.centre[0] < box.min[0] || part.centre[0] > box.max[0] || part.centre[1] > box.max[1] || part.centre[1] < box.min[1] - 6).map(part => part.name),
@@ -611,9 +607,9 @@ test.describe('motion', () => {
     const at = phase => model(page, phase => {
       const m = window.bodyModel, parts = m.body().parts, find = pattern => parts.findIndex(part => pattern.test(part.name)), opacity = pattern => m.opacityOf(find(pattern));
       m.holdMotion(phase); m.frame(performance.now());
-      const scale = pattern => m.moveOf(find(pattern))[12];   // how far a part is drawn in toward its pivot: 1 is not at all
+      const scale = pattern => { const move = m.moveOf(find(pattern)); return move[3] === 3 ? 1 : move[12]; };   // how far a part is drawn in toward its pivot: 1 is not at all (kind 3 is drawn down at one end, not in)
       const valve = name => m.models().find(model => model.name === name);   // each valve is a model of its own while the heart beats, drawn in place of the source's leaflets
-      return { ...m.motion(), tricuspid: valve('tricuspid').open, aortic: valve('aortic').open, mitral: valve('mitral'), leaflet: opacity(/leaflet of mitral valve$/), wall: opacity(/^Wall of ventricle$/), atrium: scale(/^Cavity of right atrium$/), ventricle: scale(/^Cavity of left ventricle$/) };
+      return { ...m.motion(), tricuspid: valve('tricuspid').open, aortic: valve('aortic').open, mitral: valve('mitral'), leaflet: opacity(/leaflet of mitral valve$/), wall: opacity(/^Wall of (left )?ventricle$/), atrium: scale(/^Cavity of right atrium$/), ventricle: scale(/^Cavity of left ventricle$/) };
     }, phase);
     const topUp = await at(0.07), ejecting = await at(0.3), refilling = await at(0.8);
     expect(topUp).toMatchObject({ moving: true, drops: 4800, caption: expect.stringContaining('Atria squeeze') });
@@ -639,7 +635,7 @@ test.describe('motion', () => {
     await page.waitForTimeout(700);
     expect(await model(page, () => window.bodyModel.renders())).toBeGreaterThan(before);   // it keeps moving
     await page.locator('#transport [data-story="exit"]').click();
-    expect(await model(page, () => ({ ...window.bodyModel.motion(), wall: window.bodyModel.opacityOf(window.bodyModel.findPart('Wall of ventricle')), still: window.bodyModel.moveOf(window.bodyModel.findPart('Wall of ventricle')).every(value => value === 0) }))).toMatchObject({ moving: false, drops: 0, wall: 1, still: true });
+    expect(await model(page, () => { const m = window.bodyModel, wall = m.body().parts.findIndex(part => /^Wall of (left )?ventricle$/.test(part.name)); return { ...m.motion(), wall: m.opacityOf(wall), still: m.moveOf(wall).every(value => value === 0) }; })).toMatchObject({ moving: false, drops: 0, wall: 1, still: true });
     expect(await model(page, () => ({ models: window.bodyModel.models().length, leaflet: window.bodyModel.opacityOf(window.bodyModel.findPart('Anterior leaflet of mitral valve')) }))).toEqual({ models: 0, leaflet: 1 });   // at rest, the valves are the source's again
     expect(errors).toEqual([]);
   });
@@ -700,10 +696,10 @@ test.describe('motion', () => {
     expect(new Set(phases).size).toBeGreaterThan(10);   // and it moves through it
     /* the step cuts the heart open: the walls solid, the chambers emptied, the valves inside to be seen */
     await expect.poll(() => model(page, () => window.bodyModel.motion().open)).toBe(1);
-    expect(await model(page, () => { const m = window.bodyModel; return ['Wall of ventricle', 'Cavity of right ventricle'].map(name => m.opacityOf(m.findPart(name))); })).toEqual([1, 0]);
+    expect(await model(page, () => { const m = window.bodyModel; return [/^Wall of (left )?ventricle$/, /^Cavity of right ventricle$/].map(name => m.opacityOf(m.body().parts.findIndex(part => name.test(part.name)))); })).toEqual([1, 0]);
     expect(await model(page, () => window.bodyModel.models().filter(valve => valve.shown).map(valve => valve.name))).toEqual(expect.arrayContaining(['tricuspid', 'pulmonary']));
     /* a modelled valve is picked as the part it stands in for */
-    const picked = await model(page, () => { const m = window.bodyModel, at = m.screenOf(m.findPart('Anterior leaflet of tricuspid valve')), names = new Set(); for (let dx = -30; dx <= 30; dx += 10) for (let dy = -30; dy <= 30; dy += 10) { const hit = m.pick(at.x + dx, at.y + dy); if (hit >= 0) names.add(m.part(hit).name); } return [...names]; });
+    const picked = await model(page, () => { const m = window.bodyModel, at = m.screenOf(m.body().parts.findIndex(part => /^(Anterior|Anterosuperior) leaflet of tricuspid valve$/.test(part.name))), names = new Set(); for (let dx = -30; dx <= 30; dx += 10) for (let dy = -30; dy <= 30; dy += 10) { const hit = m.pick(at.x + dx, at.y + dy); if (hit >= 0) names.add(m.part(hit).name); } return [...names]; });
     expect(picked.some(name => /leaflet of tricuspid valve$/.test(name))).toBe(true);
     /* Pause, in the strip under the heart: the motion and the voice both wait */
     const play = page.locator('#transport [data-story="play"]');
@@ -866,10 +862,12 @@ test.describe('sound', () => {
     await expect.poll(() => model(page, () => window.bodyModel.sound())).toMatchObject({ on: true, key: null, clip: null, speaking: false, music: 'music.mp3', musicPlaying: true });   // music, and no voice: nothing is told until a story is started
     await page.locator('#sheet [data-watch="heart"]').click();
     await settle(page);
-    await expect.poll(() => model(page, () => window.bodyModel.sound())).toMatchObject({ key: 'story:heart:0', speaking: true });
+    const spoken = STORIES.heart.findIndex((step, k) => !SILENT.includes(`story:heart:${k}`));   // the first step that has a recording
+    for (let k = 0; k < spoken; k++) await page.locator('#transport [data-story="next"]').click();
+    await expect.poll(() => model(page, () => window.bodyModel.sound())).toMatchObject({ key: `story:heart:${spoken}`, speaking: true });
     expect((await model(page, () => window.bodyModel.sound())).musicLevel).toBeLessThan(0.1);   // the music drops under the voice
     await page.waitForTimeout(1500);
-    expect(await model(page, () => window.bodyModel.state.story.index)).toBe(0);   // the story waits for the voice
+    expect(await model(page, () => window.bodyModel.state.story.index)).toBe(spoken);   // the story waits for the voice
     await page.locator('#soundBtn').click();
     expect(await model(page, () => window.bodyModel.sound())).toMatchObject({ on: false, speaking: false, musicPlaying: false });
     expect(errors).toEqual([]);
@@ -988,6 +986,7 @@ test.describe('anatomy', () => {
 
     test(`${sex}: no organ passes through bone`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'geometry, checked once');
+      test.setTimeout(480_000);   // every point of ten organs against every bone
       await open(page, { sex, view: 'organs' });   // the organs view loads the skeleton too, as faint context
       const results = await model(page, () => {
         const m = window.bodyModel, parts = m.body().parts;

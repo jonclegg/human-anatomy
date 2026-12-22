@@ -1,6 +1,6 @@
 // Takes the README's pictures (docs/*.png), its walkthrough (docs/demo.gif) and the picture a shared link shows
-// (site/body/img/share.png, 1200 x 630) from the site as it is served.
-// Usage: node scripts/body/readme-shots.mjs [stills|demo]     (needs the site served: npm run serve:body; the demo needs ffmpeg)
+// (site/body/img/share.png, 1200 x 630; with BODY_SITE=v2, site/v2's) from the site as it is served.
+// Usage: node scripts/body/readme-shots.mjs [share|stills|demo]     (share: only the shared link's picture; needs the site served: npm run serve:body; the demo needs ffmpeg)
 import { chromium, devices } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -30,7 +30,7 @@ if (only !== 'demo') {
     ['eye', 'sex=female&closeup=eye'],
     ['skeleton-male', 'sex=male', 'skeleton'],
   ];
-  for (const [name, query, view] of stills) {
+  for (const [name, query, view] of only === 'share' ? [] : stills) {
     const page = await desktop.newPage();
     await open(page, query);
     if (view) await layer(page, view);
@@ -42,8 +42,9 @@ if (only !== 'demo') {
   const share = await shareContext.newPage();
   await open(share, 'sex=female&closeup=heart');
   await share.waitForTimeout(1200);
-  await share.screenshot({ path: fileURLToPath(new URL('../../site/body/img/share.png', import.meta.url)) });
+  await share.screenshot({ path: fileURLToPath(new URL(`../../site/${process.env.BODY_SITE || 'body'}/img/share.png`, import.meta.url)) });
   await shareContext.close();
+  if (only === 'share') { await browser.close(); process.exit(); }
   const phone = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 664 }, deviceScaleFactor: 2 });
   const page = await phone.newPage();
   await open(page, 'sex=female&closeup=heart');
@@ -51,7 +52,7 @@ if (only !== 'demo') {
   await page.screenshot({ path: `${docs}phone.png` });
 }
 
-if (only !== 'stills') {
+if (!only || only === 'demo') {
   const folder = mkdtempSync(`${tmpdir()}/readme-demo-`);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: folder, size: { width: 1280, height: 800 } } });
   const page = await context.newPage();

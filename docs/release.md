@@ -2,7 +2,7 @@
 
 Newest first. Each entry: date, PR, what changed for people using the site, and what an operator must do and what it costs.
 
-## 2026-12-22 · Version 2: new bodies built from one atlas
+## 2026-12-22 · Version 2: new bodies built from one atlas ([#6](https://github.com/jonclegg/human-anatomy/pull/6))
 
 - **For users:** nothing changes yet. Version 2 is in `site/v2/` and is not deployed. It is the same website with new female and male bodies. His body comes from one atlas and is not stretched; hers is his body reshaped, with every bone kept whole and settled at its joints, plus scanned female organs. Tendon and cartilage are now drawn paler than the muscle and bone they belong to.
 - **Still open:** nobody with medical training has reviewed it. 47 new or rewritten narration lines have words on the page but no recording. The middle and inner ear are left out because the free models do not allow commercial use.

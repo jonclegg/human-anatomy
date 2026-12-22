@@ -102,8 +102,15 @@ export function compact({ positions, indices }) {
   return { positions: new Float32Array(kept), indices: out };
 }
 
-/* area-weighted vertex normals */
-export function normals({ positions, indices }) {
+/* area-weighted vertex normals; where two colours of one structure meet (tones), its points are doubled, and each pair shares its normal */
+export function normals({ positions, indices, tones }) {
+  if (tones) {
+    const first = new Map(), same = new Uint32Array(positions.length / 3);
+    for (let v = 0; v < same.length; v++) { const key = `${positions[3 * v]},${positions[3 * v + 1]},${positions[3 * v + 2]}`; if (!first.has(key)) first.set(key, v); same[v] = first.get(key); }
+    const joined = normals({ positions, indices: indices.map(v => same[v]) });
+    for (let v = 0; v < same.length; v++) if (same[v] !== v) joined.copyWithin(3 * v, 3 * same[v], 3 * same[v] + 3);
+    return joined;
+  }
   const out = new Float32Array(positions.length);
   for (let t = 0; t < indices.length; t += 3) {
     const [a, b, c] = [indices[t], indices[t + 1], indices[t + 2]].map(v => 3 * v);
@@ -139,7 +146,10 @@ export function volume({ positions, indices }) {
   return Math.abs(sum / 6);
 }
 
-/* one layer, as a GLB: a single primitive with POSITION, NORMAL and _PART (the structure's index in the sex's part list) */
+/* one layer, as a GLB: a single primitive with POSITION, NORMAL and _PART (the structure's index in the sex's part list;
+   a piece may mark some of its vertices as drawn in another colour than the rest, 1 tendon on a muscle, 2 cartilage on a
+   bone: those carry the index plus that many times TONE) */
+export const TONE = 8192;
 export async function writeLayer(pieces) {
   const vertexCount = pieces.reduce((sum, piece) => sum + piece.positions.length / 3, 0);
   const indexCount = pieces.reduce((sum, piece) => sum + piece.indices.length, 0);
@@ -147,6 +157,7 @@ export async function writeLayer(pieces) {
   let vertex = 0, index = 0;
   for (const piece of pieces) {   // a piece may bring its own normals
     positions.set(piece.positions, vertex * 3); normal.set(piece.normals || normals(piece), vertex * 3); part.fill(piece.part, vertex, vertex + piece.positions.length / 3);
+    if (piece.tones) for (let k = 0; k < piece.tones.length; k++) part[vertex + k] += TONE * piece.tones[k];
     for (let k = 0; k < piece.indices.length; k++) indices[index + k] = piece.indices[k] + vertex;
     vertex += piece.positions.length / 3; index += piece.indices.length;
   }

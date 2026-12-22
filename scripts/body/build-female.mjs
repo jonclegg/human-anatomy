@@ -11,14 +11,17 @@
 // She is dressed in MakeHuman's own clothing (CC0): a sports top and shorts, from `MakeHuman clothes (CC0)/clothes`
 // in the models folder (the makehuman_system_assets_cc0 pack of files.makehumancommunity.org).
 // Usage: node scripts/body/build-female.mjs <"Human Anatomy 3D Models" folder> <female-reproductive-3d-models folder>
-import { readParts, readLayer } from './built.mjs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { writeStore, readPoints } from '../v2/store.mjs';
+import { readParts, readLayer, builtFolder } from './built.mjs';
 import { transfer, keepUnder } from './transfer.mjs';
 import { readOrgan, FRAMES } from './hra.mjs';
 import { register, warpMesh, startMap } from './register.mjs';
 import { pushOutOf, obstacleOf, centreOf, InsideTest } from './clearance.mjs';
 import { Assembly } from './assemble.mjs';
 import { readGarment, wear, writeClothing } from './garments.mjs';
-import { bounds, soften } from './mesh.mjs';
+import { bounds, refine, soften } from './mesh.mjs';
 import { PointGrid } from './fit.mjs';
 import { LAYERS } from './systems.mjs';
 import { readDetail, detailParts, meetOpening, joinToBladder, vulvaSkin, seat, layoutForward, pressTogether, tuckUnder, hangUnderArch, partCentre } from './pelvic-detail.mjs';
@@ -32,11 +35,16 @@ const HIS_SHAPE = { 'caucasian-male-young': 1 };
 /* MakeHuman's woman has small hands and feet, and in his pose they came out at 8.6% and 11.9% of her height (a hand of
    14 cm and a foot of 19): a woman's are about 10.7% and 14.7% (Gordon 1989, ANSUR). Each is drawn this much larger. */
 const HANDS_AND_FEET = { hand: 1.22, foot: 1.22 };
+/* v2: enlarged evenly, MakeHuman's foot stood her ankle 10 cm off the floor, where 7 is usual, and its woman's shin is seven
+   tenths of her thigh, where eight is. Both brought to the shares of his height they are in him. */
+const LENGTHS = process.env.BODY_SITE === 'v2' ? { shin: 1.15, foot: 0.73 } : {};
+/* v2: the size of the bones of her hands and feet to his: a woman's of her height are about 17.8 and 24 cm long, and his are 17.7 and 25.5, with a little more flesh round hers */
+const BONES = process.env.BODY_SITE === 'v2' ? { hand: 1, foot: 0.97 } : null;
 const HER_SHAPE = { 'caucasian-female-young': 1, 'universal-female-young-averagemuscle-minweight': 0.5 };
 
 /* ---------- His body, without what is his alone ---------- */
 /* his outer ear is a part of its own; her skin has ears */
-const HIS_ALONE = /penis|penile|\btest(is|es|icular)\b|scrot|prostat|seminal|vesicular|deferent|epididym|cremaster|^urethra$|^External ear$/i;
+const HIS_ALONE = /penis|penile|\btest(is|es|icular)\b|scrot|prostat|seminal|vesicular|deferent|ejaculat|epididym|cremaster|^urethra$|^External ear$/i;
 /* The turn, size and place that carry one set of points onto another as nearly as a rigid body can (Horn's method):
    returns the map, with its scale. `from` and `to` are matching lists of positions. size: the scale to use, where it
    is not to be taken from these points. */
@@ -63,26 +71,45 @@ function likeness(from, to, size = null) {
 /* what of his hangs outside his body: his skin runs over it, and her skin has no such place */
 const OUTSIDE = /penis|penile|\btest(is|es|icular)\b|scrot|epididym/i, outside = [];
 const male = readParts('male');
-const structures = [];
+const structures = [], gonadal = [];
 let left = 0;
 for (const layer of LAYERS) for (const piece of await readLayer('male', layer)) {
   const part = male.parts[piece.part];
+  /* the vessels of the testes are, from the aorta and the great veins to the brim of the pelvis, those of the ovaries: kept that far, and led to her ovaries once those are placed */
+  if (/ testicular (artery|vein)$/.test(part.name)) { gonadal.push({ positions: piece.positions, indices: piece.indices, name: part.name.replace('testicular', 'ovarian'), layer, part }); structures.push(gonadal.at(-1)); continue; }
   if (OUTSIDE.test(part.name)) outside.push(...piece.positions);
   if (HIS_ALONE.test(part.name) || (layer === 'organs' && part.group === 'reproductive') || (layer === 'skin' && part.name !== 'Skin')) { left++; continue; }
-  structures.push({ positions: piece.positions, indices: piece.indices, name: part.name, layer, part });
+  structures.push({ ...piece, name: part.name, layer, part });
 }
 console.log(`female: ${structures.length} of his structures carried across, ${left} left out`);
+/* A flat sheet is drawn in long triangles, which would run straight where the body bends: cut short first (the
+   ligaments between the spines of the vertebrae ran straight across the hollow of her back). */
+for (const structure of structures) {
+  if (structure.layer === 'skin' || new Set(structure.tones).size > 1) continue;   // a tone for the whole of it, or none
+  const LONGEST = 3, long = (points, u, v) => Math.hypot(points[3 * u] - points[3 * v], points[3 * u + 1] - points[3 * v + 1], points[3 * u + 2] - points[3 * v + 2]) > LONGEST;
+  Object.assign(structure, refine(structure, (a, b, c, points) => long(points, a, b) || long(points, b, c) || long(points, c, a), 5));
+  if (structure.tones) structure.tones = new Uint8Array(structure.positions.length / 3).fill(structure.tones[0]);
+}
 /* The small bowel is a long soft coil, and reshaping it with the body pulls its loops out of shape. It is shared as it
    is: his coils and their mesentery, as one piece, turned, sized and placed where the reshaping would put them. */
-const SHARED = /jejunum|ileum|ileocecal|^Mesentery of small intestine$/i;
+const SHARED = /(jejunum|ileum)$|ileoca?ecal junction|^Mesentery of small intestine$/i;
 const shared = structures.filter(structure => structure.layer === 'organs' && SHARED.test(structure.name)), his = shared.map(structure => structure.positions.slice());
-/* A tooth is hard: reshaped with the body and pressed under the lips point by point, the front ones come out dented.
-   Each keeps his shape, turned and placed where the reshaping would put it. All are sized alike, by how the whole set
-   came out: a tooth sized by its own outcome was the smaller the more it had been dented. */
+/* Teeth are hard, and stand in a row: reshaped with the body and pressed under the lips point by point, the front ones
+   come out dented and out of line. The teeth of each jaw keep their shapes and their row, as one piece, turned, sized
+   and placed with the bone they stand in. */
 const teeth = structures.filter(structure => structure.layer === 'skeleton' && /\btooth$/i.test(structure.name)), hisTeeth = teeth.map(structure => structure.positions.slice());
+/* the bone they stand in: what of each jaw lies within a centimetre of a tooth */
+const JAWS = { upper: /^(Left|Right) maxilla$/, lower: /^Mandible$/ }, sockets = {};
+for (const [jaw, pattern] of Object.entries(JAWS)) {
+  const near = new PointGrid(Float32Array.from(teeth.flatMap((tooth, which) => (tooth.name.includes(` ${jaw} `) ? Array.from(hisTeeth[which]) : []))), 1);
+  sockets[jaw] = structures.filter(structure => pattern.test(structure.name)).map(bone => {
+    const points = []; for (let k = 0; k < bone.positions.length; k += 3) if (near.nearest(bone.positions[k], bone.positions[k + 1], bone.positions[k + 2], 1)[0] >= 0) points.push(k);
+    return { bone, points, his: Float32Array.from(points.flatMap(k => Array.from(bone.positions.subarray(k, k + 3)))) };
+  });
+}
 if (!outside.length) throw new Error('he has no penis or scrotum to tell his skin over them by');
 const genitals = new PointGrid(Float32Array.from(outside), 1);
-const { segment, lining, breast, rest } = transfer(structures, `${root}/MakeHuman (CC0)`, HIS_SHAPE, HER_SHAPE, { height: HEIGHT, sizes: HANDS_AND_FEET, apart: (x, y, z) => genitals.nearest(x, y, z, 2)[0] >= 0 });
+const { segment, lining, breast, rest } = transfer(structures, `${root}/MakeHuman (CC0)`, HIS_SHAPE, HER_SHAPE, { height: HEIGHT, sizes: HANDS_AND_FEET, lengths: LENGTHS, bones: BONES, apart: (x, y, z) => genitals.nearest(x, y, z, 2)[0] >= 0 });
 {
   const place = likeness(his, shared.map(structure => structure.positions));
   shared.forEach((structure, which) => { for (let k = 0; k < his[which].length; k += 3) structure.positions.set(place(his[which][k], his[which][k + 1], his[which][k + 2]), k); });
@@ -90,12 +117,12 @@ const { segment, lining, breast, rest } = transfer(structures, `${root}/MakeHuma
 }
 {
   if (!teeth.length) throw new Error('he has no teeth to share');
-  const { scale } = likeness(hisTeeth, teeth.map(structure => structure.positions));
-  teeth.forEach((structure, which) => {
-    const place = likeness([hisTeeth[which]], [structure.positions], scale);
-    for (let k = 0; k < hisTeeth[which].length; k += 3) structure.positions.set(place(hisTeeth[which][k], hisTeeth[which][k + 1], hisTeeth[which][k + 2]), k);
-  });
-  console.log(`female: his teeth shared as they are: ${teeth.length}, each at ${scale.toFixed(3)} of his size`);
+  for (const jaw of ['upper', 'lower']) {
+    const row = teeth.map((structure, which) => which).filter(which => teeth[which].name.includes(` ${jaw} `));
+    const place = likeness(sockets[jaw].map(socket => socket.his), sockets[jaw].map(({ bone, points }) => Float32Array.from(points.flatMap(k => Array.from(bone.positions.subarray(k, k + 3))))));   // where the bone round them went
+    for (const which of row) for (let k = 0; k < hisTeeth[which].length; k += 3) teeth[which].positions.set(place(hisTeeth[which][k], hisTeeth[which][k + 1], hisTeeth[which][k + 2]), k);
+    console.log(`female: his ${jaw} teeth shared as they are: ${row.length}, at ${place.scale.toFixed(3)} of their size`);
+  }
 }
 const skin = structures.find(structure => structure.layer === 'skin');
 const hers = name => { const found = structures.filter(structure => structure.name === name); if (!found.length) throw new Error(`she has no ${name}`); return found; };
@@ -111,6 +138,12 @@ for (const file of ['uterus', 'vagina', 'cervix', 'fallopian_tube_left', 'fallop
 {
   const seen = new Set();
   for (let k = 0; k < scanned.length; k++) { const key = `${scanned[k].raw}|${scanned[k].positions.length}`; if (seen.has(key)) scanned.splice(k--, 1); else seen.add(key); }
+}
+/* his bladder is drawn full, and in front of her uterus there is less room for it: a share smaller, from its neck */
+for (const { positions } of hers('Urinary bladder')) {
+  const FULL = 0.78, low = bounds(positions).min[1], neck = [0, 0, 0]; let count = 0;
+  for (let k = 0; k < positions.length; k += 3) if (positions[k + 1] < low + 0.5) { for (let c = 0; c < 3; c++) neck[c] += positions[k + c]; count++; }
+  for (let k = 0; k < positions.length; k++) positions[k] = neck[k % 3] / count + FULL * (positions[k] - neck[k % 3] / count);
 }
 /* the scan's pelvis onto hers, bone by bone, and its bladder and rectum onto hers, so that what lay between them in
    the scan (the uterus and vagina) lies between hers */
@@ -129,12 +162,21 @@ const toHer = register({ pairs, start: startMap(1, 1, hips(bone(/(pubis|ilium|is
 const added = scanned.map(mesh => ({ ...warpMesh(mesh, toHer), name: mesh.name, layer: 'organs', group: 'reproductive' }));
 /* the close-up pelvic model, placed by the same map; her scanned vagina, cervix and uterus then meet its opening */
 const detail = readDetail(toHer);
+/* v2: his perineum is longer than hers, from the root of the penis to the anus: her anal canal and what lies round it come
+   forward to where a woman's is, 3 to 5 cm behind the vaginal opening, less and less with distance */
+if (process.env.BODY_SITE === 'v2') {
+  const FORWARD = 0.8, REACH = 3, ring = bounds(Float32Array.from(structures.filter(structure => /external anal sphincter$/i.test(structure.name)).flatMap(({ positions }) => Array.from(positions)))), middle = ring.min.map((value, axis) => (value + ring.max[axis]) / 2);
+  for (const { layer, positions } of structures) {
+    if (layer === 'skin' || layer === 'skeleton') continue;
+    for (let k = 0; k < positions.length; k += 3) positions[k + 2] += FORWARD * Math.exp(-(((positions[k] - middle[0]) ** 2 + (positions[k + 1] - middle[1]) ** 2 + (positions[k + 2] - middle[2]) ** 2) / REACH ** 2));
+  }
+}
 /* Seated in her (pelvic-detail.mjs, seat): its clitoris under her pubic symphysis, a little above the floor of her
    crotch, and the vulva lying back from there along that floor. (Seated by its anus on hers it lay a hand's breadth
    too far back: her crotch is longer from front to back than the model's.) */
 {
   const lowest = meshes => meshes.flatMap(mesh => Array.from({ length: mesh.positions.length / 3 }, (_, k) => Array.from(mesh.positions.subarray(3 * k, 3 * k + 3)))).reduce((low, p) => (p[1] < low[1] ? p : low));
-  const anus = lowest(hers('External anal sphincter'));
+  const anus = lowest(structures.filter(structure => /external anal sphincter$/i.test(structure.name)));
   /* Her thighs meet under her crotch, and their skin there is no floor of it. The floor is traced along her midline
      from her crotch's height just in front of her anus (trunk skin there): the lowest of her midline skin in each
      centimetre forward, no more than a centimetre below that height (the thighs meet far lower) nor more than eight
@@ -191,6 +233,17 @@ const detail = readDetail(toHer);
   for (const side of ['Left', 'Right']) { const mesh = ovary(side), middle = centreOf([mesh]); for (let k = 0; k < mesh.positions.length; k++) mesh.positions[k] = middle[k % 3] + YOUNG * (mesh.positions[k] - middle[k % 3]); }
   console.log(`  her ${wide > 0 ? 'left' : 'right'} ovary, tube and ligaments drawn in from ${out[wide].toFixed(1)} to ${out[-wide].toFixed(1)} cm from her midline; her ovaries sized x${YOUNG}`);
 }
+/* the vessels to her ovaries: cut off just below the brim of her pelvis (the top of her sacrum) and bent, over their last ten centimetres, to end at the ovary */
+for (const vessel of gonadal) {
+  const ovary = centreOf(added.filter(mesh => mesh.name === `${vessel.name.split(' ')[0]} ovary`)), brim = bounds(hers('Sacrum')[0].positions).max[1] - 1.5, p = vessel.positions, kept = [];
+  for (let t = 0; t < vessel.indices.length; t += 3) if ([0, 1, 2].every(c => p[3 * vessel.indices[t + c] + 1] > brim)) kept.push(vessel.indices[t], vessel.indices[t + 1], vessel.indices[t + 2]);
+  const used = [...new Set(kept)], last = [0, 0, 0]; let count = 0;
+  for (const v of used) if (p[3 * v + 1] < brim + 1) { for (let c = 0; c < 3; c++) last[c] += p[3 * v + c]; count++; }
+  if (!count) throw new Error(`${vessel.name} does not reach the brim of her pelvis`);
+  const slot = new Map(used.map((v, k) => [v, k])), positions = new Float32Array(3 * used.length);
+  used.forEach((v, k) => { const t = Math.min(1, Math.max(0, 1 - (p[3 * v + 1] - brim) / 10)), share = t * t * (3 - 2 * t); for (let c = 0; c < 3; c++) positions[3 * k + c] = p[3 * v + c] + share * (ovary[c] - last[c] / count); });
+  vessel.positions = positions; vessel.indices = Uint32Array.from(kept, v => slot.get(v)); delete vessel.tones;
+}
 /* her bladder, rectum and bowel are his, and he had no uterus: where they would pass through hers, they give way,
    and so do the muscles of his pelvic floor, which had no opening for a vagina */
 const PELVIC_FLOOR = /levator ani|pubococcygeus|puborectalis|iliococcygeus|anal sphincter/i;
@@ -224,20 +277,20 @@ const PELVIC_FLOOR = /levator ani|pubococcygeus|puborectalis|iliococcygeus|anal 
   {
     const within = added.filter(mesh => /uterus|uterine segment|cervi|vagina|ovary|uterine tube/i.test(mesh.name) && !/ligament|pouch/i.test(mesh.name));
     const points = within.flatMap(mesh => Array.from({ length: mesh.positions.length / 3 }, (_, v) => Array.from(mesh.positions.subarray(3 * v, 3 * v + 3)))), centre = centreOf(within);
-    const makeWay = (name, direction, reach, most) => {
-      const bowel = hers(name), length = Math.hypot(...direction), way = direction.map(value => value / length);
+    const makeWay = (pattern, direction, reach, most) => {
+      const bowel = structures.filter(structure => structure.layer === 'organs' && pattern.test(structure.name)), length = Math.hypot(...direction), way = direction.map(value => value / length);
       const share = (x, y, z) => { const t = Math.min(1, Math.max(0, Math.hypot(x - centre[0], y - centre[1], z - centre[2]) / reach - 1)); return 1 - t * t * (3 - 2 * t); };
       const moved = (mesh, by) => { const positions = mesh.positions.slice(); for (let k = 0; k < positions.length; k += 3) { const w = by * share(positions[k], positions[k + 1], positions[k + 2]); for (let c = 0; c < 3; c++) positions[k + c] += w * way[c]; } return positions; };
       const inside = by => bowel.reduce((count, mesh) => { const test = new InsideTest({ positions: moved(mesh, by), indices: mesh.indices }, 0.25); return count + points.filter(p => test.inside(...p) === true).length; }, 0);
       const before = inside(0);
       let by = 0;
       while (by < most && inside(by) > 0) by += 0.25;
-      if (inside(by) > 0) throw new Error(`her ${name} cannot make way for her uterus within ${most} cm`);
+      if (inside(by) > 0) throw new Error(`her colon cannot make way for her uterus within ${most} cm`);
       if (by > 0) by += 0.5;   // and a little clear of them
       for (const mesh of bowel) mesh.positions.set(moved(mesh, by));
-      console.log(`  her ${name.toLowerCase()} makes way for her uterus and ovaries: ${before} of their points lay inside it; moved ${by} cm`);
+      console.log(`  her colon makes way for her uterus and ovaries: ${before} of their points lay inside it; moved ${by} cm`);
     };
-    makeWay('Descending colon', [0.3, 1, 0.5], 7, 10);   // up, forward and to its own side: her spine and sacrum are behind it
+    makeWay(/^(Descending|Sigmoid) colon$/, [0.3, 1, 0.5], 7, 10);   // up, forward and to its own side: her spine and sacrum are behind it
     /* The rectum has no such room: her sacrum is behind it. It is flattened, as a rectum is behind a vagina: at each
        height its depth front to back is fitted between the front of her sacrum and coccyx and the back of her vagina
        and cervix, and never under THIN cm. */
@@ -271,8 +324,17 @@ const PELVIC_FLOOR = /levator ani|pubococcygeus|puborectalis|iliococcygeus|anal 
     for (const obstacle of obstacles) if (near(structure, obstacle)) cleared += pushOutOf(structure, obstacle.grid, obstacle.centre, { gap: 0.25, reach: 3 });
   }
   console.log(`  his bladder, rectum and bowel kept clear of her uterus: ${cleared} points moved`);
-  /* the bladder is a couple of hundred triangles: the points pushed clear of the uterus stand out of it as corners, so it is rounded off again */
-  { const bladder = hers('Urinary bladder')[0], floor = bounds(bladder.positions).min[1]; soften(bladder, 8, (x, y) => y < floor + 1.5); }   // its neck, where the urethra leaves it, stays where it is
+  /* the points of the bladder pushed clear of the uterus stand out of it as corners, so it is rounded off again */
+  { const bladder = hers('Urinary bladder')[0], floor = bounds(bladder.positions).min[1]; soften(bladder, 40, (x, y) => y < floor + 0.8); }   // its neck, where the urethra leaves it, stays where it is
+}
+
+/* ---------- Soft parts out of bone ---------- */
+/* v2: her bones keep their shapes and the soft parts round them were bent, so here and there one runs into a bone; they are pressed out as his were (scripts/v2/press.py; PYTHON names the Python that has numpy and scipy) */
+if (process.env.BODY_SITE === 'v2') {
+  const stem = fileURLToPath(new URL('../../build/female-press', import.meta.url)), all = [...structures.filter(structure => structure !== skin).map(structure => ({ structure, group: structure.part.group })), ...added.map(structure => ({ structure, group: structure.group }))];
+  writeStore(stem, all.map(({ structure, group }) => ({ ...structure, positions: Float32Array.from(structure.positions), indices: Uint32Array.from(structure.indices), fields: { name: structure.name, layer: structure.layer, group } })));
+  console.log(execFileSync(process.env.PYTHON || 'python3', [fileURLToPath(new URL('../v2/press_file.py', import.meta.url)), stem], { encoding: 'utf8' }).trim());
+  readPoints(stem).forEach((points, k) => all[k].structure.positions.set(points));
 }
 
 /* ---------- Her scanned breasts ---------- */
@@ -341,7 +403,7 @@ for (const part of modelled) assembly.add({ name: part.name, layer: part.layer, 
 /* built to their final shape, a few hundred triangles each: simplifying would only spoil them */
 for (const part of onSkin) assembly.add({ name: part.name, layer: part.layer, group: part.group, source: 'Wooten Labs' }, part, { prepared: true });
 console.log(`female: ${structures.length} structures from the male body, ${added.length} scanned, ${modelled.length + onSkin.length} modelled`);
-await assembly.write(new URL('../../site/body/data/female/', import.meta.url));
+await assembly.write(builtFolder('female'));
 
 /* ---------- Her clothing ---------- */
 {
@@ -359,5 +421,5 @@ await assembly.write(new URL('../../site/body/data/female/', import.meta.url));
       garments.push({ name: k ? `${label} (part ${k + 1})` : label, positions, colours: Array.from({ length: positions.length / 3 }, () => colour).flat(), indices: piece.indices });
     });
   }
-  console.log(`female clothing: ${await writeClothing(garments, new URL('../../site/body/data/female/clothing.glb', import.meta.url))}`);
+  console.log(`female clothing: ${await writeClothing(garments, new URL('clothing.glb', builtFolder('female')))}`);
 }

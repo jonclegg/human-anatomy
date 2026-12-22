@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, PR, what changed for people using the site, and what an operator must do and what it costs.
 
+## 2026-12-22 · Version 2: new bodies built from one atlas
+
+- **For users:** nothing changes yet. Version 2 is in `site/v2/` and is not deployed. It is the same website with new female and male bodies. His body comes from one atlas and is not stretched; hers is his body reshaped, with every bone kept whole and settled at its joints, plus scanned female organs. Bones and tendons, and cartilage, now have their own colours.
+- **Still open:** nobody with medical training has reviewed it. 46 rewritten narration lines have words on the page but no recording. The middle and inner ear are left out because the free models do not allow commercial use.
+- **Fixed in version 2 only:** opening a direct link to a region and pressing Home no longer leaves the site. Version 1 still does this.
+- **For operators:** to publish, deploy `site/v2/` in place of `site/body/`; hosting cost does not change. [How version 2 is made](how-v2-is-made.md) has the build steps. The build was run on one AWS spot instance (c7a.8xlarge, about $0.60 an hour).
+
 ## 2026-11-16 · The page fits an iPhone's width
 
 - **For users on iPhones:** the page can no longer be laid out wider than the screen, which made the bar run off the right edge and the page scroll sideways (seen on a real iPhone, not in the simulators). The search box's prompt is no longer cut short by Safari's own inset.

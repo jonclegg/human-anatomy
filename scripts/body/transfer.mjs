@@ -9,7 +9,7 @@ import { readMakeHuman, poseMakeHuman, landmarksOf } from './makehuman.mjs';
 import { PointGrid, thinPlateSpline, spread, fitSimilarity, applyAffine } from './fit.mjs';
 import { vertexNormals, InsideTest, InsideAllWays, pushOutOver } from './clearance.mjs';
 import { landmarks, handAndFootPairs, fitHandsAndFeet, withDepth } from './landmarks.mjs';
-import { refine } from './mesh.mjs';
+import { bounds, refine } from './mesh.mjs';
 
 /* points spread over a mesh's surface no further apart than spacing (cm), each with its triangle's normal */
 export function surfaceSamples({ positions, indices }, spacing, skip = () => false) {
@@ -308,6 +308,146 @@ export function keepUnder(skin, structures, { gap = 0.2, reach = 5, lining = nul
   return `${pressed} points pressed inward with their layers; ${moved} then put in place, from up to ${most.toFixed(1)} cm outside; ${left} further than ${reach} cm outside left alone${names ? `; furthest out: ${names}` : ''}`;
 }
 
+/* The muscle and the plates of the eyelids lie in the few millimetres between the eyeball and the skin of the lids, round
+   an opening. Put under the skin point by point like the rest, their edges were torn at the opening. They are laid
+   there instead: each point keeps the place it was carried to (asCarried), seen from the middle of the eyeball, and its
+   distance from there is brought between the eyeball and the skin in front of it. Further from the eyeball than
+   NEAR times its radius, by degrees, a point stays where it is. Returns a line for the log. */
+const LID = /orbicularis oculi$|^Tarsal plate|levator palpebrae/i;
+function layLids(skin, lining, { centre, radius }, parts, asCarried) {
+  const NEAR = 1.35, FAR = 1.7, IN_FRONT = 0.99;
+  const { points } = surfaceSamples(skin, 0.1, (a, b, c) => [a, b, c].some(v => lining[v] || Math.hypot(...[0, 1, 2].map(axis => skin.positions[3 * v + axis] - centre[axis])) > 2.5 * radius)), lids = [];
+  for (let k = 0; k < points.length; k += 3) { const way = [0, 1, 2].map(axis => points[k + axis] - centre[axis]), away = Math.hypot(...way); lids.push([way.map(value => value / away), away]); }
+  if (!lids.length) throw new Error('no eyelids found round an eye');
+  let laid = 0;
+  parts.forEach((structure, which) => {
+    const was = asCarried[which], p = structure.positions, [ON_THE_EYE, UNDER_THE_SKIN] = /orbicularis/i.test(structure.name) ? [0.07, 0.03] : [0.02, 0.08];   // the muscle lies in front of the plates
+    for (let k = 0; k < p.length; k += 3) {
+      const way = [0, 1, 2].map(axis => was[k + axis] - centre[axis]), away = Math.hypot(...way);
+      if (away > FAR * radius || way[2] < 0.15 * away) continue;
+      let cover = Infinity, best = IN_FRONT;
+      for (const [direction, distance] of lids) { const facing = (direction[0] * way[0] + direction[1] * way[1] + direction[2] * way[2]) / away; if (facing > best) { best = facing; cover = distance; } }
+      const to = Math.max(radius + ON_THE_EYE, Math.min(away, cover - UNDER_THE_SKIN, cover === Infinity ? radius + 0.13 - UNDER_THE_SKIN : Infinity)), t = Math.min(1, Math.max(0, (away / radius - NEAR) / (FAR - NEAR))), share = 1 - t * t * (3 - 2 * t);
+      for (let axis = 0; axis < 3; axis++) p[k + axis] += share * (centre[axis] + way[axis] * to / away - p[k + axis]);
+      laid++;
+    }
+  });
+  return `${laid} points laid between the eyeball and the skin`;
+}
+
+/* the joints of the skeleton: the two bones that meet at each */
+const SPINE = ['Sacrum', ...['Fifth', 'Fourth', 'Third', 'Second', 'First'].map(which => `${which} lumbar vertebra`), ...['Twelfth', 'Eleventh', 'Tenth', 'Ninth', 'Eighth', 'Seventh', 'Sixth', 'Fifth', 'Fourth', 'Third', 'Second', 'First'].map(which => `${which} thoracic vertebra`), ...['Seventh', 'Sixth', 'Fifth', 'Fourth', 'Third'].map(which => `${which} cervical vertebra`), 'Axis', 'Atlas'];
+const JOINTS = [...SPINE.slice(1).map((name, k) => [SPINE[k], name]), ...['Left', 'Right'].flatMap(side => [[`${side} hip bone`, `${side} femur`], [`${side} femur`, `${side} tibia`], [`${side} femur`, `${side} patella`], [`${side} tibia`, `${side} fibula`],
+    ['Manubrium', `${side} clavicle`], [`${side} clavicle`, `${side} scapula`], [`${side} scapula`, `${side} humerus`], [`${side} humerus`, `${side} ulna`], [`${side} humerus`, `${side} radius`], [`${side} radius`, `${side} ulna`]])];
+const sizeOf = fit => Math.cbrt(fit[0] * (fit[4] * fit[8] - fit[5] * fit[7]) - fit[3] * (fit[1] * fit[8] - fit[2] * fit[7]) + fit[6] * (fit[1] * fit[5] - fit[2] * fit[4]));
+/* the same turn at another size, about the middle of the points it was fitted to */
+function resized(fit, points, size) {
+  const middle = [0, 1, 2].map(axis => { let sum = 0; for (let k = axis; k < points.length; k += 3) sum += points[k]; return sum / (points.length / 3); }), place = applyAffine(fit, ...middle), linear = Array.from(fit.slice(0, 9), value => value * size / sizeOf(fit)), out = applyAffine([...linear, 0, 0, 0], ...middle);
+  return Float64Array.from([...linear, ...place.map((value, axis) => value - out[axis])]);
+}
+/* where two of his bones meet: the middle between the places of each that lie nearest the other */
+function jointOf(a, b, names) {
+  const BESIDE = 0.5;
+  const near = [new PointGrid(a.was, 1), new PointGrid(b.was, 1)], sides = [[a, near[1]], [b, near[0]]].map(([{ was }, other]) => { const close = []; for (let k = 0; k < was.length; k += 3) { const [at, away] = other.nearest(was[k], was[k + 1], was[k + 2], 3); if (at >= 0) close.push([away, k]); } return { was, close }; });
+  const least = Math.min(...sides.flatMap(({ close }) => close.map(([away]) => away)));
+  if (!Number.isFinite(least)) throw new Error(`${names.join(' and ')} do not meet in him`);
+  const middles = sides.map(({ was, close }) => { const within = close.filter(([away]) => away < least + BESIDE); return [0, 1, 2].map(axis => within.reduce((sum, [, k]) => sum + was[k + axis], 0) / within.length); });
+  return middles[0].map((value, axis) => (value + middles[1][axis]) / 2);
+}
+/* Each bone placed on its own meets its neighbours only roughly: her thigh and shin bones came out against each other
+   where his leave half a centimetre for the cartilage, and her collarbone ran into her breastbone. So the bones are
+   settled together: at each joint the two bones carry the middle of his joint to one place. In turn, each bone is laid
+   again, as one rigid piece, through its own points as placed and, HOLD times as strongly, through the places where its
+   joints now are; the pelvis and the breastbone, to which the rest is fixed, hardly give. placed: [{ members, was, fit }];
+   the fits are replaced. Returns a line for the log. */
+function settleJoints(placed) {
+  const HOLD = 6, FIRM = 60, ROUNDS = 60, OWN = 60;
+  const piece = name => { const found = placed.find(({ members }) => members.some(structure => structure.name === name)); if (!found) throw new Error(`no ${name} among the placed bones`); return found; };
+  const joints = JOINTS.map(names => {
+    const [a, b] = names.map(piece);
+    return { names, a, b, at: jointOf(a, b, names) };
+  });
+  const apart = ({ a, b, at }) => { const p = applyAffine(a.fit, ...at), q = applyAffine(b.fit, ...at); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+  const before = joints.map(apart), first = placed.map(({ fit }) => fit);
+  const own = placed.map(({ was, fit }) => { const step = Math.max(1, Math.floor(was.length / 3 / OWN)), from = [], to = []; for (let v = 0; v < was.length / 3; v += step) { const point = [was[3 * v], was[3 * v + 1], was[3 * v + 2]]; from.push(...point); to.push(...applyAffine(fit, ...point)); } return { from, to }; });
+  for (let round = 0; round < ROUNDS; round++) placed.forEach((bone, which) => {
+    const mine = joints.filter(({ a, b }) => a === bone || b === bone);
+    if (!mine.length) return;
+    const firm = bone.members.some(({ name }) => name === 'Sacrum' || name === 'Manubrium'), from = [], to = [];
+    const times = firm ? FIRM : 1;
+    for (let copy = 0; copy < times; copy++) { from.push(...own[which].from); to.push(...own[which].to); }
+    const weight = Math.round(HOLD * own[which].from.length / 3);
+    for (const { a, b, at } of mine) { const p = applyAffine(a.fit, ...at), q = applyAffine(b.fit, ...at), place = p.map((value, axis) => (value + q[axis]) / 2); for (let copy = 0; copy < weight; copy++) { from.push(...at); to.push(...place); } }
+    bone.fit = fitSimilarity(Float32Array.from(from), Float32Array.from(to));
+  });
+  const after = joints.map(apart), worst = values => { const which = values.indexOf(Math.max(...values)); return `${values[which].toFixed(2)} cm (${joints[which].names.join(' and ')})`; };
+  const moved = placed.map(({ was, fit }, which) => { const middle = [0, 1, 2].map(axis => was.reduce((sum, value, k) => (k % 3 === axis ? sum + value : sum), 0) / (was.length / 3)), p = applyAffine(first[which], ...middle), q = applyAffine(fit, ...middle); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); });
+  return `${joints.length} joints, apart by up to ${worst(before)} before and ${worst(after)} after; no bone moved more than ${Math.max(...moved).toFixed(2)} cm`;
+}
+
+/* The bones of a hand or a foot, fitted joint by joint, are bent by it: MakeHuman's foot is narrow, and her talus came out
+   two thirds as wide as it should be, notched, and two centimetres under the shin bone. So each keeps its shape too.
+   Every bone of it is `times` as large as his.
+   Called before anything is moved, it takes note of his bones; what it returns, called once the hand or foot is fitted,
+   lays each of them where the fit took it, as one rigid piece (the wrist and the palm as one, the ankle and the instep as
+   one, the thumb and the bones of the fingers and toes each alone), brings each to its joint with the bone before it, from
+   the forearm or shin out, and moves the soft parts about them, and her skin, as the bones round them went. */
+function keepLimb(structures, side, limb, times) {
+  const hand = limb === 'hand', low = side.toLowerCase(), one = pattern => new RegExp(`^${side} (${pattern})$`);
+  const trunk = hand ? one('scaphoid|lunate|triquetral|pisiform|trapezium|trapezoid|capitate|hamate|(second|third|fourth|fifth) metacarpal bone') : new RegExp(`^${side} (talus|calcaneus|cuboid bone|(medial|intermediate|lateral) cuneiform bone|(first|second|third|fourth|fifth) metatarsal bone)$|^(Navicular bone|Sesamoid bones) of ${low} foot$`);
+  const digits = hand ? ['thumb', 'index finger', 'middle finger', 'ring finger', 'little finger'] : ['big toe', 'second toe', 'third toe', 'fourth toe', 'little toe'];
+  const bones = structures.filter(structure => structure.layer === 'skeleton'), note = members => ({ members, was: Float32Array.from(members.flatMap(({ positions }) => Array.from(positions))) });
+  const bone = name => { const found = bones.find(structure => structure.name === name); if (!found) throw new Error(`no ${name}`); return found; };
+  const pieces = [note(bones.filter(({ name }) => trunk.test(name)))], ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth'], pairs = [];
+  const stem = (hand ? ['radius', 'ulna'] : ['tibia', 'fibula']).map(name => bone(`${side} ${name}`)), root = pieces[0].members[0].name;
+  pieces.push(...stem.map(structure => note([structure])));
+  pairs.push(...(hand ? [[`${side} radius`, root]] : stem.map(({ name }) => [name, `${side} talus`])));
+  if (hand) { pieces.push(note([bone(`${side} first metacarpal bone`)])); pairs.push([root, `${side} first metacarpal bone`]); }
+  digits.forEach((digit, k) => {
+    let last = `${side} ${ORDINAL[k]} ${hand ? 'metacarpal' : 'metatarsal'} bone`;
+    for (const level of k ? ['Proximal', 'Middle', 'Distal'] : ['Proximal', 'Distal']) { const name = `${level} phalanx of ${low} ${digit}`; pieces.push(note([bone(name)])); pairs.push([last, name]); last = name; }
+  });
+  const holding = name => pieces.find(({ members }) => members.some(structure => structure.name === name)), joints = pairs.map(names => { const [from, to] = names.map(holding); return { from, to, at: jointOf(from, to, names) }; });
+  return skin => {
+    const now = ({ members }) => Float32Array.from(members.flatMap(({ positions }) => Array.from(positions)));
+    const fitted = pieces.map(now); pieces.forEach((piece, k) => { piece.fit = fitSimilarity(piece.was, fitted[k]); if (!stem.includes(piece.members[0])) piece.fit = resized(piece.fit, piece.was, times); });
+    let gap = 0;
+    for (const to of new Set(joints.map(({ to }) => to))) {   // in the order they were listed: from the forearm or the shin out
+      const mine = joints.filter(joint => joint.to === to), apart = mine.map(({ from, at }) => { const there = applyAffine(from.fit, ...at), here = applyAffine(to.fit, ...at); return there.map((value, axis) => value - here[axis]); });
+      const shift = [0, 1, 2].map(axis => apart.reduce((sum, step) => sum + step[axis], 0) / apart.length);
+      gap = Math.max(gap, Math.hypot(...shift)); for (let axis = 0; axis < 3; axis++) to.fit[9 + axis] += shift[axis];
+    }
+    const kept = new Set(pieces.flatMap(({ members }) => members)), bonesWere = [], moved = [], taken = new Set(), SPACING = 0.3;   // where the bones were, a point in each SPACING, and how it moved
+    let furthest = 0;
+    pieces.forEach(({ members, was, fit }, which) => {
+      const held = stem.includes(members[0]);   // the forearm and the shin stay as they are
+      let at = 0;
+      for (const { positions } of members) for (let k = 0; k < positions.length; k += 3, at += 3) {
+        const old = Array.from(positions.subarray(k, k + 3)), place = held ? old : applyAffine(fit, was[at], was[at + 1], was[at + 2]), step = place.map((value, c) => value - old[c]), key = `${which},${old.map(value => Math.floor(value / SPACING)).join(',')}`;
+        if (!taken.has(key)) { taken.add(key); bonesWere.push(...old); moved.push(...step); }
+        furthest = Math.max(furthest, Math.hypot(...step));
+        positions.set(place, k);
+      }
+    });
+    /* a soft part goes as the bones round it went, the nearest most: a point beside a joint goes between the two */
+    const round = new PointGrid(Float32Array.from(bonesWere), 0.5), ROUND = 0.8, REACH = 4, box = bounds(Float32Array.from(pieces.filter(({ members }) => !stem.includes(members[0])).flatMap(piece => Array.from(now(piece)))));
+    for (const { positions } of [skin, ...structures.filter(structure => !kept.has(structure))]) for (let k = 0; k < positions.length; k += 3) {
+      const x = positions[k], y = positions[k + 1], z = positions[k + 2];
+      if ([x, y, z].some((value, axis) => value < box.min[axis] - REACH || value > box.max[axis] + REACH)) continue;
+      const [nearest, away] = round.nearest(x, y, z, REACH);
+      if (nearest < 0) continue;
+      const step = [0, 0, 0]; let total = 0;
+      for (const other of round.within(x, y, z, away + ROUND)) {
+        const weight = (1 - (Math.hypot(bonesWere[3 * other] - x, bonesWere[3 * other + 1] - y, bonesWere[3 * other + 2] - z) - away) / ROUND) ** 2;
+        for (let c = 0; c < 3; c++) step[c] += weight * moved[3 * other + c]; total += weight;
+      }
+      const share = 1 - Math.min(1, Math.max(0, (away - 1.5) / (REACH - 1.5)));   // in full round the bones, not at all four centimetres from them
+      for (let c = 0; c < 3; c++) positions[k + c] += share * step[c] / total;
+    }
+    return `${pieces[0].members.length} bones as one piece and ${pieces.length - stem.length - 1} more, all at x${times}, moved by up to ${furthest.toFixed(1)} cm; the joints, up to ${gap.toFixed(2)} cm apart, brought together`;
+  };
+}
+
 /* MakeHuman's lips stand a few millimetres apart, and the teeth show in the gap as a broken line. The lips are closed:
    along the line where the outer lip turns into the lining of the mouth, the upper and lower edges meet halfway, and
    the skin around follows by less and less. Returns a line for the log. */
@@ -470,14 +610,14 @@ function closeArmpits(mesh, segment) {
  * Returns { segment: each new skin vertex's body segment, lining: 1 where it lines the mouth or an eye socket, breast: its
  *   share of the breast (0 to 1), rest: the new body's MakeHuman shape before it was posed (readMakeHuman) }
  */
-export function transfer(structures, folder, sourceTargets, targets, { height = null, apart = () => false, sizes = {}, log = console.log } = {}) {
+export function transfer(structures, folder, sourceTargets, targets, { height = null, apart = () => false, sizes = {}, lengths = {}, bones: limbBones = null, log = console.log } = {}) {
   const { named, skin, target, like, posed, lining, onSkin } = layMakeHumanOnto(structures, folder, sourceTargets, log, { apart });
   const body = readMakeHuman(folder, targets);
   /* The new skin: his own skin, changed by what separates the two MakeHuman shapes in this pose, so the pose's own
      flaws (a twisted forearm, a trunk a little too narrow), which both shapes share, cancel. The head, hands and feet
      are MakeHuman's own: his face would stay his under the change, and his fingers were not drawn onto. There, only
      the average of that correction around the neck, wrist or ankle is kept, so they sit right on the body. */
-  const there = posed.poseOther(body, sizes), fresh = new Float32Array(there.positions.length);
+  const there = posed.poseOther(body, sizes, lengths), fresh = new Float32Array(there.positions.length);
   const own = ownShare(body, posed.segment);
   const ends = {};
   for (let v = 0; v < body.count; v++) {
@@ -560,18 +700,18 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
      places, nor the ribs, which bend; the hands and feet are fitted joint by joint below.) */
   const first = thinPlateSpline(Float64Array.from(from), Float64Array.from(to), 0.3);
   const ALONE = /vertebra$|^Atlas$|^Axis$|^(Left|Right) (femur|tibia|fibula|patella|humerus|radius|ulna|clavicle|scapula)$/, STERNUM = /^Manubrium$|^Body of sternum$|^Xiphoid process$/;
-  const PELVIS = /^(Left|Right) hip bone$|^Sacrum$|^Pubic symphysis$|^Interpubic disc$|^(Left|Right) triradiate cartilage$/;
+  const PELVIS = /^(Left|Right) hip bone$|^Sacrum$|^Pubic symphysis$|^Interpubic disc$|^(Left|Right) triradiate cartilage$|^Coccyx$|^Sacrococcygeal symphysis$/;
+  /* a bone's joint cartilage, where it is a structure of its own, is one piece with it */
+  const coated = structure => [structure, ...bones.filter(other => new RegExp(`^${structure.name.split(' ')[0]} articular cartilage of ${structure.name.split(' ')[1]}\\b`).test(other.name))];
   const bones = structures.filter(structure => structure.layer === 'skeleton');
   /* the three parts of the breastbone are one piece too: fitted each on its own, the stretched body of the sternum came
      out shorter and left half a centimetre between it and the xiphoid */
-  const pieces = [...bones.filter(structure => ALONE.test(structure.name)).map(structure => [structure]), bones.filter(structure => STERNUM.test(structure.name)), bones.filter(structure => PELVIS.test(structure.name))];
+  const pieces = [...bones.filter(structure => ALONE.test(structure.name)).map(coated), bones.filter(structure => STERNUM.test(structure.name)), bones.filter(structure => PELVIS.test(structure.name))];
   if (pieces.at(-2).length !== 3) throw new Error('expected the three parts of the breastbone');
   if (pieces.at(-1).length < 3) throw new Error('no pelvis found among the bones');
   const then = (A, B) => { const at = point => applyAffine(B, ...applyAffine(A, ...point)), o = at([0, 0, 0]); return Float64Array.from([...[[1, 0, 0], [0, 1, 0], [0, 0, 1]].flatMap(axis => at(axis).map((value, c) => value - o[c])), ...o]); };
-  const size = fit => Math.cbrt(fit[0] * (fit[4] * fit[8] - fit[5] * fit[7]) - fit[3] * (fit[1] * fit[8] - fit[2] * fit[7]) + fit[6] * (fit[1] * fit[5] - fit[2] * fit[4]));
   const placed = pieces.map(members => {
-    const was = Float32Array.from(members.flatMap(structure => Array.from(structure.positions))), there = new Float32Array(was.length);
-    for (let k = 0; k < was.length; k += 3) there.set(first(was[k], was[k + 1], was[k + 2]), k);
+    const was = Float32Array.from(members.flatMap(structure => Array.from(structure.positions))), there = Float32Array.from(first.all(was));
     return { members, was, fit: fitSimilarity(was, there) };
   });
   {
@@ -596,6 +736,7 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     }
     log(`the heads of the thigh bones brought into the sockets of the pelvis: ${moved.join(', ')}`);
   }
+  if (process.env.BODY_SITE === 'v2') log(`bones settled at their joints: ${settleJoints(placed)}`);
   /* points of each piece, about a centimetre and a half apart, for the deformation to pass through */
   let through = 0;
   for (const { was, fit } of placed) {
@@ -607,16 +748,16 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
       from.push(was[k], was[k + 1], was[k + 2]); to.push(...applyAffine(fit, was[k], was[k + 1], was[k + 2])); through++;
     }
   }
+  const limbs = ['Left', 'Right'].flatMap(side => Object.entries(limbBones ?? {}).map(([limb, times]) => [`${side.toLowerCase()} ${limb}`, keepLimb(structures.filter(structure => structure !== skin), side, limb, times)]));   // his bones as they are now, before anything is moved
   const spline = thinPlateSpline(Float64Array.from(from), Float64Array.from(to), 0.3);
-  let most = 0;
-  for (const structure of structures) {
-    if (structure === skin) continue;
-    const p = structure.positions;
-    for (let k = 0; k < p.length; k += 3) {
-      const q = spline(p[k], p[k + 1], p[k + 2]);
-      most = Math.max(most, Math.hypot(q[0] - p[k], q[1] - p[k + 1], q[2] - p[k + 2]));
-      p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2];
-    }
+  const inside = structures.filter(structure => structure !== skin), all = new Float64Array(inside.reduce((sum, { positions }) => sum + positions.length, 0));
+  inside.reduce((from, { positions }) => { all.set(positions, from); return from + positions.length; }, 0);
+  const moved = spline.all(all);
+  let most = 0, at = 0;
+  for (const structure of inside) {
+    const p = structure.positions, q = moved.subarray(at, at += p.length);
+    for (let k = 0; k < p.length; k += 3) most = Math.max(most, Math.hypot(q[k] - p[k], q[k + 1] - p[k + 1], q[k + 2] - p[k + 2]));
+    p.set(q);
   }
   log(`everything inside moved by up to ${most.toFixed(1)} cm`);
   {
@@ -625,11 +766,13 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
       let at = 0;
       for (const structure of members) { const p = structure.positions; for (let k = 0; k < p.length; k += 3, at += 3) { const q = applyAffine(fit, was[at], was[at + 1], was[at + 2]); furthest = Math.max(furthest, Math.hypot(q[0] - p[k], q[1] - p[k + 1], q[2] - p[k + 2])); p[k] = q[0]; p[k + 1] = q[1]; p[k + 2] = q[2]; } }
     }
-    const sizes = placed.map(({ fit }) => size(fit));
+    const sizes = placed.map(({ fit }) => sizeOf(fit));
     log(`${placed.length} pieces of the skeleton kept their shape (the pelvis sized x${sizes.at(-1).toFixed(2)}, the rest x${Math.min(...sizes.slice(0, -1)).toFixed(2)} to x${Math.max(...sizes.slice(0, -1)).toFixed(2)}); the deformation passes through ${through} of their points and leaves them within ${furthest.toFixed(1)} cm`);
   }
   skin.positions = fresh; skin.indices = body.indices;
   log(`hands and feet fitted joint by joint: ${fitHandsAndFeet(structures.filter(structure => structure !== skin), named, landmarks(named), body.bones, landmarksOf(body), there.place)}`);
+  for (const [limb, keep] of limbs) log(`  ${limb}: ${keep(skin)}`);
+  const globes = [];
   /* each eyeball goes exactly into MakeHuman's eye: centred where its eye sits and sized to lie just under its lids */
   for (const [side, word] of [['L', 'Left'], ['R', 'Right']]) {
     const centre = there.place(`eye.${side}`, body.bones[`eye.${side}`].head).map((value, c) => value + ends.head[c] / ends.head[3]);
@@ -641,7 +784,7 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     const sclera = named('organs', `${word} sclera`), low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (let k = 0; k < sclera.length; k++) { low[k % 3] = Math.min(low[k % 3], sclera[k]); high[k % 3] = Math.max(high[k % 3], sclera[k]); }
     const from = low.map((value, c) => (value + high[c]) / 2), radius = (high[0] - low[0] + high[1] - low[1]) / 4;
-    const factor = (lids[Math.floor(0.1 * lids.length)] - 0.07) / radius;
+    const factor = (lids[Math.floor(0.1 * lids.length)] - (process.env.BODY_SITE === 'v2' ? 0.13 : 0.07)) / radius;   // v2 leaves room for the lids' own muscle and plates
     let parts = 0;
     const move = p => [0, 1, 2].map(c => centre[c] + factor * (p[c] - from[c]));
     for (const structure of structures) {
@@ -662,6 +805,7 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
         for (let c = 0; c < 3; c++) p[k + c] += share * (to[c] - point[c]);
       }
     }
+    globes.push({ side: word.toLowerCase(), centre, radius: factor * radius });
     log(`${word.toLowerCase()} eye: ${parts} parts moved ${Math.hypot(centre[0] - from[0], centre[1] - from[1], centre[2] - from[2]).toFixed(2)} cm into the lids, sized ×${factor.toFixed(2)}`);
   }
   /* MakeHuman's fingers and toes are slender, and his bones, brought to her size, are a little thick for them. A
@@ -677,6 +821,24 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     const rose = pushOutOver(skin, Float32Array.from(bones), { fixed: Array.from(thinSkin, value => !value), gap: 0.12, spread: 0.9, rounds: 3, smoothing: 1 });
     log(`the skin of her hands and feet raised over the bones by up to ${rose.toFixed(2)} cm`);
   }
+  /* Her lips lie closer to her jaws than his to his, and his front teeth came out through them; the tip of her nose was
+     a little small for his cartilages. Teeth and cartilage keep their shapes, and the skin of the lower face rises over
+     them. Only the skin that faces out: the lining of the mouth, nearer the teeth, follows the lips. */
+  {
+    const kept = Array.from({ length: body.count }, (_, v) => v).filter(v => posed.segment[v] === 'head' && !lining[v]), at = new Map(kept.map((v, i) => [v, i])), indices = [];
+    for (let t = 0; t < body.indices.length; t += 3) { const corners = [0, 1, 2].map(c => at.get(body.indices[t + c])); if (corners.every(corner => corner !== undefined)) indices.push(...corners); }
+    const face = { positions: Float32Array.from(kept.flatMap(v => [fresh[3 * v], fresh[3 * v + 1], fresh[3 * v + 2]])), indices: Uint32Array.from(indices) }, before = face.positions.slice();
+    const lids = there.place('eye.L', body.bones['eye.L'].head)[1] - 1.2, points = pattern => spread(Float32Array.from(structures.filter(structure => structure.layer === 'skeleton' && pattern.test(structure.name)).flatMap(structure => Array.from(structure.positions))), 0.15);
+    const fixed = Array.from(kept, v => fresh[3 * v + 1] > lids);
+    const lips = pushOutOver(face, points(/\btooth$/), { fixed, gap: 0.55, spread: 1.6, rounds: 3, smoothing: 4 }), nose = pushOutOver(face, points(/(alar|lateral nasal|septal nasal) cartilage$/i), { fixed, gap: 0.1, spread: 0.8, rounds: 2, smoothing: 2 });
+    let move = new Float32Array(3 * body.count);
+    kept.forEach((v, i) => { for (let c = 0; c < 3; c++) { move[3 * v + c] = face.positions[3 * i + c] - before[3 * i + c]; } });
+    const neighbours = new Map();
+    for (let t = 0; t < body.indices.length; t += 3) for (let c = 0; c < 3; c++) { const v = body.indices[t + c]; if (!lining[v]) continue; if (!neighbours.has(v)) neighbours.set(v, new Set()); neighbours.get(v).add(body.indices[t + (c + 1) % 3]).add(body.indices[t + (c + 2) % 3]); }
+    for (let ring = 0; ring < 8; ring++) { const next = move.slice(); for (const [v, beside] of neighbours) for (let c = 0; c < 3; c++) { let sum = 0; for (const w of beside) sum += move[3 * w + c]; next[3 * v + c] = 0.85 * sum / beside.size; } move = next; }
+    for (let k = 0; k < move.length; k++) fresh[k] += move[k];
+    log(`her lips raised over the teeth by up to ${lips.toFixed(2)} cm, her nose over its cartilages by up to ${nose.toFixed(2)} cm`);
+  }
   /* the fingers and toes, by MakeHuman's skin weights: all bone under a millimetre or two of skin (the palm and the
      arch of the foot have flesh over their bones like the rest of the body) */
   const digits = new Uint8Array(body.count);
@@ -685,7 +847,9 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     for (const [bone, list] of Object.entries(body.weights)) for (const [vertex, weight] of list) { total[vertex] += weight; if (/^(finger|toe)/.test(bone)) share[vertex] += weight; }
     for (let v = 0; v < body.count; v++) digits[v] = total[v] && share[v] / total[v] > 0.5 ? 1 : 0;
   }
+  const lidParts = structures.filter(structure => LID.test(structure.name)), asCarried = lidParts.map(structure => structure.positions.slice());
   log(`kept under the skin: ${keepUnder(skin, structures.filter(structure => structure !== skin && !isGlobe(structure)), { lining, thin: digits })}`);
+  for (const globe of globes) log(`${globe.side} eyelids: ${layLids(skin, lining, globe, lidParts, asCarried)}`);
   if (height) {
     /* standing on the floor: the new skin's soles came out a few millimetres under it */
     const top = fresh.reduce((most, value, k) => (k % 3 === 1 ? Math.max(most, value) : most), -Infinity), sole = fresh.reduce((least, value, k) => (k % 3 === 1 ? Math.min(least, value) : least), Infinity);

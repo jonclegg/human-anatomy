@@ -49,6 +49,8 @@ npm run test:body
 | Path | What it holds |
 |---|---|
 | `site/body/` | The app: `index.html`, `app.mjs`, the part notes, close-ups, stories and motions, plus the built data (`data/`), narration (`audio/`) and close-up pictures (`img/`). |
+| `site/v2/` | Version 2 of the app: the same website with new bodies built from one atlas ([how version 2 is made](docs/how-v2-is-made.md)). Not deployed yet. `BODY_SITE=v2 npm run serve:body` serves it. |
+| `scripts/v2/` | The build of version 2's bodies, and its checks. |
 | `site/index.html` | The earlier single-page pelvis model. The female build still opens it to generate her vulva and clitoris (`scripts/body/export-pelvic-detail.mjs`). |
 | `scripts/body/` | The build that turns the source models into `site/body/data/`, and its checks: `build-male.mjs`, then `build-female.mjs` ([how to rebuild](docs/how-it-is-made.md)). |
 | `scripts/` (top level) | Builds for the pelvis page (`build-pelvis.mjs`, `build-body-outline.mjs`, `export-standalone.mjs`, with `hra-frame.mjs` for alignment) and the design-review tools. |
@@ -58,7 +60,7 @@ npm run test:body
 
 ## Licence
 
-Code and text are [MIT](LICENSE). The 3D data in `site/body/data/` is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because it includes Z-Anatomy. It is derived from:
+Code and text are [MIT](LICENSE). The 3D data in `site/body/data/` and `site/v2/data/` is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because it includes Z-Anatomy. It is derived from:
 
 - **BodyParts3D**, © The Database Center for Life Science, CC BY 4.0 ([licence page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html)). Simplified, re-coloured and, for the female body, reshaped.
 - **Human Reference Atlas 3D reference organs** (HuBMAP, NIH; Visible Human Project, U.S. National Library of Medicine; brain from the Allen Institute), CC BY 4.0. Simplified, renamed and aligned.

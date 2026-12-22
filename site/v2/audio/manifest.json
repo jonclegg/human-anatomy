@@ -1,0 +1,2774 @@
+{
+ "voice": "Algieba",
+ "music": "music.mp3",
+ "narration": {
+  "view:body": {
+   "file": "view-body.mp3",
+   "hash": "bde0e1c5cf",
+   "seconds": 20.2
+  },
+  "view:muscles": {
+   "file": "view-muscles.mp3",
+   "hash": "f64fd6ec0b",
+   "seconds": 17.8
+  },
+  "view:organs": {
+   "file": "view-organs.mp3",
+   "hash": "387aeef6d8",
+   "seconds": 13.8
+  },
+  "view:vessels": {
+   "file": "view-vessels.mp3",
+   "hash": "6a88a8d58d",
+   "seconds": 15.3
+  },
+  "view:nerves": {
+   "file": "view-nerves.mp3",
+   "hash": "82c60e0d04",
+   "seconds": 12.3
+  },
+  "view:skeleton": {
+   "file": "view-skeleton.mp3",
+   "hash": "28f6f8f73b",
+   "seconds": 15.7
+  },
+  "region:heart": {
+   "file": "region-heart.mp3",
+   "hash": "7e296d9d5c",
+   "seconds": 21.3
+  },
+  "entry:heartRightAtrium": {
+   "file": "entry-heartRightAtrium.mp3",
+   "hash": "943477e9c2",
+   "seconds": 19.5
+  },
+  "entry:heartTricuspidValve": {
+   "file": "entry-heartTricuspidValve.mp3",
+   "hash": "465973049b",
+   "seconds": 17.7
+  },
+  "entry:heartRightVentricle": {
+   "file": "entry-heartRightVentricle.mp3",
+   "hash": "d7611a5c3c",
+   "seconds": 13
+  },
+  "entry:heartPulmonaryValve": {
+   "file": "entry-heartPulmonaryValve.mp3",
+   "hash": "f8c15b6d8d",
+   "seconds": 13.9
+  },
+  "entry:heartLeftAtrium": {
+   "file": "entry-heartLeftAtrium.mp3",
+   "hash": "e058dfc2e9",
+   "seconds": 12.5
+  },
+  "entry:heartMitralValve": {
+   "file": "entry-heartMitralValve.mp3",
+   "hash": "53b250d7f9",
+   "seconds": 14.4
+  },
+  "entry:heartLeftVentricle": {
+   "file": "entry-heartLeftVentricle.mp3",
+   "hash": "ef6efde324",
+   "seconds": 12.6
+  },
+  "region:lungs": {
+   "file": "region-lungs.mp3",
+   "hash": "25a8f73605",
+   "seconds": 18.7
+  },
+  "region:circulation": {
+   "file": "region-circulation.mp3",
+   "hash": "c478921cca",
+   "seconds": 15.2
+  },
+  "region:hormones": {
+   "file": "region-hormones.mp3",
+   "hash": "eafa68cbd1",
+   "seconds": 19.4
+  },
+  "region:digestive": {
+   "file": "region-digestive.mp3",
+   "hash": "cb5cb8da5d",
+   "seconds": 15.7
+  },
+  "region:liver": {
+   "file": "region-liver.mp3",
+   "hash": "f637b8347d",
+   "seconds": 18.1
+  },
+  "region:kidney": {
+   "file": "region-kidney.mp3",
+   "hash": "d17537e3fe",
+   "seconds": 22.8
+  },
+  "region:breast": {
+   "file": "region-breast.mp3",
+   "hash": "8f42aed5bc",
+   "seconds": 20.2
+  },
+  "region:brain": {
+   "file": "region-brain.mp3",
+   "hash": "17cbe7c7f8",
+   "seconds": 21.9
+  },
+  "region:brainDeep": {
+   "file": "region-brainDeep.mp3",
+   "hash": "f3309a096d",
+   "seconds": 21.4
+  },
+  "region:eye": {
+   "file": "region-eye.mp3",
+   "hash": "8619d884bf",
+   "seconds": 20.2
+  },
+  "region:skull": {
+   "file": "region-skull.mp3",
+   "hash": "4a0773314b",
+   "seconds": 16.8
+  },
+  "region:teeth": {
+   "file": "region-teeth.mp3",
+   "hash": "edf349b1fd",
+   "seconds": 17.8
+  },
+  "region:face": {
+   "file": "region-face.mp3",
+   "hash": "70a4e0ac6c",
+   "seconds": 14.3
+  },
+  "region:mouth": {
+   "file": "region-mouth.mp3",
+   "hash": "59a6617ec2",
+   "seconds": 22.8
+  },
+  "region:larynx": {
+   "file": "region-larynx.mp3",
+   "hash": "fc249320f9",
+   "seconds": 16.9
+  },
+  "region:shoulder": {
+   "file": "region-shoulder.mp3",
+   "hash": "bd89a75e6f",
+   "seconds": 17.4
+  },
+  "region:knee": {
+   "file": "region-knee.mp3",
+   "hash": "6e90e88790",
+   "seconds": 15.9
+  },
+  "region:spine": {
+   "file": "region-spine.mp3",
+   "hash": "81c18dd1fc",
+   "seconds": 20.7
+  },
+  "region:femalePelvis": {
+   "file": "region-femalePelvis.mp3",
+   "hash": "1cbe5eab10",
+   "seconds": 18.1
+  },
+  "region:vulva": {
+   "file": "region-vulva.mp3",
+   "hash": "01ae13fdcb",
+   "seconds": 14.9
+  },
+  "region:clitoris": {
+   "file": "region-clitoris.mp3",
+   "hash": "0d8d040c75",
+   "seconds": 16.7
+  },
+  "region:malePelvis": {
+   "file": "region-malePelvis.mp3",
+   "hash": "257d82e25b",
+   "seconds": 15.9
+  },
+  "region:penis": {
+   "file": "region-penis.mp3",
+   "hash": "75c80d96f8",
+   "seconds": 18.6
+  },
+  "story:heart:1": {
+   "file": "story-heart-1.mp3",
+   "hash": "8b87cd720e",
+   "seconds": 9.5
+  },
+  "story:heart:2": {
+   "file": "story-heart-2.mp3",
+   "hash": "da1780f50b",
+   "seconds": 12.3
+  },
+  "story:heart:3": {
+   "file": "story-heart-3.mp3",
+   "hash": "44b61a2871",
+   "seconds": 12.8
+  },
+  "story:heart:4": {
+   "file": "story-heart-4.mp3",
+   "hash": "01b2791465",
+   "seconds": 6.5
+  },
+  "story:heart:5": {
+   "file": "story-heart-5.mp3",
+   "hash": "60b90b2458",
+   "seconds": 6.4
+  },
+  "story:heart:6": {
+   "file": "story-heart-6.mp3",
+   "hash": "5438c4d8eb",
+   "seconds": 17.5
+  },
+  "story:heart:7": {
+   "file": "story-heart-7.mp3",
+   "hash": "f0d770aa30",
+   "seconds": 13.1
+  },
+  "story:circulation:0": {
+   "file": "story-circulation-0.mp3",
+   "hash": "6e45936194",
+   "seconds": 9.8
+  },
+  "story:circulation:1": {
+   "file": "story-circulation-1.mp3",
+   "hash": "d9ea63d8e2",
+   "seconds": 12
+  },
+  "story:circulation:2": {
+   "file": "story-circulation-2.mp3",
+   "hash": "94925c021c",
+   "seconds": 10.5
+  },
+  "story:circulation:3": {
+   "file": "story-circulation-3.mp3",
+   "hash": "c84d0c54a4",
+   "seconds": 6.7
+  },
+  "story:circulation:4": {
+   "file": "story-circulation-4.mp3",
+   "hash": "69ab26fe5f",
+   "seconds": 8.9
+  },
+  "story:circulation:5": {
+   "file": "story-circulation-5.mp3",
+   "hash": "d9caac370d",
+   "seconds": 10
+  },
+  "story:lungs:0": {
+   "file": "story-lungs-0.mp3",
+   "hash": "2453c27634",
+   "seconds": 10.1
+  },
+  "story:lungs:1": {
+   "file": "story-lungs-1.mp3",
+   "hash": "1e3f813425",
+   "seconds": 10.9
+  },
+  "story:lungs:2": {
+   "file": "story-lungs-2.mp3",
+   "hash": "82cd88358d",
+   "seconds": 17.3
+  },
+  "story:lungs:3": {
+   "file": "story-lungs-3.mp3",
+   "hash": "59a9af5d23",
+   "seconds": 10.1
+  },
+  "story:lungs:4": {
+   "file": "story-lungs-4.mp3",
+   "hash": "88ba3392d8",
+   "seconds": 10.8
+  },
+  "story:digestive:0": {
+   "file": "story-digestive-0.mp3",
+   "hash": "7f751e7a95",
+   "seconds": 6
+  },
+  "story:digestive:1": {
+   "file": "story-digestive-1.mp3",
+   "hash": "ebd66a1fa7",
+   "seconds": 7.9
+  },
+  "story:digestive:2": {
+   "file": "story-digestive-2.mp3",
+   "hash": "1c34c3dccb",
+   "seconds": 7.4
+  },
+  "story:digestive:3": {
+   "file": "story-digestive-3.mp3",
+   "hash": "90ac16e1fe",
+   "seconds": 8.4
+  },
+  "story:digestive:4": {
+   "file": "story-digestive-4.mp3",
+   "hash": "e9738fc045",
+   "seconds": 7.1
+  },
+  "story:liver:0": {
+   "file": "story-liver-0.mp3",
+   "hash": "c1606dca5a",
+   "seconds": 8.9
+  },
+  "story:liver:1": {
+   "file": "story-liver-1.mp3",
+   "hash": "b9718637d4",
+   "seconds": 14.4
+  },
+  "story:liver:2": {
+   "file": "story-liver-2.mp3",
+   "hash": "07387bbf9e",
+   "seconds": 7
+  },
+  "story:liver:3": {
+   "file": "story-liver-3.mp3",
+   "hash": "2c62857d25",
+   "seconds": 9.5
+  },
+  "story:liver:4": {
+   "file": "story-liver-4.mp3",
+   "hash": "9633b51dd6",
+   "seconds": 8.9
+  },
+  "story:liver:5": {
+   "file": "story-liver-5.mp3",
+   "hash": "1cc50459ea",
+   "seconds": 15.9
+  },
+  "story:hormones:0": {
+   "file": "story-hormones-0.mp3",
+   "hash": "1a27a8fabc",
+   "seconds": 9.5
+  },
+  "story:hormones:1": {
+   "file": "story-hormones-1.mp3",
+   "hash": "d73c63d23d",
+   "seconds": 13.3
+  },
+  "story:hormones:2": {
+   "file": "story-hormones-2.mp3",
+   "hash": "5cc9f59feb",
+   "seconds": 10.5
+  },
+  "story:hormones:3": {
+   "file": "story-hormones-3.mp3",
+   "hash": "21c23cfd65",
+   "seconds": 12.4
+  },
+  "story:hormones:4": {
+   "file": "story-hormones-4.mp3",
+   "hash": "9638ce3b05",
+   "seconds": 12.9
+  },
+  "story:hormones:5": {
+   "file": "story-hormones-5.mp3",
+   "hash": "20a610893a",
+   "seconds": 12.3
+  },
+  "story:kidney:0": {
+   "file": "story-kidney-0.mp3",
+   "hash": "3f1906e845",
+   "seconds": 7.5
+  },
+  "story:kidney:1": {
+   "file": "story-kidney-1.mp3",
+   "hash": "c8098fea76",
+   "seconds": 10.7
+  },
+  "story:kidney:2": {
+   "file": "story-kidney-2.mp3",
+   "hash": "d5712b5045",
+   "seconds": 12.8
+  },
+  "story:kidney:3": {
+   "file": "story-kidney-3.mp3",
+   "hash": "02c92c2b9a",
+   "seconds": 6.7
+  },
+  "story:lymphatic:0": {
+   "file": "story-lymphatic-0.mp3",
+   "hash": "91605d497b",
+   "seconds": 9
+  },
+  "story:lymphatic:1": {
+   "file": "story-lymphatic-1.mp3",
+   "hash": "85e5c7d078",
+   "seconds": 10.8
+  },
+  "story:lymphatic:2": {
+   "file": "story-lymphatic-2.mp3",
+   "hash": "7bcc827dfb",
+   "seconds": 10
+  },
+  "story:lymphatic:3": {
+   "file": "story-lymphatic-3.mp3",
+   "hash": "cd797185a1",
+   "seconds": 17.1
+  },
+  "story:breast:0": {
+   "file": "story-breast-0.mp3",
+   "hash": "5ca6712680",
+   "seconds": 9.6
+  },
+  "story:breast:1": {
+   "file": "story-breast-1.mp3",
+   "hash": "68660300de",
+   "seconds": 7.6
+  },
+  "story:breast:2": {
+   "file": "story-breast-2.mp3",
+   "hash": "c7cd1dce3f",
+   "seconds": 7
+  },
+  "story:breast:3": {
+   "file": "story-breast-3.mp3",
+   "hash": "fe46c41092",
+   "seconds": 8.9
+  },
+  "story:brain:0": {
+   "file": "story-brain-0.mp3",
+   "hash": "b60b815d61",
+   "seconds": 10.6
+  },
+  "story:brain:1": {
+   "file": "story-brain-1.mp3",
+   "hash": "9ad3be4c36",
+   "seconds": 10.4
+  },
+  "story:brain:2": {
+   "file": "story-brain-2.mp3",
+   "hash": "6b855479d2",
+   "seconds": 4.3
+  },
+  "story:brain:3": {
+   "file": "story-brain-3.mp3",
+   "hash": "8e15eaa959",
+   "seconds": 3.9
+  },
+  "story:brain:4": {
+   "file": "story-brain-4.mp3",
+   "hash": "3ae713c8fd",
+   "seconds": 7.9
+  },
+  "story:brainDeep:0": {
+   "file": "story-brainDeep-0.mp3",
+   "hash": "5e39533786",
+   "seconds": 7.8
+  },
+  "story:brainDeep:1": {
+   "file": "story-brainDeep-1.mp3",
+   "hash": "c97516a830",
+   "seconds": 9.9
+  },
+  "story:brainDeep:2": {
+   "file": "story-brainDeep-2.mp3",
+   "hash": "75cd61c73f",
+   "seconds": 11.7
+  },
+  "story:brainDeep:3": {
+   "file": "story-brainDeep-3.mp3",
+   "hash": "71965a1c5c",
+   "seconds": 9
+  },
+  "story:eye:0": {
+   "file": "story-eye-0.mp3",
+   "hash": "7fd9457811",
+   "seconds": 8.8
+  },
+  "story:eye:1": {
+   "file": "story-eye-1.mp3",
+   "hash": "f48f1cc3f4",
+   "seconds": 9.9
+  },
+  "story:eye:2": {
+   "file": "story-eye-2.mp3",
+   "hash": "eba5e6ef17",
+   "seconds": 10.8
+  },
+  "story:eye:3": {
+   "file": "story-eye-3.mp3",
+   "hash": "905ac93117",
+   "seconds": 7
+  },
+  "story:eye:4": {
+   "file": "story-eye-4.mp3",
+   "hash": "42e4f73fd2",
+   "seconds": 12.2
+  },
+  "story:skull:0": {
+   "file": "story-skull-0.mp3",
+   "hash": "8c2b1dc75c",
+   "seconds": 10.8
+  },
+  "story:skull:1": {
+   "file": "story-skull-1.mp3",
+   "hash": "cde7622b10",
+   "seconds": 14.6
+  },
+  "story:skull:2": {
+   "file": "story-skull-2.mp3",
+   "hash": "a5a3133eab",
+   "seconds": 8.2
+  },
+  "story:skull:3": {
+   "file": "story-skull-3.mp3",
+   "hash": "4087fc949a",
+   "seconds": 9.9
+  },
+  "story:teeth:1": {
+   "file": "story-teeth-1.mp3",
+   "hash": "0e3d3e26db",
+   "seconds": 6.8
+  },
+  "story:teeth:2": {
+   "file": "story-teeth-2.mp3",
+   "hash": "7b678b940d",
+   "seconds": 6.3
+  },
+  "story:teeth:3": {
+   "file": "story-teeth-3.mp3",
+   "hash": "dd774cae9a",
+   "seconds": 9.2
+  },
+  "story:face:1": {
+   "file": "story-face-1.mp3",
+   "hash": "98e7460ab8",
+   "seconds": 6.9
+  },
+  "story:face:2": {
+   "file": "story-face-2.mp3",
+   "hash": "0d1c1abfae",
+   "seconds": 8.8
+  },
+  "story:face:3": {
+   "file": "story-face-3.mp3",
+   "hash": "2d3b80f321",
+   "seconds": 6
+  },
+  "story:face:4": {
+   "file": "story-face-4.mp3",
+   "hash": "8cdd95b46a",
+   "seconds": 8
+  },
+  "story:face:5": {
+   "file": "story-face-5.mp3",
+   "hash": "0aeec02481",
+   "seconds": 7.8
+  },
+  "story:face:6": {
+   "file": "story-face-6.mp3",
+   "hash": "598a328a29",
+   "seconds": 9.2
+  },
+  "story:mouth:0": {
+   "file": "story-mouth-0.mp3",
+   "hash": "afcc8954e1",
+   "seconds": 6.7
+  },
+  "story:mouth:1": {
+   "file": "story-mouth-1.mp3",
+   "hash": "d73b53d42a",
+   "seconds": 6.9
+  },
+  "story:mouth:2": {
+   "file": "story-mouth-2.mp3",
+   "hash": "4c0acf2d26",
+   "seconds": 12.5
+  },
+  "story:mouth:3": {
+   "file": "story-mouth-3.mp3",
+   "hash": "308227d2b2",
+   "seconds": 9.4
+  },
+  "story:larynx:0": {
+   "file": "story-larynx-0.mp3",
+   "hash": "b72292b912",
+   "seconds": 10.4
+  },
+  "story:larynx:1": {
+   "file": "story-larynx-1.mp3",
+   "hash": "164162b570",
+   "seconds": 7.1
+  },
+  "story:larynx:2": {
+   "file": "story-larynx-2.mp3",
+   "hash": "a3973236ce",
+   "seconds": 13.1
+  },
+  "story:larynx:3": {
+   "file": "story-larynx-3.mp3",
+   "hash": "380160b43e",
+   "seconds": 11.3
+  },
+  "story:cranialNerves:1": {
+   "file": "story-cranialNerves-1.mp3",
+   "hash": "88956c99b3",
+   "seconds": 5.6
+  },
+  "story:cranialNerves:2": {
+   "file": "story-cranialNerves-2.mp3",
+   "hash": "ab5fb85f61",
+   "seconds": 10.9
+  },
+  "story:cranialNerves:3": {
+   "file": "story-cranialNerves-3.mp3",
+   "hash": "febe39240e",
+   "seconds": 8
+  },
+  "story:cranialNerves:4": {
+   "file": "story-cranialNerves-4.mp3",
+   "hash": "cb7198fe5a",
+   "seconds": 11.5
+  },
+  "story:cranialNerves:5": {
+   "file": "story-cranialNerves-5.mp3",
+   "hash": "51a52c02da",
+   "seconds": 9.1
+  },
+  "story:cranialNerves:6": {
+   "file": "story-cranialNerves-6.mp3",
+   "hash": "6ca0325f31",
+   "seconds": 8.8
+  },
+  "story:cranialNerves:7": {
+   "file": "story-cranialNerves-7.mp3",
+   "hash": "5ec0f18ced",
+   "seconds": 7.9
+  },
+  "story:cranialNerves:8": {
+   "file": "story-cranialNerves-8.mp3",
+   "hash": "432e704f5c",
+   "seconds": 6.7
+  },
+  "story:cranialNerves:9": {
+   "file": "story-cranialNerves-9.mp3",
+   "hash": "6f93a35d16",
+   "seconds": 6
+  },
+  "story:shoulder:0": {
+   "file": "story-shoulder-0.mp3",
+   "hash": "c26108ab61",
+   "seconds": 6.9
+  },
+  "story:shoulder:2": {
+   "file": "story-shoulder-2.mp3",
+   "hash": "6791083316",
+   "seconds": 9.3
+  },
+  "story:shoulder:3": {
+   "file": "story-shoulder-3.mp3",
+   "hash": "7be49d01d0",
+   "seconds": 6.5
+  },
+  "story:elbow:0": {
+   "file": "story-elbow-0.mp3",
+   "hash": "4064cc4d67",
+   "seconds": 7.5
+  },
+  "story:elbow:1": {
+   "file": "story-elbow-1.mp3",
+   "hash": "806225058f",
+   "seconds": 7
+  },
+  "story:elbow:2": {
+   "file": "story-elbow-2.mp3",
+   "hash": "90b80502f9",
+   "seconds": 6.5
+  },
+  "story:elbow:3": {
+   "file": "story-elbow-3.mp3",
+   "hash": "a295dee25c",
+   "seconds": 8.3
+  },
+  "story:hip:0": {
+   "file": "story-hip-0.mp3",
+   "hash": "0dc155232d",
+   "seconds": 9.5
+  },
+  "story:hip:1": {
+   "file": "story-hip-1.mp3",
+   "hash": "52cb8d301c",
+   "seconds": 8.7
+  },
+  "story:hip:2": {
+   "file": "story-hip-2.mp3",
+   "hash": "71aaff0a6e",
+   "seconds": 9.4
+  },
+  "story:hip:3": {
+   "file": "story-hip-3.mp3",
+   "hash": "4cf42fb191",
+   "seconds": 5.4
+  },
+  "story:knee:0": {
+   "file": "story-knee-0.mp3",
+   "hash": "8d35f5e464",
+   "seconds": 7.7
+  },
+  "story:knee:1": {
+   "file": "story-knee-1.mp3",
+   "hash": "9e0bf449e6",
+   "seconds": 6.4
+  },
+  "story:knee:2": {
+   "file": "story-knee-2.mp3",
+   "hash": "69615830e2",
+   "seconds": 11.1
+  },
+  "story:knee:3": {
+   "file": "story-knee-3.mp3",
+   "hash": "78c93d39b3",
+   "seconds": 13.4
+  },
+  "story:foot:0": {
+   "file": "story-foot-0.mp3",
+   "hash": "1d14327b3f",
+   "seconds": 9.5
+  },
+  "story:foot:1": {
+   "file": "story-foot-1.mp3",
+   "hash": "e25db5412e",
+   "seconds": 8.8
+  },
+  "story:foot:3": {
+   "file": "story-foot-3.mp3",
+   "hash": "321209fadc",
+   "seconds": 10.6
+  },
+  "story:hand:1": {
+   "file": "story-hand-1.mp3",
+   "hash": "83e9372174",
+   "seconds": 8.4
+  },
+  "story:hand:2": {
+   "file": "story-hand-2.mp3",
+   "hash": "556b5c01b4",
+   "seconds": 6.3
+  },
+  "story:hand:3": {
+   "file": "story-hand-3.mp3",
+   "hash": "a3f341fe62",
+   "seconds": 9.8
+  },
+  "story:spine:0": {
+   "file": "story-spine-0.mp3",
+   "hash": "30d5e8ff28",
+   "seconds": 10.9
+  },
+  "story:spine:1": {
+   "file": "story-spine-1.mp3",
+   "hash": "77af92d913",
+   "seconds": 12.2
+  },
+  "story:spine:2": {
+   "file": "story-spine-2.mp3",
+   "hash": "42b57040b8",
+   "seconds": 7.2
+  },
+  "story:spine:3": {
+   "file": "story-spine-3.mp3",
+   "hash": "1f461b4d5b",
+   "seconds": 9.5
+  },
+  "story:femalePelvis:0": {
+   "file": "story-femalePelvis-0.mp3",
+   "hash": "1fb90ec51e",
+   "seconds": 7.7
+  },
+  "story:femalePelvis:1": {
+   "file": "story-femalePelvis-1.mp3",
+   "hash": "5f953b5b3e",
+   "seconds": 6.5
+  },
+  "story:femalePelvis:2": {
+   "file": "story-femalePelvis-2.mp3",
+   "hash": "dbb87df684",
+   "seconds": 7.8
+  },
+  "story:femalePelvis:3": {
+   "file": "story-femalePelvis-3.mp3",
+   "hash": "365034023b",
+   "seconds": 12.1
+  },
+  "story:clitoris:0": {
+   "file": "story-clitoris-0.mp3",
+   "hash": "365711e4f3",
+   "seconds": 13.6
+  },
+  "story:clitoris:1": {
+   "file": "story-clitoris-1.mp3",
+   "hash": "3db6626b65",
+   "seconds": 11.1
+  },
+  "story:clitoris:2": {
+   "file": "story-clitoris-2.mp3",
+   "hash": "4e2b7b59c5",
+   "seconds": 11.3
+  },
+  "story:clitoris:3": {
+   "file": "story-clitoris-3.mp3",
+   "hash": "4e13e53c82",
+   "seconds": 9.5
+  },
+  "story:clitoris:4": {
+   "file": "story-clitoris-4.mp3",
+   "hash": "4282791afa",
+   "seconds": 9
+  },
+  "story:malePelvis:0": {
+   "file": "story-malePelvis-0.mp3",
+   "hash": "7c1e469ec8",
+   "seconds": 7.9
+  },
+  "story:malePelvis:1": {
+   "file": "story-malePelvis-1.mp3",
+   "hash": "82ded93648",
+   "seconds": 8.2
+  },
+  "story:malePelvis:2": {
+   "file": "story-malePelvis-2.mp3",
+   "hash": "cac55cf5b0",
+   "seconds": 8.7
+  },
+  "story:malePelvis:3": {
+   "file": "story-malePelvis-3.mp3",
+   "hash": "02a537d239",
+   "seconds": 9.3
+  },
+  "story:penis:0": {
+   "file": "story-penis-0.mp3",
+   "hash": "8821f33f30",
+   "seconds": 9.7
+  },
+  "story:penis:1": {
+   "file": "story-penis-1.mp3",
+   "hash": "0b40c7e142",
+   "seconds": 6.4
+  },
+  "story:penis:2": {
+   "file": "story-penis-2.mp3",
+   "hash": "78c25d2909",
+   "seconds": 9
+  },
+  "story:penis:3": {
+   "file": "story-penis-3.mp3",
+   "hash": "85b64d5e88",
+   "seconds": 5.2
+  },
+  "story:penis:4": {
+   "file": "story-penis-4.mp3",
+   "hash": "51b49c1c0c",
+   "seconds": 13.7
+  },
+  "entry:frontalLobe": {
+   "file": "entry-frontalLobe.mp3",
+   "hash": "d63bf1bb62",
+   "seconds": 22
+  },
+  "entry:brainPrecentralGyrus": {
+   "file": "entry-brainPrecentralGyrus.mp3",
+   "hash": "64dd522cb3",
+   "seconds": 24.7
+  },
+  "entry:brainInferiorFrontalGyrus": {
+   "file": "entry-brainInferiorFrontalGyrus.mp3",
+   "hash": "69f999d0db",
+   "seconds": 25.8
+  },
+  "entry:parietalLobe": {
+   "file": "entry-parietalLobe.mp3",
+   "hash": "78293b7044",
+   "seconds": 16.5
+  },
+  "entry:brainPostcentralGyrus": {
+   "file": "entry-brainPostcentralGyrus.mp3",
+   "hash": "ffa136051f",
+   "seconds": 23.3
+  },
+  "entry:temporalLobe": {
+   "file": "entry-temporalLobe.mp3",
+   "hash": "b73d48b126",
+   "seconds": 19.5
+  },
+  "entry:brainSuperiorTemporalGyrus": {
+   "file": "entry-brainSuperiorTemporalGyrus.mp3",
+   "hash": "751aa67555",
+   "seconds": 28.3
+  },
+  "entry:occipitalLobe": {
+   "file": "entry-occipitalLobe.mp3",
+   "hash": "60d1d498f6",
+   "seconds": 15.1
+  },
+  "entry:insula": {
+   "file": "entry-insula.mp3",
+   "hash": "9d393958d8",
+   "seconds": 20.4
+  },
+  "entry:brainCingulateGyrus": {
+   "file": "entry-brainCingulateGyrus.mp3",
+   "hash": "181c1286b0",
+   "seconds": 18.4
+  },
+  "entry:cerebellum": {
+   "file": "entry-cerebellum.mp3",
+   "hash": "9c58887da3",
+   "seconds": 15.4
+  },
+  "entry:brainMidbrain": {
+   "file": "entry-brainMidbrain.mp3",
+   "hash": "1fcad0898e",
+   "seconds": 34.5
+  },
+  "entry:brainPons": {
+   "file": "entry-brainPons.mp3",
+   "hash": "73e69a9217",
+   "seconds": 24.2
+  },
+  "entry:brainMedulla": {
+   "file": "entry-brainMedulla.mp3",
+   "hash": "0874ef61e3",
+   "seconds": 21.3
+  },
+  "entry:corpusCallosum": {
+   "file": "entry-corpusCallosum.mp3",
+   "hash": "84b5de9341",
+   "seconds": 11.4
+  },
+  "entry:brainDeepLateralVentricles": {
+   "file": "entry-brainDeepLateralVentricles.mp3",
+   "hash": "c72c71e824",
+   "seconds": 28.8
+  },
+  "entry:brainDeepChoroidPlexus": {
+   "file": "entry-brainDeepChoroidPlexus.mp3",
+   "hash": "890a4b38a3",
+   "seconds": 19.8
+  },
+  "entry:brainDeepThirdVentricle": {
+   "file": "entry-brainDeepThirdVentricle.mp3",
+   "hash": "0e10485899",
+   "seconds": 21.3
+  },
+  "entry:brainDeepFourthVentricle": {
+   "file": "entry-brainDeepFourthVentricle.mp3",
+   "hash": "287694ce9a",
+   "seconds": 28.7
+  },
+  "entry:brainDeepCaudate": {
+   "file": "entry-brainDeepCaudate.mp3",
+   "hash": "110285a352",
+   "seconds": 28.8
+  },
+  "entry:brainDeepPutamen": {
+   "file": "entry-brainDeepPutamen.mp3",
+   "hash": "fb1355eeae",
+   "seconds": 23.4
+  },
+  "entry:brainDeepGlobusPallidus": {
+   "file": "entry-brainDeepGlobusPallidus.mp3",
+   "hash": "48f9767baf",
+   "seconds": 24.1
+  },
+  "entry:brainDeepInternalCapsule": {
+   "file": "entry-brainDeepInternalCapsule.mp3",
+   "hash": "1d4ee8d190",
+   "seconds": 23.3
+  },
+  "entry:thalamus": {
+   "file": "entry-thalamus.mp3",
+   "hash": "51073ec7dd",
+   "seconds": 18.4
+  },
+  "entry:hypothalamus": {
+   "file": "entry-hypothalamus.mp3",
+   "hash": "f6e6d5bcab",
+   "seconds": 14.8
+  },
+  "entry:pituitary": {
+   "file": "entry-pituitary.mp3",
+   "hash": "3c6e1b2b98",
+   "seconds": 19.5
+  },
+  "entry:pineal": {
+   "file": "entry-pineal.mp3",
+   "hash": "42eadea226",
+   "seconds": 12.2
+  },
+  "entry:brainDeepHippocampus": {
+   "file": "entry-brainDeepHippocampus.mp3",
+   "hash": "55de8a728d",
+   "seconds": 21.7
+  },
+  "entry:brainDeepFornix": {
+   "file": "entry-brainDeepFornix.mp3",
+   "hash": "3d6c66c79c",
+   "seconds": 20.5
+  },
+  "entry:brainDeepAmygdala": {
+   "file": "entry-brainDeepAmygdala.mp3",
+   "hash": "b48a816fd1",
+   "seconds": 25.3
+  },
+  "entry:eyeCornea": {
+   "file": "entry-eyeCornea.mp3",
+   "hash": "f0668c61ab",
+   "seconds": 17.9
+  },
+  "entry:eyeSclera": {
+   "file": "entry-eyeSclera.mp3",
+   "hash": "71e3e7ea82",
+   "seconds": 17.6
+  },
+  "entry:eyeAnteriorChamber": {
+   "file": "entry-eyeAnteriorChamber.mp3",
+   "hash": "c4f68e26b1",
+   "seconds": 26.8
+  },
+  "entry:eyeIris": {
+   "file": "entry-eyeIris.mp3",
+   "hash": "05425565b5",
+   "seconds": 22.1
+  },
+  "entry:eyeLens": {
+   "file": "entry-eyeLens.mp3",
+   "hash": "e0ad04dee6",
+   "seconds": 26.7
+  },
+  "entry:eyeChoroid": {
+   "file": "entry-eyeChoroid.mp3",
+   "hash": "2bec969ff6",
+   "seconds": 36.1
+  },
+  "entry:eyeRetina": {
+   "file": "entry-eyeRetina.mp3",
+   "hash": "8df527c511",
+   "seconds": 23.3
+  },
+  "entry:eyeVitreousBody": {
+   "file": "entry-eyeVitreousBody.mp3",
+   "hash": "0fd1497ef0",
+   "seconds": 18.2
+  },
+  "entry:eyeOpticNerve": {
+   "file": "entry-eyeOpticNerve.mp3",
+   "hash": "c5532bbbd4",
+   "seconds": 20.7
+  },
+  "entry:eyeSuperiorRectus": {
+   "file": "entry-eyeSuperiorRectus.mp3",
+   "hash": "a026061bc5",
+   "seconds": 23.4
+  },
+  "entry:eyeInferiorRectus": {
+   "file": "entry-eyeInferiorRectus.mp3",
+   "hash": "a2a317a957",
+   "seconds": 17.8
+  },
+  "entry:eyeMedialRectus": {
+   "file": "entry-eyeMedialRectus.mp3",
+   "hash": "b2e2c7fa0a",
+   "seconds": 22.2
+  },
+  "entry:eyeLateralRectus": {
+   "file": "entry-eyeLateralRectus.mp3",
+   "hash": "49cbcce575",
+   "seconds": 17.9
+  },
+  "entry:eyeObliques": {
+   "file": "entry-eyeObliques.mp3",
+   "hash": "62a8c44c1b",
+   "seconds": 39
+  },
+  "entry:eyeLacrimalApparatus": {
+   "file": "entry-eyeLacrimalApparatus.mp3",
+   "hash": "f178f3631c",
+   "seconds": 26.3
+  },
+  "entry:eyeEyelids": {
+   "file": "entry-eyeEyelids.mp3",
+   "hash": "b2c920f1e9",
+   "seconds": 31.8
+  },
+  "entry:skullFrontalBone": {
+   "file": "entry-skullFrontalBone.mp3",
+   "hash": "39034f729b",
+   "seconds": 21.4
+  },
+  "entry:skullParietalBone": {
+   "file": "entry-skullParietalBone.mp3",
+   "hash": "ddc1649c31",
+   "seconds": 17.9
+  },
+  "entry:skullOccipitalBone": {
+   "file": "entry-skullOccipitalBone.mp3",
+   "hash": "7cbd4e4454",
+   "seconds": 24.7
+  },
+  "entry:skullTemporalBone": {
+   "file": "entry-skullTemporalBone.mp3",
+   "hash": "ba431a4d48",
+   "seconds": 28
+  },
+  "entry:skullSphenoidBone": {
+   "file": "entry-skullSphenoidBone.mp3",
+   "hash": "d51a3b6578",
+   "seconds": 27.9
+  },
+  "entry:skullEthmoidBone": {
+   "file": "entry-skullEthmoidBone.mp3",
+   "hash": "35d1e13928",
+   "seconds": 28
+  },
+  "entry:skullNasalBone": {
+   "file": "entry-skullNasalBone.mp3",
+   "hash": "c1e29a3b97",
+   "seconds": 16.7
+  },
+  "entry:skullLacrimalBone": {
+   "file": "entry-skullLacrimalBone.mp3",
+   "hash": "047ac04347",
+   "seconds": 19.6
+  },
+  "entry:skullMaxilla": {
+   "file": "entry-skullMaxilla.mp3",
+   "hash": "c1c36cf218",
+   "seconds": 26.1
+  },
+  "entry:skullZygomaticBone": {
+   "file": "entry-skullZygomaticBone.mp3",
+   "hash": "89584e7f18",
+   "seconds": 21.9
+  },
+  "entry:skullPalatineBone": {
+   "file": "entry-skullPalatineBone.mp3",
+   "hash": "6dfae1bf55",
+   "seconds": 20.5
+  },
+  "entry:skullVomer": {
+   "file": "entry-skullVomer.mp3",
+   "hash": "aed503e120",
+   "seconds": 16.5
+  },
+  "entry:skullInferiorNasalConcha": {
+   "file": "entry-skullInferiorNasalConcha.mp3",
+   "hash": "9308db631d",
+   "seconds": 20.9
+  },
+  "entry:mandible": {
+   "file": "entry-mandible.mp3",
+   "hash": "1fe615027f",
+   "seconds": 23.4
+  },
+  "entry:teeth": {
+   "file": "entry-teeth.mp3",
+   "hash": "78c5c6c94d",
+   "seconds": 17.4
+  },
+  "entry:hyoid": {
+   "file": "entry-hyoid.mp3",
+   "hash": "84adc5968f",
+   "seconds": 13.9
+  },
+  "entry:teethCentralIncisors": {
+   "file": "entry-teethCentralIncisors.mp3",
+   "hash": "b4a5ba37ae",
+   "seconds": 17.7
+  },
+  "entry:teethCanines": {
+   "file": "entry-teethCanines.mp3",
+   "hash": "d0dcec192e",
+   "seconds": 15.9
+  },
+  "entry:teethFirstPremolars": {
+   "file": "entry-teethFirstPremolars.mp3",
+   "hash": "fff026e9a9",
+   "seconds": 15.9
+  },
+  "entry:teethSecondPremolars": {
+   "file": "entry-teethSecondPremolars.mp3",
+   "hash": "df5e676653",
+   "seconds": 14.7
+  },
+  "entry:teethFirstMolars": {
+   "file": "entry-teethFirstMolars.mp3",
+   "hash": "8e30afa2b4",
+   "seconds": 19.1
+  },
+  "entry:teethSecondMolars": {
+   "file": "entry-teethSecondMolars.mp3",
+   "hash": "a14e95a72d",
+   "seconds": 12.9
+  },
+  "entry:teethGingiva": {
+   "file": "entry-teethGingiva.mp3",
+   "hash": "58b8cc944a",
+   "seconds": 18.1
+  },
+  "entry:faceOccipitofrontalis": {
+   "file": "entry-faceOccipitofrontalis.mp3",
+   "hash": "ebf5b5da3d",
+   "seconds": 28.2
+  },
+  "entry:faceOrbicularisOculi": {
+   "file": "entry-faceOrbicularisOculi.mp3",
+   "hash": "dc91eaf305",
+   "seconds": 25.8
+  },
+  "entry:faceCorrugatorProcerus": {
+   "file": "entry-faceCorrugatorProcerus.mp3",
+   "hash": "361cfc5c65",
+   "seconds": 29.7
+  },
+  "entry:faceNasalis": {
+   "file": "entry-faceNasalis.mp3",
+   "hash": "7e2f149b0e",
+   "seconds": 34.7
+  },
+  "entry:faceLevatorLabiiSuperioris": {
+   "file": "entry-faceLevatorLabiiSuperioris.mp3",
+   "hash": "8bc543453f",
+   "seconds": 33.5
+  },
+  "entry:faceZygomaticus": {
+   "file": "entry-faceZygomaticus.mp3",
+   "hash": "ddca26efcc",
+   "seconds": 26.3
+  },
+  "entry:faceLevatorAnguliOris": {
+   "file": "entry-faceLevatorAnguliOris.mp3",
+   "hash": "591fc0e88b",
+   "seconds": 21.6
+  },
+  "entry:faceRisorius": {
+   "file": "entry-faceRisorius.mp3",
+   "hash": "bd42bfcd91",
+   "seconds": 14.6
+  },
+  "entry:faceOrbicularisOris": {
+   "file": "entry-faceOrbicularisOris.mp3",
+   "hash": "1bc497213c",
+   "seconds": 24.5
+  },
+  "entry:faceBuccinator": {
+   "file": "entry-faceBuccinator.mp3",
+   "hash": "b0047c76c3",
+   "seconds": 22.8
+  },
+  "entry:faceDepressorAnguliOris": {
+   "file": "entry-faceDepressorAnguliOris.mp3",
+   "hash": "0219925d5e",
+   "seconds": 17.1
+  },
+  "entry:faceLowerLipChin": {
+   "file": "entry-faceLowerLipChin.mp3",
+   "hash": "a3e9fe37c1",
+   "seconds": 32.8
+  },
+  "entry:faceMasseter": {
+   "file": "entry-faceMasseter.mp3",
+   "hash": "42ef29aef2",
+   "seconds": 22.3
+  },
+  "entry:faceTemporalis": {
+   "file": "entry-faceTemporalis.mp3",
+   "hash": "b2b39465d7",
+   "seconds": 21.9
+  },
+  "entry:facePterygoids": {
+   "file": "entry-facePterygoids.mp3",
+   "hash": "882c929c81",
+   "seconds": 43
+  },
+  "entry:tongue": {
+   "file": "entry-tongue.mp3",
+   "hash": "2ada12d022",
+   "seconds": 14.6
+  },
+  "entry:tongueMuscles": {
+   "file": "entry-tongueMuscles.mp3",
+   "hash": "397ce1dca3",
+   "seconds": 13.6
+  },
+  "entry:mouthSoftPalate": {
+   "file": "entry-mouthSoftPalate.mp3",
+   "hash": "39114fad8c",
+   "seconds": 21.8
+  },
+  "entry:mouthUvula": {
+   "file": "entry-mouthUvula.mp3",
+   "hash": "eaf5e8c039",
+   "seconds": 21.6
+  },
+  "entry:tonsils": {
+   "file": "entry-tonsils.mp3",
+   "hash": "4c2ef08bff",
+   "seconds": 13.1
+  },
+  "entry:mouthParotidGland": {
+   "file": "entry-mouthParotidGland.mp3",
+   "hash": "80969e2e9f",
+   "seconds": 20.5
+  },
+  "entry:mouthSubmandibularGland": {
+   "file": "entry-mouthSubmandibularGland.mp3",
+   "hash": "dfbe3a3990",
+   "seconds": 20.8
+  },
+  "entry:mouthSublingualGland": {
+   "file": "entry-mouthSublingualGland.mp3",
+   "hash": "b5f2bcec73",
+   "seconds": 18.9
+  },
+  "entry:mouthNasopharynx": {
+   "file": "entry-mouthNasopharynx.mp3",
+   "hash": "71f4722351",
+   "seconds": 22.7
+  },
+  "entry:mouthOropharynx": {
+   "file": "entry-mouthOropharynx.mp3",
+   "hash": "eae8918c87",
+   "seconds": 23.1
+  },
+  "entry:mouthLaryngopharynx": {
+   "file": "entry-mouthLaryngopharynx.mp3",
+   "hash": "d0d2a43071",
+   "seconds": 19
+  },
+  "entry:mouthPharyngealConstrictors": {
+   "file": "entry-mouthPharyngealConstrictors.mp3",
+   "hash": "a6ab1a36b2",
+   "seconds": 27.9
+  },
+  "entry:larynxEpiglottis": {
+   "file": "entry-larynxEpiglottis.mp3",
+   "hash": "70f8a7259b",
+   "seconds": 25.8
+  },
+  "entry:larynxThyrohyoidMembrane": {
+   "file": "entry-larynxThyrohyoidMembrane.mp3",
+   "hash": "2fb1e962b8",
+   "seconds": 24
+  },
+  "entry:larynxThyroidCartilage": {
+   "file": "entry-larynxThyroidCartilage.mp3",
+   "hash": "acf477013d",
+   "seconds": 23.1
+  },
+  "entry:larynxCricoidCartilage": {
+   "file": "entry-larynxCricoidCartilage.mp3",
+   "hash": "fec81e9e4a",
+   "seconds": 23.2
+  },
+  "entry:larynxCricothyroidLigament": {
+   "file": "entry-larynxCricothyroidLigament.mp3",
+   "hash": "9207e48ae5",
+   "seconds": 31.8
+  },
+  "entry:larynxArytenoidCartilages": {
+   "file": "entry-larynxArytenoidCartilages.mp3",
+   "hash": "ea096dc5b8",
+   "seconds": 32.7
+  },
+  "entry:larynxVocalFolds": {
+   "file": "entry-larynxVocalFolds.mp3",
+   "hash": "06fb6603ed",
+   "seconds": 29.4
+  },
+  "entry:larynxQuadrangularMembrane": {
+   "file": "entry-larynxQuadrangularMembrane.mp3",
+   "hash": "82cd5e60da",
+   "seconds": 30.8
+  },
+  "entry:larynxCricothyroidMuscle": {
+   "file": "entry-larynxCricothyroidMuscle.mp3",
+   "hash": "ace747cb66",
+   "seconds": 24.7
+  },
+  "entry:larynxPosteriorCricoarytenoid": {
+   "file": "entry-larynxPosteriorCricoarytenoid.mp3",
+   "hash": "e194389d53",
+   "seconds": 19.5
+  },
+  "entry:larynxClosingMuscles": {
+   "file": "entry-larynxClosingMuscles.mp3",
+   "hash": "354d68e3bc",
+   "seconds": 35.2
+  },
+  "entry:trachea": {
+   "file": "entry-trachea.mp3",
+   "hash": "66afa459de",
+   "seconds": 19.9
+  },
+  "entry:larynxThyroidGland": {
+   "file": "entry-larynxThyroidGland.mp3",
+   "hash": "5174cf0a5d",
+   "seconds": 24.2
+  },
+  "entry:larynxParathyroidGlands": {
+   "file": "entry-larynxParathyroidGlands.mp3",
+   "hash": "1e5ecc99ca",
+   "seconds": 23
+  },
+  "entry:opticNerve": {
+   "file": "entry-opticNerve.mp3",
+   "hash": "bf7da01d50",
+   "seconds": 21.2
+  },
+  "entry:cranialNervesOculomotor": {
+   "file": "entry-cranialNervesOculomotor.mp3",
+   "hash": "b58f6c2c61",
+   "seconds": 26.6
+  },
+  "entry:cranialNervesTrigeminal": {
+   "file": "entry-cranialNervesTrigeminal.mp3",
+   "hash": "6c177c43df",
+   "seconds": 31.3
+  },
+  "entry:cranialNervesOphthalmic": {
+   "file": "entry-cranialNervesOphthalmic.mp3",
+   "hash": "79973f3001",
+   "seconds": 25.7
+  },
+  "entry:cranialNervesCiliaryGanglion": {
+   "file": "entry-cranialNervesCiliaryGanglion.mp3",
+   "hash": "d78b103830",
+   "seconds": 24.2
+  },
+  "entry:cranialNervesMaxillary": {
+   "file": "entry-cranialNervesMaxillary.mp3",
+   "hash": "46aa0ef52f",
+   "seconds": 29.3
+  },
+  "entry:cranialNervesMandibular": {
+   "file": "entry-cranialNervesMandibular.mp3",
+   "hash": "041ae29114",
+   "seconds": 29.7
+  },
+  "entry:cranialNervesLingual": {
+   "file": "entry-cranialNervesLingual.mp3",
+   "hash": "24e3f6321b",
+   "seconds": 23.3
+  },
+  "entry:cranialNervesInferiorAlveolar": {
+   "file": "entry-cranialNervesInferiorAlveolar.mp3",
+   "hash": "8589d0c5c3",
+   "seconds": 38.5
+  },
+  "entry:cranialNervesFacial": {
+   "file": "entry-cranialNervesFacial.mp3",
+   "hash": "38d45ebd04",
+   "seconds": 30.4
+  },
+  "entry:cranialNervesGlossopharyngeal": {
+   "file": "entry-cranialNervesGlossopharyngeal.mp3",
+   "hash": "8c3da6fe69",
+   "seconds": 29.3
+  },
+  "entry:cranialNervesVagus": {
+   "file": "entry-cranialNervesVagus.mp3",
+   "hash": "bacb26421e",
+   "seconds": 32.4
+  },
+  "entry:cranialNervesAccessory": {
+   "file": "entry-cranialNervesAccessory.mp3",
+   "hash": "5b7ab4eb3c",
+   "seconds": 25.8
+  },
+  "entry:cranialNervesHypoglossal": {
+   "file": "entry-cranialNervesHypoglossal.mp3",
+   "hash": "ec90dce8cd",
+   "seconds": 22.1
+  },
+  "entry:heartVentricularWall": {
+   "file": "entry-heartVentricularWall.mp3",
+   "hash": "c67080fe83",
+   "seconds": 24.1
+  },
+  "entry:heartLeftCoronary": {
+   "file": "entry-heartLeftCoronary.mp3",
+   "hash": "4fd3edb202",
+   "seconds": 24.3
+  },
+  "entry:heartAnteriorInterventricular": {
+   "file": "entry-heartAnteriorInterventricular.mp3",
+   "hash": "b5dbb590a1",
+   "seconds": 24.7
+  },
+  "entry:heartCircumflex": {
+   "file": "entry-heartCircumflex.mp3",
+   "hash": "67172a8bad",
+   "seconds": 16.9
+  },
+  "entry:heartRightCoronary": {
+   "file": "entry-heartRightCoronary.mp3",
+   "hash": "e3211da925",
+   "seconds": 31.4
+  },
+  "entry:cardiacVeins": {
+   "file": "entry-cardiacVeins.mp3",
+   "hash": "a2e7ad47e6",
+   "seconds": 12.5
+  },
+  "entry:heartGreatVessels": {
+   "file": "entry-heartGreatVessels.mp3",
+   "hash": "f67b8c4485",
+   "seconds": 31
+  },
+  "entry:lungsMainBronchi": {
+   "file": "entry-lungsMainBronchi.mp3",
+   "hash": "107dedc054",
+   "seconds": 21.8
+  },
+  "entry:lungsSegmentalBronchi": {
+   "file": "entry-lungsSegmentalBronchi.mp3",
+   "hash": "b99be0ab46",
+   "seconds": 26.1
+  },
+  "entry:lungsRightUpperLobe": {
+   "file": "entry-lungsRightUpperLobe.mp3",
+   "hash": "7ea586aede",
+   "seconds": 23.9
+  },
+  "entry:lungsRightMiddleLobe": {
+   "file": "entry-lungsRightMiddleLobe.mp3",
+   "hash": "c358aabee7",
+   "seconds": 18.9
+  },
+  "entry:lungsRightLowerLobe": {
+   "file": "entry-lungsRightLowerLobe.mp3",
+   "hash": "c4362ff9f3",
+   "seconds": 27.5
+  },
+  "entry:lungsLeftUpperLobe": {
+   "file": "entry-lungsLeftUpperLobe.mp3",
+   "hash": "b4a0a2c62f",
+   "seconds": 27.5
+  },
+  "entry:lungsLeftLowerLobe": {
+   "file": "entry-lungsLeftLowerLobe.mp3",
+   "hash": "d05b56345f",
+   "seconds": 26.1
+  },
+  "entry:lungsPulmonaryArteries": {
+   "file": "entry-lungsPulmonaryArteries.mp3",
+   "hash": "d777735183",
+   "seconds": 23.6
+  },
+  "entry:lungsPulmonaryVeins": {
+   "file": "entry-lungsPulmonaryVeins.mp3",
+   "hash": "96066fcf54",
+   "seconds": 23.6
+  },
+  "entry:lungsBronchialArteries": {
+   "file": "entry-lungsBronchialArteries.mp3",
+   "hash": "a61642715f",
+   "seconds": 21.1
+  },
+  "entry:lungsTracheobronchialNodes": {
+   "file": "entry-lungsTracheobronchialNodes.mp3",
+   "hash": "e533133462",
+   "seconds": 28.1
+  },
+  "entry:diaphragm": {
+   "file": "entry-diaphragm.mp3",
+   "hash": "966665f969",
+   "seconds": 23.5
+  },
+  "entry:heart": {
+   "file": "entry-heart.mp3",
+   "hash": "76d1ebc79b",
+   "seconds": 20.4
+  },
+  "entry:lungs": {
+   "file": "entry-lungs.mp3",
+   "hash": "c9e09a23bd",
+   "seconds": 28.8
+  },
+  "entry:esophagus": {
+   "file": "entry-esophagus.mp3",
+   "hash": "a3a6d1ef98",
+   "seconds": 14.3
+  },
+  "entry:stomach": {
+   "file": "entry-stomach.mp3",
+   "hash": "6f3a2494d1",
+   "seconds": 16.5
+  },
+  "entry:duodenum": {
+   "file": "entry-duodenum.mp3",
+   "hash": "35b5c9ad7b",
+   "seconds": 18.6
+  },
+  "entry:digestiveJejunum": {
+   "file": "entry-digestiveJejunum.mp3",
+   "hash": "5223241170",
+   "seconds": 20.9
+  },
+  "entry:mesentery": {
+   "file": "entry-mesentery.mp3",
+   "hash": "0a80ddd9d0",
+   "seconds": 17.9
+  },
+  "entry:digestiveTransverseColon": {
+   "file": "entry-digestiveTransverseColon.mp3",
+   "hash": "4ba1eb3d32",
+   "seconds": 24.3
+  },
+  "entry:digestiveTaeniaeColi": {
+   "file": "entry-digestiveTaeniaeColi.mp3",
+   "hash": "8e53d4966d",
+   "seconds": 28.7
+  },
+  "entry:liverRightLiver": {
+   "file": "entry-liverRightLiver.mp3",
+   "hash": "8996ad0d67",
+   "seconds": 26.9
+  },
+  "entry:liverLeftLiver": {
+   "file": "entry-liverLeftLiver.mp3",
+   "hash": "47ea301097",
+   "seconds": 28.1
+  },
+  "entry:liverHepaticDucts": {
+   "file": "entry-liverHepaticDucts.mp3",
+   "hash": "209baed030",
+   "seconds": 30.1
+  },
+  "entry:liverGallbladder": {
+   "file": "entry-liverGallbladder.mp3",
+   "hash": "c04a46fe39",
+   "seconds": 25.7
+  },
+  "entry:liverCysticDuct": {
+   "file": "entry-liverCysticDuct.mp3",
+   "hash": "8eea94f09d",
+   "seconds": 17.5
+  },
+  "entry:liverPancreas": {
+   "file": "entry-liverPancreas.mp3",
+   "hash": "8b533e05eb",
+   "seconds": 32.8
+  },
+  "entry:liverPancreaticDuct": {
+   "file": "entry-liverPancreaticDuct.mp3",
+   "hash": "a473c19e9f",
+   "seconds": 25.3
+  },
+  "entry:spleen": {
+   "file": "entry-spleen.mp3",
+   "hash": "ee8a52bfdb",
+   "seconds": 14.4
+  },
+  "entry:liverHepaticVeins": {
+   "file": "entry-liverHepaticVeins.mp3",
+   "hash": "18cb3c8d91",
+   "seconds": 20.3
+  },
+  "entry:kidneyKidney": {
+   "file": "entry-kidneyKidney.mp3",
+   "hash": "61a0dee942",
+   "seconds": 32.3
+  },
+  "entry:kidneyAdrenalGland": {
+   "file": "entry-kidneyAdrenalGland.mp3",
+   "hash": "0642a2a967",
+   "seconds": 30.3
+  },
+  "entry:kidneyAbdominalAorta": {
+   "file": "entry-kidneyAbdominalAorta.mp3",
+   "hash": "a591523d36",
+   "seconds": 29.7
+  },
+  "entry:kidneyRenalArtery": {
+   "file": "entry-kidneyRenalArtery.mp3",
+   "hash": "f2bddd5618",
+   "seconds": 29.3
+  },
+  "entry:kidneySegmentalArteries": {
+   "file": "entry-kidneySegmentalArteries.mp3",
+   "hash": "47a6d5426f",
+   "seconds": 31.3
+  },
+  "entry:kidneySuprarenalVessels": {
+   "file": "entry-kidneySuprarenalVessels.mp3",
+   "hash": "232eeb752a",
+   "seconds": 29.4
+  },
+  "entry:kidneyInferiorVenaCava": {
+   "file": "entry-kidneyInferiorVenaCava.mp3",
+   "hash": "0dd119ca19",
+   "seconds": 29.6
+  },
+  "entry:kidneyRenalVein": {
+   "file": "entry-kidneyRenalVein.mp3",
+   "hash": "23f4dda767",
+   "seconds": 31.3
+  },
+  "entry:kidneyUreter": {
+   "file": "entry-kidneyUreter.mp3",
+   "hash": "71fa8059d0",
+   "seconds": 25.7
+  },
+  "entry:bladder": {
+   "file": "entry-bladder.mp3",
+   "hash": "fd696b54ba",
+   "seconds": 10.2
+  },
+  "entry:urethra": {
+   "file": "entry-urethra.mp3",
+   "hash": "e8da0b6629",
+   "seconds": 15.4
+  },
+  "entry:breastNipple": {
+   "file": "entry-breastNipple.mp3",
+   "hash": "0b59b7e6ca",
+   "seconds": 23.9
+  },
+  "entry:breastAreola": {
+   "file": "entry-breastAreola.mp3",
+   "hash": "7fb4fb70cd",
+   "seconds": 13.9
+  },
+  "entry:breastAreolarTubercles": {
+   "file": "entry-breastAreolarTubercles.mp3",
+   "hash": "bf586227be",
+   "seconds": 24
+  },
+  "entry:breastLactiferousSinuses": {
+   "file": "entry-breastLactiferousSinuses.mp3",
+   "hash": "dd7e9a56bd",
+   "seconds": 19.9
+  },
+  "entry:breastLactiferousDucts": {
+   "file": "entry-breastLactiferousDucts.mp3",
+   "hash": "3bbb4a41d7",
+   "seconds": 19.9
+  },
+  "entry:breastLobes": {
+   "file": "entry-breastLobes.mp3",
+   "hash": "3a29386ac5",
+   "seconds": 23
+  },
+  "entry:breastFat": {
+   "file": "entry-breastFat.mp3",
+   "hash": "c7eccd7f55",
+   "seconds": 18.8
+  },
+  "entry:breastSuspensoryLigaments": {
+   "file": "entry-breastSuspensoryLigaments.mp3",
+   "hash": "7e6870f412",
+   "seconds": 18.4
+  },
+  "entry:breastPectoralisMajor": {
+   "file": "entry-breastPectoralisMajor.mp3",
+   "hash": "066b9e1952",
+   "seconds": 25.6
+  },
+  "entry:breastAxillaryNodes": {
+   "file": "entry-breastAxillaryNodes.mp3",
+   "hash": "15d3c7bfbd",
+   "seconds": 26.6
+  },
+  "entry:lymphaticHeadNodes": {
+   "file": "entry-lymphaticHeadNodes.mp3",
+   "hash": "4ee83f60d5",
+   "seconds": 26.8
+  },
+  "entry:lymphaticCervicalNodes": {
+   "file": "entry-lymphaticCervicalNodes.mp3",
+   "hash": "c4694541ce",
+   "seconds": 31
+  },
+  "entry:thymus": {
+   "file": "entry-thymus.mp3",
+   "hash": "6f302ad4ba",
+   "seconds": 13.9
+  },
+  "entry:lymphaticAxillaryNodes": {
+   "file": "entry-lymphaticAxillaryNodes.mp3",
+   "hash": "83cb0b47be",
+   "seconds": 29.5
+  },
+  "entry:lymphaticCubitalNodes": {
+   "file": "entry-lymphaticCubitalNodes.mp3",
+   "hash": "f3387b6aee",
+   "seconds": 17.1
+  },
+  "entry:lymphaticThoracicNodes": {
+   "file": "entry-lymphaticThoracicNodes.mp3",
+   "hash": "ebff5260c8",
+   "seconds": 36.2
+  },
+  "entry:lymphaticLumbarNodes": {
+   "file": "entry-lymphaticLumbarNodes.mp3",
+   "hash": "85d6bdb396",
+   "seconds": 26.7
+  },
+  "entry:lymphaticPelvicNodes": {
+   "file": "entry-lymphaticPelvicNodes.mp3",
+   "hash": "8c069f0dcf",
+   "seconds": 26.7
+  },
+  "entry:lymphaticPoplitealNodes": {
+   "file": "entry-lymphaticPoplitealNodes.mp3",
+   "hash": "79d19e81d5",
+   "seconds": 29.1
+  },
+  "entry:thyroid": {
+   "file": "entry-thyroid.mp3",
+   "hash": "e7c7a8bfba",
+   "seconds": 22.4
+  },
+  "entry:adrenal": {
+   "file": "entry-adrenal.mp3",
+   "hash": "a5b5bb95af",
+   "seconds": 17.8
+  },
+  "entry:pancreas": {
+   "file": "entry-pancreas.mp3",
+   "hash": "1b10172f0d",
+   "seconds": 18.1
+  },
+  "entry:ovary": {
+   "file": "entry-ovary.mp3",
+   "hash": "baa1c6edcd",
+   "seconds": 13.4
+  },
+  "entry:testis": {
+   "file": "entry-testis.mp3",
+   "hash": "828bf0257b",
+   "seconds": 16.5
+  },
+  "entry:vulvaMonsPubis": {
+   "file": "entry-vulvaMonsPubis.mp3",
+   "hash": "f12faf3286",
+   "seconds": 18.9
+  },
+  "entry:vulvaLabiaMajora": {
+   "file": "entry-vulvaLabiaMajora.mp3",
+   "hash": "69e5f2eb02",
+   "seconds": 24.3
+  },
+  "entry:vulvaLabiaMinora": {
+   "file": "entry-vulvaLabiaMinora.mp3",
+   "hash": "d5f6d7394a",
+   "seconds": 22.4
+  },
+  "entry:clitorisHood": {
+   "file": "entry-clitorisHood.mp3",
+   "hash": "440509f91b",
+   "seconds": 26.4
+  },
+  "entry:clitorisGlans": {
+   "file": "entry-clitorisGlans.mp3",
+   "hash": "75ffb02c43",
+   "seconds": 21.3
+  },
+  "entry:vulvaVestibule": {
+   "file": "entry-vulvaVestibule.mp3",
+   "hash": "9fcbee64f0",
+   "seconds": 21.9
+  },
+  "entry:vulvaUrethralOpening": {
+   "file": "entry-vulvaUrethralOpening.mp3",
+   "hash": "bc19ab863a",
+   "seconds": 16.4
+  },
+  "entry:vulvaHymen": {
+   "file": "entry-vulvaHymen.mp3",
+   "hash": "575a242217",
+   "seconds": 34.6
+  },
+  "entry:clitorisBody": {
+   "file": "entry-clitorisBody.mp3",
+   "hash": "bfea21fcd8",
+   "seconds": 23.4
+  },
+  "entry:clitorisCrura": {
+   "file": "entry-clitorisCrura.mp3",
+   "hash": "145e85bcba",
+   "seconds": 21.5
+  },
+  "entry:clitorisBulbs": {
+   "file": "entry-clitorisBulbs.mp3",
+   "hash": "ef3d653501",
+   "seconds": 20.4
+  },
+  "entry:clitorisIschiocavernosus": {
+   "file": "entry-clitorisIschiocavernosus.mp3",
+   "hash": "ae2d8638b2",
+   "seconds": 16
+  },
+  "entry:clitorisBulbospongiosus": {
+   "file": "entry-clitorisBulbospongiosus.mp3",
+   "hash": "feb716d737",
+   "seconds": 22.9
+  },
+  "entry:clitorisVestibularGlands": {
+   "file": "entry-clitorisVestibularGlands.mp3",
+   "hash": "ca71a41dbb",
+   "seconds": 17.2
+  },
+  "entry:clitorisParaurethralGlands": {
+   "file": "entry-clitorisParaurethralGlands.mp3",
+   "hash": "08746ff422",
+   "seconds": 21.9
+  },
+  "entry:clitorisPerinealBody": {
+   "file": "entry-clitorisPerinealBody.mp3",
+   "hash": "2a20c56424",
+   "seconds": 22.2
+  },
+  "entry:clitorisPudendalNerve": {
+   "file": "entry-clitorisPudendalNerve.mp3",
+   "hash": "0d8f61454d",
+   "seconds": 29.1
+  },
+  "entry:clitorisPudendalVessels": {
+   "file": "entry-clitorisPudendalVessels.mp3",
+   "hash": "04e9b06aa8",
+   "seconds": 30.1
+  },
+  "entry:vagina": {
+   "file": "entry-vagina.mp3",
+   "hash": "d333d67882",
+   "seconds": 16.3
+  },
+  "entry:cervix": {
+   "file": "entry-cervix.mp3",
+   "hash": "287c35e558",
+   "seconds": 15.9
+  },
+  "entry:uterus": {
+   "file": "entry-uterus.mp3",
+   "hash": "5c25005a7d",
+   "seconds": 20.9
+  },
+  "entry:uterineTube": {
+   "file": "entry-uterineTube.mp3",
+   "hash": "f03a90e799",
+   "seconds": 17.5
+  },
+  "entry:femalePelvisRoundLigament": {
+   "file": "entry-femalePelvisRoundLigament.mp3",
+   "hash": "79beeab41c",
+   "seconds": 21.4
+  },
+  "entry:femalePelvisBroadLigament": {
+   "file": "entry-femalePelvisBroadLigament.mp3",
+   "hash": "42e2466e15",
+   "seconds": 23
+  },
+  "entry:femalePelvisOvaryLigaments": {
+   "file": "entry-femalePelvisOvaryLigaments.mp3",
+   "hash": "e3dd358054",
+   "seconds": 29.9
+  },
+  "entry:femalePelvisCervicalLigaments": {
+   "file": "entry-femalePelvisCervicalLigaments.mp3",
+   "hash": "c287cb567e",
+   "seconds": 28.7
+  },
+  "entry:femalePelvisUrethra": {
+   "file": "entry-femalePelvisUrethra.mp3",
+   "hash": "b94b072c7d",
+   "seconds": 18.6
+  },
+  "entry:femalePelvisLevatorAni": {
+   "file": "entry-femalePelvisLevatorAni.mp3",
+   "hash": "9ed5371a64",
+   "seconds": 36.5
+  },
+  "entry:femalePelvisCoccygeus": {
+   "file": "entry-femalePelvisCoccygeus.mp3",
+   "hash": "606668602b",
+   "seconds": 24
+  },
+  "entry:femalePelvisAnalSphincter": {
+   "file": "entry-femalePelvisAnalSphincter.mp3",
+   "hash": "94274ee05a",
+   "seconds": 19.6
+  },
+  "entry:penisGlans": {
+   "file": "entry-penisGlans.mp3",
+   "hash": "3d7fb84fcb",
+   "seconds": 22.1
+  },
+  "entry:penisCorpusCavernosum": {
+   "file": "entry-penisCorpusCavernosum.mp3",
+   "hash": "197d2f201e",
+   "seconds": 30.8
+  },
+  "entry:penisCorpusSpongiosum": {
+   "file": "entry-penisCorpusSpongiosum.mp3",
+   "hash": "1ddb429346",
+   "seconds": 25.6
+  },
+  "entry:penisDeepArtery": {
+   "file": "entry-penisDeepArtery.mp3",
+   "hash": "c38a7994e0",
+   "seconds": 21.8
+  },
+  "entry:penisDorsalArtery": {
+   "file": "entry-penisDorsalArtery.mp3",
+   "hash": "89bb4c4be2",
+   "seconds": 19.5
+  },
+  "entry:penisDeepDorsalVein": {
+   "file": "entry-penisDeepDorsalVein.mp3",
+   "hash": "5ba8bac063",
+   "seconds": 21.4
+  },
+  "entry:penisSuperficialDorsalVein": {
+   "file": "entry-penisSuperficialDorsalVein.mp3",
+   "hash": "ebe551875c",
+   "seconds": 18.1
+  },
+  "entry:epididymis": {
+   "file": "entry-epididymis.mp3",
+   "hash": "0632f01bac",
+   "seconds": 15
+  },
+  "entry:deferentDuct": {
+   "file": "entry-deferentDuct.mp3",
+   "hash": "acd4f7763b",
+   "seconds": 14.3
+  },
+  "entry:prostate": {
+   "file": "entry-prostate.mp3",
+   "hash": "e1ada0418e",
+   "seconds": 12.6
+  },
+  "entry:seminalVesicle": {
+   "file": "entry-seminalVesicle.mp3",
+   "hash": "cc23edc079",
+   "seconds": 17.5
+  },
+  "entry:malePelvisLevatorAni": {
+   "file": "entry-malePelvisLevatorAni.mp3",
+   "hash": "6ff63b3434",
+   "seconds": 34.7
+  },
+  "entry:malePelvisCoccygeus": {
+   "file": "entry-malePelvisCoccygeus.mp3",
+   "hash": "606668602b",
+   "seconds": 22.8
+  },
+  "entry:malePelvisAnalSphincter": {
+   "file": "entry-malePelvisAnalSphincter.mp3",
+   "hash": "94274ee05a",
+   "seconds": 19.2
+  },
+  "entry:malePelvisPudendalNerve": {
+   "file": "entry-malePelvisPudendalNerve.mp3",
+   "hash": "380866189d",
+   "seconds": 29.6
+  },
+  "entry:malePelvisPudendalVessels": {
+   "file": "entry-malePelvisPudendalVessels.mp3",
+   "hash": "6d4cedfc59",
+   "seconds": 28.7
+  },
+  "entry:shoulderClavicle": {
+   "file": "entry-shoulderClavicle.mp3",
+   "hash": "267fce218d",
+   "seconds": 20.1
+  },
+  "entry:shoulderScapula": {
+   "file": "entry-shoulderScapula.mp3",
+   "hash": "e2f919cf3c",
+   "seconds": 30.8
+  },
+  "entry:shoulderHumerus": {
+   "file": "entry-shoulderHumerus.mp3",
+   "hash": "a6d719d418",
+   "seconds": 25.6
+  },
+  "entry:shoulderSubacromialBursa": {
+   "file": "entry-shoulderSubacromialBursa.mp3",
+   "hash": "a3c4051319",
+   "seconds": 18.4
+  },
+  "entry:shoulderSupraspinatus": {
+   "file": "entry-shoulderSupraspinatus.mp3",
+   "hash": "c1d3b98c88",
+   "seconds": 21.5
+  },
+  "entry:shoulderInfraspinatus": {
+   "file": "entry-shoulderInfraspinatus.mp3",
+   "hash": "7fea0dc0e7",
+   "seconds": 16.8
+  },
+  "entry:shoulderTeresMinor": {
+   "file": "entry-shoulderTeresMinor.mp3",
+   "hash": "83f1a843af",
+   "seconds": 18.7
+  },
+  "entry:shoulderSubscapularis": {
+   "file": "entry-shoulderSubscapularis.mp3",
+   "hash": "f953c03f68",
+   "seconds": 18
+  },
+  "entry:shoulderDeltoid": {
+   "file": "entry-shoulderDeltoid.mp3",
+   "hash": "92d511acac",
+   "seconds": 22.4
+  },
+  "entry:shoulderBicepsLongHead": {
+   "file": "entry-shoulderBicepsLongHead.mp3",
+   "hash": "f99bcc2c9f",
+   "seconds": 25.7
+  },
+  "entry:shoulderTeresMajor": {
+   "file": "entry-shoulderTeresMajor.mp3",
+   "hash": "4f13c092ab",
+   "seconds": 17.2
+  },
+  "entry:shoulderBrachialPlexus": {
+   "file": "entry-shoulderBrachialPlexus.mp3",
+   "hash": "8adfe1e45d",
+   "seconds": 23.7
+  },
+  "entry:shoulderAxillaryNerve": {
+   "file": "entry-shoulderAxillaryNerve.mp3",
+   "hash": "e1ad02498c",
+   "seconds": 23.4
+  },
+  "entry:shoulderSuprascapularNerve": {
+   "file": "entry-shoulderSuprascapularNerve.mp3",
+   "hash": "fb92b1c0cb",
+   "seconds": 22.7
+  },
+  "entry:shoulderAxillaryArtery": {
+   "file": "entry-shoulderAxillaryArtery.mp3",
+   "hash": "843d1f2ca2",
+   "seconds": 21.2
+  },
+  "entry:shoulderCircumflexArteries": {
+   "file": "entry-shoulderCircumflexArteries.mp3",
+   "hash": "705bbcc1c8",
+   "seconds": 19.4
+  },
+  "entry:elbowHumerus": {
+   "file": "entry-elbowHumerus.mp3",
+   "hash": "3ccf1b5ccd",
+   "seconds": 29.7
+  },
+  "entry:elbowRadius": {
+   "file": "entry-elbowRadius.mp3",
+   "hash": "7a8c39d1d9",
+   "seconds": 21.6
+  },
+  "entry:elbowUlna": {
+   "file": "entry-elbowUlna.mp3",
+   "hash": "f97a1ddb38",
+   "seconds": 22.1
+  },
+  "entry:elbowInterosseousMembrane": {
+   "file": "entry-elbowInterosseousMembrane.mp3",
+   "hash": "498bca7d5d",
+   "seconds": 26.3
+  },
+  "entry:elbowBiceps": {
+   "file": "entry-elbowBiceps.mp3",
+   "hash": "f74f72d56c",
+   "seconds": 19.1
+  },
+  "entry:elbowBrachialis": {
+   "file": "entry-elbowBrachialis.mp3",
+   "hash": "db8440777d",
+   "seconds": 18
+  },
+  "entry:elbowTriceps": {
+   "file": "entry-elbowTriceps.mp3",
+   "hash": "e2c05c7f10",
+   "seconds": 20.3
+  },
+  "entry:elbowBrachioradialis": {
+   "file": "entry-elbowBrachioradialis.mp3",
+   "hash": "6d18f48458",
+   "seconds": 22.4
+  },
+  "entry:elbowRotators": {
+   "file": "entry-elbowRotators.mp3",
+   "hash": "f48aac5c0a",
+   "seconds": 30.8
+  },
+  "entry:elbowFlexors": {
+   "file": "entry-elbowFlexors.mp3",
+   "hash": "26130bd83f",
+   "seconds": 25.5
+  },
+  "entry:elbowExtensors": {
+   "file": "entry-elbowExtensors.mp3",
+   "hash": "2d3c28025b",
+   "seconds": 26.4
+  },
+  "entry:elbowBrachialArtery": {
+   "file": "entry-elbowBrachialArtery.mp3",
+   "hash": "22f014661a",
+   "seconds": 20.9
+  },
+  "entry:elbowMedianNerve": {
+   "file": "entry-elbowMedianNerve.mp3",
+   "hash": "c32cf4e69a",
+   "seconds": 26.8
+  },
+  "entry:elbowUlnarNerve": {
+   "file": "entry-elbowUlnarNerve.mp3",
+   "hash": "d842c2a884",
+   "seconds": 27.6
+  },
+  "entry:elbowRadialNerve": {
+   "file": "entry-elbowRadialNerve.mp3",
+   "hash": "685c8a4306",
+   "seconds": 26.6
+  },
+  "entry:handScaphoid": {
+   "file": "entry-handScaphoid.mp3",
+   "hash": "4d8e8079ab",
+   "seconds": 21.5
+  },
+  "entry:handLunate": {
+   "file": "entry-handLunate.mp3",
+   "hash": "f5d8d618f9",
+   "seconds": 18.5
+  },
+  "entry:handTriquetrum": {
+   "file": "entry-handTriquetrum.mp3",
+   "hash": "cb044f6540",
+   "seconds": 17.6
+  },
+  "entry:handPisiform": {
+   "file": "entry-handPisiform.mp3",
+   "hash": "b6a485f073",
+   "seconds": 22.1
+  },
+  "entry:handTrapezium": {
+   "file": "entry-handTrapezium.mp3",
+   "hash": "ccb38838a7",
+   "seconds": 14.9
+  },
+  "entry:handTrapezoid": {
+   "file": "entry-handTrapezoid.mp3",
+   "hash": "e008b56b9c",
+   "seconds": 18.2
+  },
+  "entry:handCapitate": {
+   "file": "entry-handCapitate.mp3",
+   "hash": "4d4c67d000",
+   "seconds": 17.4
+  },
+  "entry:handHamate": {
+   "file": "entry-handHamate.mp3",
+   "hash": "99456e3ff9",
+   "seconds": 19.5
+  },
+  "entry:handMetacarpals": {
+   "file": "entry-handMetacarpals.mp3",
+   "hash": "5c8d64b627",
+   "seconds": 25.7
+  },
+  "entry:handFingerBones": {
+   "file": "entry-handFingerBones.mp3",
+   "hash": "f6de33c406",
+   "seconds": 26.7
+  },
+  "entry:handFlexorRetinaculum": {
+   "file": "entry-handFlexorRetinaculum.mp3",
+   "hash": "bd041855fc",
+   "seconds": 22.7
+  },
+  "entry:handPalmarAponeurosis": {
+   "file": "entry-handPalmarAponeurosis.mp3",
+   "hash": "09a28d2685",
+   "seconds": 24
+  },
+  "entry:handThenar": {
+   "file": "entry-handThenar.mp3",
+   "hash": "719de58268",
+   "seconds": 29.8
+  },
+  "entry:handHypothenar": {
+   "file": "entry-handHypothenar.mp3",
+   "hash": "c5166ea05f",
+   "seconds": 27.2
+  },
+  "entry:handLumbricals": {
+   "file": "entry-handLumbricals.mp3",
+   "hash": "6804a078ba",
+   "seconds": 24.1
+  },
+  "entry:handInterossei": {
+   "file": "entry-handInterossei.mp3",
+   "hash": "83e9dc1afc",
+   "seconds": 25.2
+  },
+  "entry:handMedianNerve": {
+   "file": "entry-handMedianNerve.mp3",
+   "hash": "4259d17b86",
+   "seconds": 31.7
+  },
+  "entry:handUlnarNerve": {
+   "file": "entry-handUlnarNerve.mp3",
+   "hash": "ebb6eda7ed",
+   "seconds": 29.3
+  },
+  "entry:handPalmarArches": {
+   "file": "entry-handPalmarArches.mp3",
+   "hash": "dd9426cbc1",
+   "seconds": 33.6
+  },
+  "entry:hipHipBone": {
+   "file": "entry-hipHipBone.mp3",
+   "hash": "f69b9eb08a",
+   "seconds": 22
+  },
+  "entry:hipFemur": {
+   "file": "entry-hipFemur.mp3",
+   "hash": "6f5fcfc427",
+   "seconds": 28.5
+  },
+  "entry:hipCapsule": {
+   "file": "entry-hipCapsule.mp3",
+   "hash": "685197c7c2",
+   "seconds": 28
+  },
+  "entry:hipPubofemoral": {
+   "file": "entry-hipPubofemoral.mp3",
+   "hash": "3dc061fce9",
+   "seconds": 13.8
+  },
+  "entry:hipBursae": {
+   "file": "entry-hipBursae.mp3",
+   "hash": "13d75ba5b6",
+   "seconds": 22.3
+  },
+  "entry:hipGluteusMaximus": {
+   "file": "entry-hipGluteusMaximus.mp3",
+   "hash": "1eb42687c6",
+   "seconds": 25.9
+  },
+  "entry:hipGluteusMedius": {
+   "file": "entry-hipGluteusMedius.mp3",
+   "hash": "da4f71072c",
+   "seconds": 22.2
+  },
+  "entry:hipGluteusMinimus": {
+   "file": "entry-hipGluteusMinimus.mp3",
+   "hash": "9330bad511",
+   "seconds": 18.6
+  },
+  "entry:hipTensorFasciaeLatae": {
+   "file": "entry-hipTensorFasciaeLatae.mp3",
+   "hash": "cbd7d1e32f",
+   "seconds": 23
+  },
+  "entry:hipPiriformis": {
+   "file": "entry-hipPiriformis.mp3",
+   "hash": "5febc04a98",
+   "seconds": 22.2
+  },
+  "entry:hipDeepRotators": {
+   "file": "entry-hipDeepRotators.mp3",
+   "hash": "da227a245d",
+   "seconds": 19.4
+  },
+  "entry:hipIliopsoas": {
+   "file": "entry-hipIliopsoas.mp3",
+   "hash": "a1bfa4a3d0",
+   "seconds": 27.9
+  },
+  "entry:hipSciaticNerve": {
+   "file": "entry-hipSciaticNerve.mp3",
+   "hash": "1b62bf02e6",
+   "seconds": 27
+  },
+  "entry:hipFemoralNerve": {
+   "file": "entry-hipFemoralNerve.mp3",
+   "hash": "7a035b76b6",
+   "seconds": 25.4
+  },
+  "entry:hipFemoralArtery": {
+   "file": "entry-hipFemoralArtery.mp3",
+   "hash": "67d6136c2b",
+   "seconds": 20.3
+  },
+  "entry:hipFemoralVein": {
+   "file": "entry-hipFemoralVein.mp3",
+   "hash": "b82a45ebe7",
+   "seconds": 24.1
+  },
+  "entry:kneeFemur": {
+   "file": "entry-kneeFemur.mp3",
+   "hash": "c74ab3faef",
+   "seconds": 24.2
+  },
+  "entry:kneeTibia": {
+   "file": "entry-kneeTibia.mp3",
+   "hash": "21ce01ea3c",
+   "seconds": 25.1
+  },
+  "entry:kneeFibula": {
+   "file": "entry-kneeFibula.mp3",
+   "hash": "8f17fe0a7e",
+   "seconds": 20.6
+  },
+  "entry:kneePatella": {
+   "file": "entry-kneePatella.mp3",
+   "hash": "418a1ef597",
+   "seconds": 21.5
+  },
+  "entry:kneeAnteriorCruciate": {
+   "file": "entry-kneeAnteriorCruciate.mp3",
+   "hash": "7105531dd5",
+   "seconds": 26.1
+  },
+  "entry:kneeArcuateLigament": {
+   "file": "entry-kneeArcuateLigament.mp3",
+   "hash": "f89c635320",
+   "seconds": 19.9
+  },
+  "entry:kneeBursae": {
+   "file": "entry-kneeBursae.mp3",
+   "hash": "ae356f2608",
+   "seconds": 25
+  },
+  "entry:kneeQuadriceps": {
+   "file": "entry-kneeQuadriceps.mp3",
+   "hash": "e7ab3b3413",
+   "seconds": 23.5
+  },
+  "entry:kneeHamstrings": {
+   "file": "entry-kneeHamstrings.mp3",
+   "hash": "47bfb0f38e",
+   "seconds": 26.7
+  },
+  "entry:kneeGastrocnemius": {
+   "file": "entry-kneeGastrocnemius.mp3",
+   "hash": "f5d31d3cc4",
+   "seconds": 19.2
+  },
+  "entry:kneePopliteus": {
+   "file": "entry-kneePopliteus.mp3",
+   "hash": "680f7ff543",
+   "seconds": 22.8
+  },
+  "entry:kneePoplitealArtery": {
+   "file": "entry-kneePoplitealArtery.mp3",
+   "hash": "646820a70b",
+   "seconds": 26
+  },
+  "entry:kneeGenicularArteries": {
+   "file": "entry-kneeGenicularArteries.mp3",
+   "hash": "4244135c69",
+   "seconds": 22.7
+  },
+  "entry:kneePoplitealVein": {
+   "file": "entry-kneePoplitealVein.mp3",
+   "hash": "f48fd04394",
+   "seconds": 21.9
+  },
+  "entry:kneeTibialNerve": {
+   "file": "entry-kneeTibialNerve.mp3",
+   "hash": "a0a19d0705",
+   "seconds": 23.2
+  },
+  "entry:kneeCommonFibularNerve": {
+   "file": "entry-kneeCommonFibularNerve.mp3",
+   "hash": "c434e65a1f",
+   "seconds": 26.7
+  },
+  "entry:footCalcaneus": {
+   "file": "entry-footCalcaneus.mp3",
+   "hash": "bbe6f4b284",
+   "seconds": 22.1
+  },
+  "entry:footTalus": {
+   "file": "entry-footTalus.mp3",
+   "hash": "86ba73220e",
+   "seconds": 21.6
+  },
+  "entry:footNavicular": {
+   "file": "entry-footNavicular.mp3",
+   "hash": "995c1ce718",
+   "seconds": 23.5
+  },
+  "entry:footCuboid": {
+   "file": "entry-footCuboid.mp3",
+   "hash": "c9dfc20f24",
+   "seconds": 22.5
+  },
+  "entry:footMedialCuneiform": {
+   "file": "entry-footMedialCuneiform.mp3",
+   "hash": "9d923ed278",
+   "seconds": 19.7
+  },
+  "entry:footIntermediateCuneiform": {
+   "file": "entry-footIntermediateCuneiform.mp3",
+   "hash": "fce3403224",
+   "seconds": 21.4
+  },
+  "entry:footLateralCuneiform": {
+   "file": "entry-footLateralCuneiform.mp3",
+   "hash": "2947575e2d",
+   "seconds": 18.3
+  },
+  "entry:footMetatarsals": {
+   "file": "entry-footMetatarsals.mp3",
+   "hash": "baddea7cff",
+   "seconds": 20.1
+  },
+  "entry:footToeBones": {
+   "file": "entry-footToeBones.mp3",
+   "hash": "bad4b95f2f",
+   "seconds": 17.2
+  },
+  "entry:footLongPlantarLigament": {
+   "file": "entry-footLongPlantarLigament.mp3",
+   "hash": "ce65849de9",
+   "seconds": 23.4
+  },
+  "entry:footCalcanealTendon": {
+   "file": "entry-footCalcanealTendon.mp3",
+   "hash": "d31773d53e",
+   "seconds": 18
+  },
+  "entry:footSoleMuscles": {
+   "file": "entry-footSoleMuscles.mp3",
+   "hash": "93ef70f694",
+   "seconds": 24.5
+  },
+  "entry:footDorsalMuscles": {
+   "file": "entry-footDorsalMuscles.mp3",
+   "hash": "c10092e352",
+   "seconds": 24.9
+  },
+  "entry:footPlantarNerves": {
+   "file": "entry-footPlantarNerves.mp3",
+   "hash": "ce8d3643f0",
+   "seconds": 24.5
+  },
+  "entry:footDorsalisPedis": {
+   "file": "entry-footDorsalisPedis.mp3",
+   "hash": "5436cf0608",
+   "seconds": 23.7
+  },
+  "entry:footPlantarArteries": {
+   "file": "entry-footPlantarArteries.mp3",
+   "hash": "4d001d114e",
+   "seconds": 25.1
+  },
+  "entry:spineAtlas": {
+   "file": "entry-spineAtlas.mp3",
+   "hash": "9d189009bc",
+   "seconds": 19.8
+  },
+  "entry:spineAxis": {
+   "file": "entry-spineAxis.mp3",
+   "hash": "dddc1e55c1",
+   "seconds": 18.5
+  },
+  "entry:spineCervical": {
+   "file": "entry-spineCervical.mp3",
+   "hash": "6854830952",
+   "seconds": 27.7
+  },
+  "entry:thoracicVertebrae": {
+   "file": "entry-thoracicVertebrae.mp3",
+   "hash": "ace48c73cd",
+   "seconds": 20.3
+  },
+  "entry:lumbarVertebrae": {
+   "file": "entry-lumbarVertebrae.mp3",
+   "hash": "0a8a55c65f",
+   "seconds": 22.8
+  },
+  "entry:sacrum": {
+   "file": "entry-sacrum.mp3",
+   "hash": "1d384fd320",
+   "seconds": 19.8
+  },
+  "entry:discs": {
+   "file": "entry-discs.mp3",
+   "hash": "ff7b8246f3",
+   "seconds": 21.3
+  },
+  "entry:spineAnteriorLongitudinal": {
+   "file": "entry-spineAnteriorLongitudinal.mp3",
+   "hash": "cf28cd8536",
+   "seconds": 18.3
+  },
+  "entry:spineInterspinous": {
+   "file": "entry-spineInterspinous.mp3",
+   "hash": "2a56d81b94",
+   "seconds": 19.8
+  },
+  "entry:spineNuchal": {
+   "file": "entry-spineNuchal.mp3",
+   "hash": "48f287eaf5",
+   "seconds": 20
+  },
+  "entry:spinalCord": {
+   "file": "entry-spinalCord.mp3",
+   "hash": "ccad3d4169",
+   "seconds": 21.1
+  },
+  "entry:spineCaudaEquina": {
+   "file": "entry-spineCaudaEquina.mp3",
+   "hash": "9c99a50370",
+   "seconds": 19.8
+  },
+  "entry:spineNerveRoots": {
+   "file": "entry-spineNerveRoots.mp3",
+   "hash": "ac8d02004f",
+   "seconds": 29.4
+  },
+  "entry:spineDura": {
+   "file": "entry-spineDura.mp3",
+   "hash": "75954a7e98",
+   "seconds": 26.1
+  },
+  "entry:erectorSpinae": {
+   "file": "entry-erectorSpinae.mp3",
+   "hash": "9d374159be",
+   "seconds": 17.8
+  },
+  "entry:spineTransversospinal": {
+   "file": "entry-spineTransversospinal.mp3",
+   "hash": "bf2e34f56e",
+   "seconds": 25.4
+  },
+  "entry:skull": {
+   "file": "entry-skull.mp3",
+   "hash": "c4b0e6ca51",
+   "seconds": 24
+  },
+  "entry:ribs": {
+   "file": "entry-ribs.mp3",
+   "hash": "c94cd0eab8",
+   "seconds": 31.7
+  },
+  "entry:hipBone": {
+   "file": "entry-hipBone.mp3",
+   "hash": "c118ebc3fe",
+   "seconds": 20.7
+  },
+  "entry:femur": {
+   "file": "entry-femur.mp3",
+   "hash": "9ccbb3ac55",
+   "seconds": 19.6
+  },
+  "entry:deltoid": {
+   "file": "entry-deltoid.mp3",
+   "hash": "2c78142521",
+   "seconds": 16.5
+  },
+  "entry:pectoralisMajor": {
+   "file": "entry-pectoralisMajor.mp3",
+   "hash": "ad5ae64d3b",
+   "seconds": 18
+  },
+  "entry:rectusAbdominis": {
+   "file": "entry-rectusAbdominis.mp3",
+   "hash": "b1f0d199d8",
+   "seconds": 22.4
+  },
+  "entry:latissimusDorsi": {
+   "file": "entry-latissimusDorsi.mp3",
+   "hash": "11a5e8ec74",
+   "seconds": 21
+  },
+  "entry:bicepsBrachii": {
+   "file": "entry-bicepsBrachii.mp3",
+   "hash": "85f75a9f2e",
+   "seconds": 16.5
+  },
+  "entry:gluteusMaximus": {
+   "file": "entry-gluteusMaximus.mp3",
+   "hash": "19013e70c2",
+   "seconds": 20
+  },
+  "entry:rectusFemoris": {
+   "file": "entry-rectusFemoris.mp3",
+   "hash": "541e7d812d",
+   "seconds": 15.3
+  },
+  "entry:gastrocnemius": {
+   "file": "entry-gastrocnemius.mp3",
+   "hash": "a81ae548fc",
+   "seconds": 17.7
+  },
+  "entry:liver": {
+   "file": "entry-liver.mp3",
+   "hash": "e837b6f105",
+   "seconds": 21.8
+  },
+  "entry:smallIntestine": {
+   "file": "entry-smallIntestine.mp3",
+   "hash": "0f579bc307",
+   "seconds": 22.4
+  },
+  "entry:kidney": {
+   "file": "entry-kidney.mp3",
+   "hash": "30b9810437",
+   "seconds": 23.3
+  },
+  "entry:brachialPlexus": {
+   "file": "entry-brachialPlexus.mp3",
+   "hash": "a1f61f15c1",
+   "seconds": 24
+  },
+  "entry:legNerves": {
+   "file": "entry-legNerves.mp3",
+   "hash": "396cb3c3b6",
+   "seconds": 27.2
+  }
+ },
+ "silent": [
+  "entry:heartAorticValve",
+  "region:lymphatic",
+  "region:cranialNerves",
+  "region:elbow",
+  "region:hand",
+  "region:hip",
+  "region:foot",
+  "story:heart:0",
+  "story:heart:8",
+  "story:teeth:0",
+  "story:face:0",
+  "story:cranialNerves:0",
+  "story:shoulder:1",
+  "story:foot:2",
+  "story:hand:0",
+  "story:femalePelvis:4",
+  "story:penis:5",
+  "entry:teethLateralIncisors",
+  "entry:cranialNervesTrochlear",
+  "entry:cranialNervesVestibulocochlear",
+  "entry:heartPapillaryMuscles",
+  "entry:venaCava",
+  "entry:aorta",
+  "entry:digestiveIleum",
+  "entry:digestiveIleocecalJunction",
+  "entry:digestiveCaecum",
+  "entry:appendix",
+  "entry:digestiveAscendingColon",
+  "entry:digestiveDescendingColon",
+  "entry:digestiveSigmoidColon",
+  "entry:rectum",
+  "entry:digestiveSuperiorMesenteric",
+  "entry:digestiveInferiorMesenteric",
+  "entry:liverCaudateLobe",
+  "entry:liverCeliacTrunk",
+  "entry:liverHepaticArtery",
+  "entry:liverSplenicVessels",
+  "entry:liverPortalVein",
+  "entry:lymphaticVisceralNodes",
+  "entry:lymphaticInguinalNodes",
+  "entry:elbowCapsule",
+  "entry:kneeMenisci",
+  "entry:kneeCartilage",
+  "entry:kneePosteriorCruciate",
+  "entry:kneeCollateralLigaments",
+  "entry:kneePatellarLigament"
+ ]
+}

@@ -1911,12 +1911,19 @@ function updateLabels(width, height) {
     const ys = [];
     column.forEach((c, k) => ys.push(Math.max(c.ay - h / 2, k ? ys[k - 1] + gap : bounds.top)));
     for (let k = column.length - 1; k >= 0; k--) ys[k] = Math.min(ys[k], (k === column.length - 1 ? bounds.bottom - h : ys[k + 1] - gap));
+    let above = -Infinity;   // the label placed before this one in the column
     column.forEach((c, k) => {
       const tag = tagEls[c.key], w = tagWidths[c.key] || 90;
       let x = side === 'left' ? edge - w : edge;
       x = Math.max(bounds.left, Math.min(x, bounds.right - w));
-      const y = ys[k], box = [x, y, x + w, y + h];
-      if (!c.important && spotBoxes.some(spot => overlaps(box, spot))) { tag.hidden = true; return; }
+      /* a label that would cover a glowing point goes down past it, if there is room within two rows; if not, it is left out */
+      let y = Math.max(ys[k], above + gap);
+      if (!c.important) {
+        for (let covered; (covered = spotBoxes.find(spot => overlaps([x, y, x + w, y + h], spot)));) y = covered[3] + 1;
+        if (y > ys[k] + 2 * gap || y > bounds.bottom - h) { tag.hidden = true; return; }
+      }
+      above = y;
+      const box = [x, y, x + w, y + h];
       tag.hidden = false;
       tag.classList.toggle('on', c.key === selectedKey);
       tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;

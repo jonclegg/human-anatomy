@@ -6,7 +6,7 @@ Newest first. Each entry: date, PR, what changed for people using the site, and 
 
 - **For users:** nothing changes yet. Version 2 is in `site/v2/` and is not deployed. It is the same website with new female and male bodies. His body comes from one atlas and is not stretched; hers is his body reshaped, with every bone kept whole and settled at its joints, plus scanned female organs. Tendon and cartilage are now drawn paler than the muscle and bone they belong to.
 - **Still open:** nobody with medical training has reviewed it. 47 new or rewritten narration lines have words on the page but no recording. The middle and inner ear are left out because the free models do not allow commercial use.
-- **Fixed in version 2 only:** opening a direct link to a region and pressing Home no longer leaves the site. Version 1 still does this.
+- **Fixed in version 2 only:** opening a direct link to a region and pressing Home no longer leaves the site. Version 1 still does this. On a phone, a part's label moves down past a glowing point it would cover instead of disappearing.
 - **For operators:** to publish, deploy `site/v2/` in place of `site/body/`; hosting cost does not change. [How version 2 is made](how-v2-is-made.md) has the build steps. The build was run on one AWS spot instance (c7a.8xlarge, about $0.62 an hour). A full rebuild takes about 4 minutes. Rebuilding version 1 gives the same bodies as before.
 
 ## 2026-11-16 · The page fits an iPhone's width

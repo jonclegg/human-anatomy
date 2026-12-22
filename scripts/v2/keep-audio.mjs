@@ -1,5 +1,5 @@
 // Gives site/v2 the recorded narration of site/body whose words are the same in both, and lists it in audio/manifest.json.
-// A line that was rewritten for v2 has no clip until scripts/body/make-audio.mjs records it (which costs money); the page
+// A line that was rewritten for v2 has no clip until BODY_SITE=v2 scripts/body/make-audio.mjs records it (which costs money); the page
 // shows its words and keeps its place in the story without a voice.
 // The manifest names those lines under `silent`.
 // Usage: node scripts/v2/keep-audio.mjs

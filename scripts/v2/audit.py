@@ -8,6 +8,7 @@
 import json, os, re, sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 import numpy, trimesh
 from scipy.spatial import cKDTree
 
@@ -78,10 +79,11 @@ if __name__ == '__main__':
         print('  far:', sorted(far, reverse=True)[:60]); print('  no muscle:', sorted(set(unmatched))[:80])
         touched = {plain(re.sub(r'\.(o|e)?\d*(l|r)$', '', a['name'])) for a in by['insertions']}
         print('  muscles with no area:', sorted({n[:-2] for n in muscles if n.endswith('.l') and plain(n[:-2]) not in touched}))
-    with ProcessPoolExecutor(30) as pool: BONE_SAMPLES = dict(pool.map(prepare, BONES, chunksize=8))
+    # forked, so the workers see what is read here
+    with ProcessPoolExecutor(30, mp_context=get_context('fork')) as pool: BONE_SAMPLES = dict(pool.map(prepare, BONES, chunksize=8))
     if 'buried' in wanted:
         soft = [e for s in ('muscular', 'cardiovascular', 'nervous', 'visceral', 'lymphoid') for e in by[s] if not IGNORED.search(e['name'])]
-        with ProcessPoolExecutor(30) as pool: found = [r for r in pool.map(buried, soft, chunksize=4) if r[1]]
+        with ProcessPoolExecutor(30, mp_context=get_context('fork')) as pool: found = [r for r in pool.map(buried, soft, chunksize=4) if r[1]]
         print(f'BURIED: {len(found)} of {len(soft)} soft structures reach over 1.5 mm into a bone')
         for name, worst in sorted(found, key=lambda r: -r[1][0][0])[:110]: print('  ', name, worst)
     if 'pairs' in wanted:

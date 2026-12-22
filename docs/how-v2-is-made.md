@@ -36,14 +36,16 @@ Known limits:
 - **Joints:** every bone keeps its shape, and the bones are then settled together so each joint meets as it does in him. Before this step joints were up to 1.7 cm out. The bones of her hands and feet are settled the same way.
 - **Legs:** the MakeHuman outline gives her a short shin and a tall foot. Both are corrected to the shares of height they have in him, so her shin is 82% as long as her thigh bone.
 - **Face:** the teeth stay in their row and move with the jaw, her lips rise over them, and the eyelid muscles are laid between the eyeball and the skin.
-- **Pelvis:** her bladder is smaller than his, and vessels, nerves, ovaries and the sigmoid colon are pressed clear of bone.
+- **Pelvis:** her bladder is smaller than his, and vessels, nerves, ovaries and the sigmoid colon are pressed clear of bone. Her anal canal lies 0.8 cm further forward than his, to where a woman's is. His testicular vessels, which start the same way, end at her ovaries.
 - **Bowel:** the small bowel keeps its coils whole.
 
 ## Rebuilding
 
-The build needs about 10 GB of memory. It takes about 4 minutes on a 32-core machine. Python needs `numpy`, `scipy` and, for the export, `bpy` 4.5; `render.py` needs `vtk`. `PYTHON` names that Python.
+It takes about 4 minutes on a 32-core Linux machine, after the export. The Python steps start their workers by forking, so they do not run on Windows. Python needs `numpy`, `scipy` and, for the export, `bpy` 4.5; `render.py` needs `vtk`; `audit.py` needs `trimesh` and `rtree`. `PYTHON` names that Python.
 
 ```bash
+mkdir -p build
+node scripts/body/export-pelvic-detail.mjs
 python scripts/v2/export-atlas.py "<Z-Anatomy folder>/Startup.blend" build
 python scripts/v2/bodyparts3d.py "<models folder>" build
 python scripts/v2/prepare.py build
@@ -64,4 +66,4 @@ BODY_SITE=v2 npm run test:body
 
 ## Narration
 
-`scripts/v2/keep-audio.mjs` copies the version 1 recordings whose words did not change. The lines that were rewritten have no voice yet; the page shows their words. `audio/manifest.json` lists them under `silent`. Recording them uses paid services.
+`scripts/v2/keep-audio.mjs` copies the version 1 recordings whose words did not change. The lines that were rewritten have no voice yet; the page shows their words. `audio/manifest.json` lists them under `silent`. `BODY_SITE=v2 node scripts/body/make-audio.mjs` records them, with a paid service.

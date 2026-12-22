@@ -56,7 +56,7 @@ def place(name, system):
 HEAD, EYE_LEFT, EYE_RIGHT = (.09, 7.24, -8.88), (.14, 7.32, -8.80), (-.01, 7.32, -8.80)
 FILLS = [
     (r'(left|right) kidney', (0, 7.48, -9.81), 'the adrenals and the renal arteries', 'organs', 'urinary'),
-    (r'cavity of (left|right) (atrium|ventricle)|anterior leaflet of (mitral|tricuspid) valve|(anterolateral head of )?lateral papillary muscle of left ventricle', (.12, 6.40, -9.70), 'the mitral and tricuspid leaflets and the septal papillary muscle', 'organs', 'heart'),
+    (r'cavity of (left|right) (atrium|ventricle)|anterior leaflet of (mitral|tricuspid) valve|anterolateral head of lateral papillary muscle of left ventricle', (.12, 6.40, -9.70), 'the mitral and tricuspid leaflets and the septal papillary muscle', 'organs', 'heart'),
     (r'(common|left|right) hepatic duct|cystic duct', (0, 6.75, -9.87), 'the gallbladder and the liver segments IV and V', 'organs', 'digestive'),
     (r'.* tributary of (left|right) hepatic biliary tree', (0, 6.90, -9.90), 'the liver segments', 'organs', 'digestive'),
     (r'left vocal ligament|left conus elasticus|left cuneiform cartilage', (.12, 6.96, -9.15), 'the arytenoid and cricoid cartilages', 'organs', 'respiratory'),

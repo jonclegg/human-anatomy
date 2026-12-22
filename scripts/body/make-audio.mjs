@@ -7,15 +7,15 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { NARRATION, VOICE, MUSIC } from '../../site/body/narration.mjs';
-import { REGIONS, ALL } from '../../site/body/closeups.mjs';
-import { TOUR } from '../../site/body/parts.mjs';
-import { STORIES } from '../../site/body/stories.mjs';
+
+/* the site that is given its sound: BODY_SITE=v2 for site/v2 */
+const site = new URL(`../../site/${process.env.BODY_SITE || 'body'}/`, import.meta.url), load = file => import(new URL(file, site));
+const { NARRATION, VOICE, MUSIC } = await load('narration.mjs'), { REGIONS, ALL } = await load('closeups.mjs'), { TOUR } = await load('parts.mjs'), { STORIES } = await load('stories.mjs');
 
 const [again] = process.argv.slice(2);
 const geminiKey = process.env.GEMINI_API_KEY;
 if (!geminiKey) throw new Error('GEMINI_API_KEY is not set');
-const folder = new URL('../../site/body/audio/', import.meta.url);
+const folder = new URL('audio/', site);
 mkdirSync(folder, { recursive: true });
 const manifestFile = new URL('manifest.json', folder);
 const previous = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : { narration: {} };

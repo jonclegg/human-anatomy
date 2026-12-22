@@ -4,10 +4,12 @@
 // it. MakeHuman has no shorts for men: these are its jeans, cut off at mid-thigh.
 // Usage: node scripts/body/clothing.mjs male <"Human Anatomy 3D Models" folder>   (after the body is built; writes
 // data/male/clothing.glb)
-import { readLayer, readParts, builtFolder } from './built.mjs';
+import { readLayer, readParts, builtFolder, V2 } from './built.mjs';
 import { readGarment, wear, writeClothing } from './garments.mjs';
 import { layMakeHumanOnto } from './transfer.mjs';
 import { PointGrid } from './fit.mjs';
+import { refine } from './mesh.mjs';
+import { vertexNormals } from './clearance.mjs';
 import { LAYERS } from './systems.mjs';
 
 const [sex, root] = process.argv.slice(2);
@@ -36,13 +38,13 @@ for (const piece of jeans) {
 }
 
 /* his true skin, without his arms and hands, which hang beside the shorts (a skin vertex belongs to the arm if the
-   bone nearest it is one of the arm's or the hand's) */
-const cover = [];
+   bone nearest it is one of the arm's or the hand's, and, in v2, it faces away from it: the skin of his hip faces his hand) */
+const cover = [], coverFacing = [];
 {
   const points = [], arm = [];
   for (const structure of structures) if (structure.layer === 'skeleton') for (let k = 0; k < structure.positions.length; k += 3) { points.push(structure.positions[k], structure.positions[k + 1], structure.positions[k + 2]); arm.push(structure.group === 'arm' || structure.group === 'hand'); }
-  const bones = new PointGrid(Float32Array.from(points), 2);
-  for (let k = 0; k < skin.positions.length; k += 3) { const [index] = bones.nearest(skin.positions[k], skin.positions[k + 1], skin.positions[k + 2], 30); if (index >= 0 && !arm[index]) cover.push(skin.positions[k], skin.positions[k + 1], skin.positions[k + 2]); }
+  const bones = new PointGrid(Float32Array.from(points), 2), facing = vertexNormals(skin);
+  for (let k = 0; k < skin.positions.length; k += 3) { const [index] = bones.nearest(skin.positions[k], skin.positions[k + 1], skin.positions[k + 2], 30); if (index >= 0 && !(arm[index] && (!V2 || [0, 1, 2].reduce((sum, c) => sum + facing[k + c] * (skin.positions[k + c] - points[3 * index + c]), 0) > 0))) { cover.push(skin.positions[k], skin.positions[k + 1], skin.positions[k + 2]); coverFacing.push(facing[k], facing[k + 1], facing[k + 2]); } }
 }
 const rest = { positions: like.positions, indices: like.indices }, worn = { positions: onSkin.positions, indices: like.indices };
 /* a linear colour (as glTF stores them): charcoal (#40444f on screen) */
@@ -88,6 +90,27 @@ const out = garments.map((garment, k) => {
     letOutTo();
   }
   console.log(`  front of the shorts let out over him: ${letOut} points, by up to ${most.toFixed(1)} cm`);
+  /* v2: the cloth's long triangles run straight past the curve of his hips, which came out through them: cut shorter, and
+     laid a little outside the skin nearest each point */
+  if (V2) {
+    const LONGEST = 2, OVER = 0.35, side = (points, u, v) => Math.hypot(points[3 * u] - points[3 * v], points[3 * u + 1] - points[3 * v + 1], points[3 * u + 2] - points[3 * v + 2]) > LONGEST;
+    const fine = refine({ positions, indices: garment.indices }, (a, b, c, points) => side(points, a, b) || side(points, b, c) || side(points, c, a), 4), near = new PointGrid(Float32Array.from(cover), 1);
+    /* how far each point must rise, evened out with its neighbours' and never less than it needs, so the cloth stays smooth */
+    const count = fine.positions.length / 3, need = new Float32Array(count), way = new Float32Array(3 * count), beside = Array.from({ length: count }, () => new Set());
+    for (let t = 0; t < fine.indices.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { beside[fine.indices[t + a]].add(fine.indices[t + b]); beside[fine.indices[t + b]].add(fine.indices[t + a]); }
+    for (let v = 0; v < count; v++) {
+      const [at] = near.nearest(fine.positions[3 * v], fine.positions[3 * v + 1], fine.positions[3 * v + 2], 4);
+      if (at < 0) continue;
+      need[v] = Math.max(0, OVER - [0, 1, 2].reduce((sum, c) => sum + (fine.positions[3 * v + c] - cover[3 * at + c]) * coverFacing[3 * at + c], 0));
+      for (let c = 0; c < 3; c++) way[3 * v + c] = coverFacing[3 * at + c];
+    }
+    let rise = need.slice();
+    for (let pass = 0; pass < 12; pass++) rise = rise.map((value, v) => { let sum = 0; for (const w of beside[v]) sum += rise[w]; return Math.max(need[v], beside[v].size ? sum / beside[v].size : value); });
+    for (let v = 0; v < count; v++) for (let c = 0; c < 3; c++) fine.positions[3 * v + c] += rise[v] * way[3 * v + c];
+    const raised = rise.reduce((sum, value) => sum + (value > 0), 0);
+    console.log(`  ${raised} points of the shorts laid over his skin`);
+    return { name: k ? `Shorts (part ${k + 1})` : 'Shorts', positions: Float32Array.from(fine.positions), colours: Array.from({ length: fine.positions.length / 3 }, () => CLOTH).flat(), indices: Uint32Array.from(fine.indices) };
+  }
   return { name: k ? `Shorts (part ${k + 1})` : 'Shorts', positions, colours: Array.from({ length: positions.length / 3 }, () => CLOTH).flat(), indices: garment.indices };
 });
 console.log(`male clothing: ${await writeClothing(out, new URL('clothing.glb', builtFolder(sex)))}`);

@@ -1,4 +1,4 @@
-# BodyParts3D v4.0 (CC BY-SA 2.1 Japan), read into the build's mesh store. The atlas is a remodelling of the same man in the
+# BodyParts3D v4.0 (CC BY 4.0), read into the build's mesh store. The atlas is a remodelling of the same man in the
 # same frame, so a structure the atlas lacks goes in with a shift alone (see FILLS in prepare.py). Points: centimetres, +x the body's
 # left, +y up, +z the front. Usage: python bodyparts3d.py <models/human folder> <out folder>
 import glob, os, re, sys

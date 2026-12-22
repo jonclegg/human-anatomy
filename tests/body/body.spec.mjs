@@ -227,11 +227,11 @@ test.describe('parts', () => {
     await expect(page.locator('#sheetTitle')).toContainText(/renal artery/i);
   });
 
-  test('both bodies have more than 2,800 structures, with Z-Anatomy\'s additions credited', async ({ page }) => {
+  test('both bodies have more than 2,800 structures (2,900 in version 1), with Z-Anatomy\'s additions credited', async ({ page }) => {
     for (const sex of ['male', 'female']) {
       await open(page, { sex });
       const found = await model(page, () => ({ count: window.bodyModel.body().parts.length, entries: window.bodyModel.entries() }));
-      expect(found.count, sex).toBeGreaterThan(2800);
+      expect(found.count, sex).toBeGreaterThan(process.env.BODY_SITE === 'v2' ? 2800 : 2900);
       expect(found.entries, sex).toEqual(expect.arrayContaining(['latissimusDorsi', 'rectusAbdominis', 'facialMuscles', 'thyroid', 'lymphNodes', 'legNerves', 'armNerves', 'brachialPlexus']));
     }
     await model(page, () => window.bodyModel.selectEntry('thyroid'));
@@ -295,7 +295,7 @@ test.describe('picking and the sheet', () => {
     const segment = await model(page, () => { const parts = window.bodyModel.body().parts, index = parts.findIndex(part => /(segment|lobe) of left lung$/.test(part.name)); return { index, name: parts[index]?.name }; });
     expect(segment.index).toBeGreaterThan(-1);
     const chosen = await model(page, index => { window.bodyModel.selectPart(index); return window.bodyModel.state.selection.parts.map(other => window.bodyModel.sideOf(other)); }, segment.index);
-    expect(chosen.length).toBeGreaterThan(1);
+    expect(chosen.length).toBeGreaterThan(process.env.BODY_SITE === 'v2' ? 1 : 5);
     expect(new Set(chosen)).toEqual(new Set(['left']));
     await expect(page.locator('#sheetTitle')).toHaveText('Lungs');
     await expect(page.locator('#sheet .aka')).toContainText(segment.name);
@@ -986,6 +986,7 @@ test.describe('anatomy', () => {
 
     test(`${sex}: no organ passes through bone`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'geometry, checked once');
+      test.setTimeout(480_000);   // every point of ten organs against every bone
       await open(page, { sex, view: 'organs' });   // the organs view loads the skeleton too, as faint context
       const results = await model(page, () => {
         const m = window.bodyModel, parts = m.body().parts;

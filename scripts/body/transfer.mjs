@@ -10,6 +10,7 @@ import { PointGrid, thinPlateSpline, spread, fitSimilarity, applyAffine } from '
 import { vertexNormals, InsideTest, InsideAllWays, pushOutOver } from './clearance.mjs';
 import { landmarks, handAndFootPairs, fitHandsAndFeet, withDepth } from './landmarks.mjs';
 import { bounds, refine } from './mesh.mjs';
+import { V2 } from './built.mjs';
 
 /* points spread over a mesh's surface no further apart than spacing (cm), each with its triangle's normal */
 export function surfaceSamples({ positions, indices }, spacing, skip = () => false) {
@@ -736,7 +737,7 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     }
     log(`the heads of the thigh bones brought into the sockets of the pelvis: ${moved.join(', ')}`);
   }
-  if (process.env.BODY_SITE === 'v2') log(`bones settled at their joints: ${settleJoints(placed)}`);
+  if (V2) log(`bones settled at their joints: ${settleJoints(placed)}`);
   /* points of each piece, about a centimetre and a half apart, for the deformation to pass through */
   let through = 0;
   for (const { was, fit } of placed) {
@@ -784,7 +785,7 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     const sclera = named('organs', `${word} sclera`), low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (let k = 0; k < sclera.length; k++) { low[k % 3] = Math.min(low[k % 3], sclera[k]); high[k % 3] = Math.max(high[k % 3], sclera[k]); }
     const from = low.map((value, c) => (value + high[c]) / 2), radius = (high[0] - low[0] + high[1] - low[1]) / 4;
-    const factor = (lids[Math.floor(0.1 * lids.length)] - (process.env.BODY_SITE === 'v2' ? 0.13 : 0.07)) / radius;   // v2 leaves room for the lids' own muscle and plates
+    const factor = (lids[Math.floor(0.1 * lids.length)] - (V2 ? 0.13 : 0.07)) / radius;   // v2 leaves room for the lids' own muscle and plates
     let parts = 0;
     const move = p => [0, 1, 2].map(c => centre[c] + factor * (p[c] - from[c]));
     for (const structure of structures) {
@@ -821,10 +822,10 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
     const rose = pushOutOver(skin, Float32Array.from(bones), { fixed: Array.from(thinSkin, value => !value), gap: 0.12, spread: 0.9, rounds: 3, smoothing: 1 });
     log(`the skin of her hands and feet raised over the bones by up to ${rose.toFixed(2)} cm`);
   }
-  /* Her lips lie closer to her jaws than his to his, and his front teeth came out through them; the tip of her nose was
+  /* v2: her lips lie closer to her jaws than his to his, and his front teeth came out through them; the tip of her nose was
      a little small for his cartilages. Teeth and cartilage keep their shapes, and the skin of the lower face rises over
      them. Only the skin that faces out: the lining of the mouth, nearer the teeth, follows the lips. */
-  {
+  if (V2) {
     const kept = Array.from({ length: body.count }, (_, v) => v).filter(v => posed.segment[v] === 'head' && !lining[v]), at = new Map(kept.map((v, i) => [v, i])), indices = [];
     for (let t = 0; t < body.indices.length; t += 3) { const corners = [0, 1, 2].map(c => at.get(body.indices[t + c])); if (corners.every(corner => corner !== undefined)) indices.push(...corners); }
     const face = { positions: Float32Array.from(kept.flatMap(v => [fresh[3 * v], fresh[3 * v + 1], fresh[3 * v + 2]])), indices: Uint32Array.from(indices) }, before = face.positions.slice();
@@ -849,7 +850,7 @@ export function transfer(structures, folder, sourceTargets, targets, { height = 
   }
   const lidParts = structures.filter(structure => LID.test(structure.name)), asCarried = lidParts.map(structure => structure.positions.slice());
   log(`kept under the skin: ${keepUnder(skin, structures.filter(structure => structure !== skin && !isGlobe(structure)), { lining, thin: digits })}`);
-  for (const globe of globes) log(`${globe.side} eyelids: ${layLids(skin, lining, globe, lidParts, asCarried)}`);
+  if (V2) for (const globe of globes) log(`${globe.side} eyelids: ${layLids(skin, lining, globe, lidParts, asCarried)}`);
   if (height) {
     /* standing on the floor: the new skin's soles came out a few millimetres under it */
     const top = fresh.reduce((most, value, k) => (k % 3 === 1 ? Math.max(most, value) : most), -Infinity), sole = fresh.reduce((least, value, k) => (k % 3 === 1 ? Math.min(least, value) : least), Infinity);

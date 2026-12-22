@@ -160,7 +160,7 @@ export const DETAILS = {
     does: 'Helps keep the uterus tipped forward. It stretches and thickens in pregnancy.',
     bug: 'It steadies the forward tilt of the uterus and does not hold it up. The sharp groin pain many women feel in pregnancy is this ligament stretching.',
     stats: [['Length', '10–12 cm'], ['Passes through', 'The inguinal canal'], ['Ends in', 'The labium majus']], other: { male: 'The gubernaculum, which guides the testis down into the scrotum' } }),
-  femalePelvisBroadLigament: E(/^broad ligament of uterus$|mesovarium$|mesosalpinx$/i, { layer: 'organs', sex: 'female', name: 'Broad ligament', aka: 'Fold of peritoneum over the uterus and tubes',
+  femalePelvisBroadLigament: E(/^broad ligament$|mesovarium$|mesosalpinx$/i, { layer: 'organs', sex: 'female', name: 'Broad ligament', aka: 'Fold of peritoneum over the uterus and tubes',
     what: 'A double sheet of peritoneum draped over the uterus and tubes and reaching the side walls of the pelvis. The mesovarium is the small fold of it that carries each ovary.',
     does: 'Carries the vessels and nerves to the uterus, tubes and ovaries and keeps them roughly in the midline.',
     bug: 'The broad ligament is a fold of the abdominal lining and gives almost no support.',

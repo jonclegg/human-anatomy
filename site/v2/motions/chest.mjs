@@ -52,14 +52,17 @@ export const digestive = {
     const stomach = kit.line(part('stomach'), { from: gullet.at(-1), radius: 3 });
     const duodenum = kit.line(part('duodenum'), { from: stomach.at(-1), radius: 1.8 });
     /* along the coil of each stretch, in the order food passes them: jejunum, then ileum */
-    const coils = ['Proximal part of jejunum', 'Middle part of jejunum', 'Distal part of jejunum', 'Proximal part of ileum', 'Middle part of ileum', 'Distal part of ileum'].reduce((way, stretch) => [...way, ...kit.line(kit.one(new RegExp(`^${stretch}$`)), { from: way.at(-1) || duodenum.at(-1), radius: 1.1 })], []);
+    const coils = ['Proximal part of jejunum', 'Middle part of jejunum', 'Distal part of jejunum', 'Proximal part of ileum', 'Middle part of ileum'].reduce((way, stretch) => [...way, ...kit.line(kit.one(new RegExp(`^${stretch}$`)), { from: way.at(-1) || duodenum.at(-1), radius: 1.1 })], []);
+    /* the last stretch is followed back from its end, where it opens into the caecum */
+    const gate = kit.centre(kit.one(/^Ileocaecal junction$/)), caecum = kit.centre(part('digestiveCaecum'));
+    const last = kit.line(kit.one(/^Distal part of ileum$/), { from: gate, radius: 1.1 }).reverse();
     const rising = kit.line(part('digestiveAscendingColon'), { from: kit.end(part('digestiveAscendingColon'), down, 2), radius: 3 });
     const across = kit.line(part('digestiveTransverseColon'), { from: rising.at(-1), radius: 3 });
     const falling = kit.line(part('digestiveDescendingColon'), { from: across.at(-1), radius: 3 }), sigmoid = kit.line(part('digestiveSigmoidColon'), { from: falling.at(-1), radius: 3 });
     const rectum = kit.line(part('rectum'), { from: kit.end(part('rectum'), V(0, 1, 0), 1.5), radius: 2.5 });
-    const way = kit.curve([...gullet, ...stomach, ...duodenum, ...coils, ...rising, ...across, ...falling, ...sigmoid, ...rectum]);
+    const way = kit.curve([...gullet, ...stomach, ...duodenum, ...coils, ...last, gate, caecum, ...rising, ...across, ...falling, ...sigmoid, ...rectum]);
     /* where along the way each stage of the meal ends: the food shows only in the stretch being told, so none of it is seen adrift in parts that are not */
-    const ends = [way.whereOf(gullet.at(-1)), way.whereOf(stomach.at(-1)), way.whereOf(coils.at(-1)), 1];
+    const ends = [way.whereOf(gullet.at(-1)), way.whereOf(stomach.at(-1)), way.whereOf(caecum), 1];
     return {
       V, stomach: part('stomach')[0], middle: kit.centre(part('stomach')),
       lit: { esophagus: part('esophagus'), stomach: part('stomach'), small: [...part('duodenum'), ...part('digestiveJejunum'), ...part('digestiveIleum')], colon: [...part('digestiveCaecum'), ...part('digestiveAscendingColon'), ...part('digestiveTransverseColon'), ...part('digestiveDescendingColon'), ...part('digestiveSigmoidColon'), ...part('rectum')] },

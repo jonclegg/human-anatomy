@@ -126,7 +126,7 @@ export const DETAILS = {
     stats: [['Cusps', '3 (semilunar)'], ['Valve area', '3–4 cm²'], ['Two cusps instead of three', 'About 1–2% of people']],
     other: { any: 'Same; a two-cusp valve is two to three times as common in men' } }),
   heartPapillaryMuscles: E(/papillary muscle/i, { layer: 'organs', name: 'Papillary muscles', aka: 'Anchors of the valve cords',
-    what: 'Cones of muscle projecting from the inner walls of the ventricles: three in the right ventricle (anterior, posterior and septal) and two, larger, in the left (anterolateral and posteromedial). The model shows only the anterolateral one of the left pair.',
+    what: 'Cones of muscle projecting from the inner walls of the ventricles: three in the right ventricle (anterior, posterior and septal) and two, larger, in the left.',
     does: 'Tighten the chordae tendineae, the fine cords attached to the tricuspid and mitral leaflets, as the ventricles contract, so the leaflets are not blown back into the atria.',
     bug: 'Pressure opens and closes the valves. The papillary muscles stop the closed leaflets from turning inside out.',
     stats: [['Right ventricle', '3'], ['Left ventricle', '2'], ['Joined to the leaflets by', 'Chordae tendineae']], other: { any: 'Same' } }),

@@ -15,7 +15,7 @@ const RIGHT_SIDE = ['heartRightAtrium', 'heartRightVentricle'], LEFT_SIDE = ['he
 /* the cut lies `lift` cm nearer the viewer than the side's two valves: near enough that the valves and their cords are whole behind it, and deep enough that it crosses the walls squarely, so their cut edge is as thick as they are and no thicker */
 const RIGHT_VALVES = ['heartTricuspidValve', 'heartPulmonaryValve'], LEFT_VALVES = ['heartMitralValve', 'heartAorticValve'];
 const LOBES = ['lungsRightUpperLobe', 'lungsRightMiddleLobe', 'lungsRightLowerLobe', 'lungsLeftUpperLobe', 'lungsLeftLowerLobe'];
-const COLON = ['digestiveAscendingColon', 'digestiveTransverseColon', 'digestiveDescendingColon', 'digestiveSigmoidColon', 'rectum'];
+const COLON = ['digestiveCaecum', 'digestiveAscendingColon', 'digestiveTransverseColon', 'digestiveDescendingColon', 'digestiveSigmoidColon', 'rectum'];
 const LIVER = ['liverRightLiver', 'liverLeftLiver'];
 const MILK = [0, 1, 2, 3, 4, 5, 6, 7, 8];   // the breast's streams of milk; its lymph is the one after
 const BRAIN = ['frontalLobe', 'parietalLobe', 'temporalLobe', 'occipitalLobe', 'cerebellum'];

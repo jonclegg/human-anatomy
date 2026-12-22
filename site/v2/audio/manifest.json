@@ -1372,11 +1372,6 @@
    "hash": "06fb6603ed",
    "seconds": 29.4
   },
-  "entry:larynxQuadrangularMembrane": {
-   "file": "entry-larynxQuadrangularMembrane.mp3",
-   "hash": "82cd5e60da",
-   "seconds": 30.8
-  },
   "entry:larynxCricothyroidMuscle": {
    "file": "entry-larynxCricothyroidMuscle.mp3",
    "hash": "ace747cb66",
@@ -1477,6 +1472,11 @@
    "hash": "ec90dce8cd",
    "seconds": 22.1
   },
+  "entry:heartPapillaryMuscles": {
+   "file": "entry-heartPapillaryMuscles.mp3",
+   "hash": "7e60664885",
+   "seconds": 28.8
+  },
   "entry:heartVentricularWall": {
    "file": "entry-heartVentricularWall.mp3",
    "hash": "c67080fe83",
@@ -1556,11 +1556,6 @@
    "file": "entry-lungsPulmonaryVeins.mp3",
    "hash": "96066fcf54",
    "seconds": 23.6
-  },
-  "entry:lungsBronchialArteries": {
-   "file": "entry-lungsBronchialArteries.mp3",
-   "hash": "a61642715f",
-   "seconds": 21.1
   },
   "entry:lungsTracheobronchialNodes": {
    "file": "entry-lungsTracheobronchialNodes.mp3",
@@ -2277,11 +2272,6 @@
    "hash": "bd041855fc",
    "seconds": 22.7
   },
-  "entry:handPalmarAponeurosis": {
-   "file": "entry-handPalmarAponeurosis.mp3",
-   "hash": "09a28d2685",
-   "seconds": 24
-  },
   "entry:handThenar": {
    "file": "entry-handThenar.mp3",
    "hash": "719de58268",
@@ -2742,9 +2732,10 @@
   "story:femalePelvis:4",
   "story:penis:5",
   "entry:teethLateralIncisors",
+  "entry:cranialNervesOlfactory",
   "entry:cranialNervesTrochlear",
+  "entry:cranialNervesAbducens",
   "entry:cranialNervesVestibulocochlear",
-  "entry:heartPapillaryMuscles",
   "entry:venaCava",
   "entry:aorta",
   "entry:digestiveIleum",

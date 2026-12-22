@@ -4,6 +4,7 @@
 # already are, so that a vessel is led round the bone as one and never torn between two faces of it.
 import re
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 import numpy
 from scipy import sparse
 from scipy.sparse.csgraph import connected_components, dijkstra
@@ -109,7 +110,8 @@ def press_out(body, notes, layers=LAYERS, also=r'nodes?$'):
         near = [bone for bone in bones if 'cartilage' not in bone and (box[bone][0] < high).all() and (box[bone][1] > low).all() and not any(re.search(pattern, bone, re.I) for pattern in allowed)]
         near += [bone for bone in bones for whole in near if bone.startswith(f'{whole.split(" ")[0]} articular cartilage of {whole.split(" ")[-1]}')]   # a bone is closed only with its cartilage
         if near: tasks.append((name, fields['layer'], points, triangles, near))
-    with ProcessPoolExecutor() as pool: found = list(pool.map(press, tasks, chunksize=2))
+    # forked, so the workers see BODY
+    with ProcessPoolExecutor(mp_context=get_context('fork')) as pool: found = list(pool.map(press, tasks, chunksize=2))
     helped = [(name, moved, before, after) for name, moved, before, after in found if moved is not None]
     for name, moved, _, _ in helped: fields, _, triangles, marks = body[name]; body[name] = (fields, moved, triangles, marks)
     left = [f'{name} {after:.2f}' for name, moved, before, after in found if after > .3]

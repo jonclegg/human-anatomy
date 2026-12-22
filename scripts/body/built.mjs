@@ -8,6 +8,7 @@ import { TONE } from './mesh.mjs';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
 /* the site whose bodies are read and written: BODY_SITE=v2 for site/v2 */
+export const V2 = process.env.BODY_SITE === 'v2';
 export const builtFolder = sex => new URL(`../../site/${process.env.BODY_SITE || 'body'}/data/${sex}/`, import.meta.url);
 export const readParts = sex => JSON.parse(readFileSync(new URL('parts.json', builtFolder(sex)), 'utf8'));
 

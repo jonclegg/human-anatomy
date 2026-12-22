@@ -180,8 +180,8 @@ export function pressTogether(detail, halfWidth) {
  *  ramus: at each distance from her midline, by what its top stands above GAP cm under the lowest of her hip bone
  *  beside it; never raised, and not at all at its inner end, where it joins the body of the clitoris. bones: her hip
  *  bones. Returns the most any part was let down (cm). */
-export function hangUnderArch(detail, bones) {
-  const GAP = 0.15, STEP = 0.5, BESIDE = 0.4, parts = [detail.crura, detail.ischiocavernosus];
+export function hangUnderArch(detail, bones, { gap: GAP = 0.3, beside: BESIDE = 1 } = {}) {
+  const STEP = 0.5, parts = [detail.crura, detail.ischiocavernosus];
   const crura = detail.crura.positions, bins = new Map();
   for (let k = 0; k < crura.length; k += 3) { const bin = Math.round(Math.abs(crura[k]) / STEP), had = bins.get(bin) || { top: -Infinity, back: Infinity, front: -Infinity }; had.top = Math.max(had.top, crura[k + 1]); had.back = Math.min(had.back, crura[k + 2]); had.front = Math.max(had.front, crura[k + 2]); bins.set(bin, had); }
   for (const [bin, crus] of bins) {

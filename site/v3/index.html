@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Human Anatomy · Wooten Labs</title>
+<meta name="description" content="An interactive 3D guide to the whole human body, male and female: the skeleton, the muscles, the organs, the vessels and the nerves, from Wooten Labs.">
+<!-- what a shared link shows (Slack, iMessage, X, LinkedIn); the picture is taken by scripts/body/readme-shots.mjs -->
+<link rel="canonical" href="https://anatomy.wooten-labs.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wooten Labs">
+<meta property="og:url" content="https://anatomy.wooten-labs.com/">
+<meta property="og:title" content="Human Anatomy: the whole body in 3D, male and female">
+<meta property="og:description" content="The whole human body in 3D, male and female, in your browser: peel it from skin to skeleton, open the heart, the eye or the knee, and watch them work. A first open-source draft, built with AI models.">
+<meta property="og:image" content="https://anatomy.wooten-labs.com/img/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The heart close-up in the viewer, inside the rib cage, with its numbered parts">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: four fixed places and nothing else. The model fills the stage. A thin bar on top says where you are (a trail
+   that starts at the title, which always leads home) and holds the search, the body switch, the sound and Contents. One
+   sheet at the side (at the bottom on phones) shows one thing: the home page, a region or a part. One strip at the
+   bottom of the model holds the layers at home and the transport during a story; a story lists its sections in the sheet and shows its
+   words under the model. Contents is a page laid over the stage, and holds the credits. The page is the viewer and nothing else. */
+:root {
+  --bg: #0b0d0f; --stage-hi: #252b30; --stage-mid: #14181b; --panel: #161a1d; --field: #0f1214;
+  --ink: #eef1f2; --on-ink: #0d1012; --muted: #a7b1b6; --faint: #7c868c; --line: rgba(255,255,255,0.1); --line-strong: rgba(255,255,255,0.2);
+  --mark: #f2c14e; --mark-ink: #0d1012;
+  --face: "Inter", "Helvetica Neue", Arial, sans-serif; --display: "Inter Tight", "Inter", sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --gutter: 24px; --sheet: 360px;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html { background: var(--bg); overscroll-behavior: none; }   /* a swipe down on the sheet or the bar does not reload the page (Chrome on Android pulls to refresh) */
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--face); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-family: var(--display); font-weight: 500; letter-spacing: -0.025em; }
+p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, a:focus-visible, .contents:focus-visible, .sheet h2:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The four places */
+.viewer { height: 100svh; min-height: 560px; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow-x: clip; background: var(--bg); }   /* never wider than the screen: an iPhone otherwise lays the page out wider than itself and scrolls it sideways, the bar running off its edge */
+.work { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(52% 62% at 50% 46%, var(--stage-hi) 0%, var(--stage-mid) 58%, var(--bg) 100%); }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#scene:active { cursor: grabbing; }
+#scene.pointing { cursor: pointer; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; pointer-events: none; }
+.fetching { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; padding: 6px 12px; border-radius: 5px; background: var(--panel); border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--muted); pointer-events: none; }
+
+/* The bar: the trail on the left, from the title down to what is on show; the search, the body, the sound and Contents on the right */
+.bar { position: relative; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-width: 0; padding: 6px var(--gutter); border-bottom: 1px solid var(--line); background: var(--panel); }
+.trail { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; font-size: 14px; color: var(--faint); }
+.trail h1, .trail #crumbs { display: contents; }
+.trail button { border: 0; background: transparent; min-height: 40px; padding: 0 2px; cursor: pointer; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.trail button:hover { color: var(--ink); }
+.trail .home { font: 600 17px var(--display); letter-spacing: -0.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.trail b { color: var(--ink); font-weight: 600; padding: 0 2px; }
+.trail i { font-style: normal; }
+/* the project on GitHub, and beside it a star that opens a note: this is a draft, and it has mistakes */
+.about { display: flex; align-items: center; gap: 2px; }
+.github { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 13px; border: 1px solid var(--line-strong); border-radius: 22px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.github:hover { color: var(--ink); }
+.github svg { width: 18px; height: 18px; fill: currentColor; }
+.draft { position: relative; }
+.draft summary { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; list-style: none; cursor: pointer; font-size: 20px; font-weight: 700; line-height: 1; color: var(--mark); }
+.draft summary::-webkit-details-marker { display: none; }
+.draft summary:hover, .draft[open] summary { background: var(--line); }
+.draft summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.draft p { position: absolute; right: 0; top: calc(100% + 10px); z-index: 9; width: min(300px, calc(100vw - 2 * var(--gutter))); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 1.45; color: var(--muted); }
+.draft p a { color: var(--ink); text-underline-offset: 3px; }
+@media (max-width: 1240px) { .github { padding: 0 12px; } .github span { display: none; } }
+/* find any part, region or story by name, from anywhere */
+.finder { position: relative; display: flex; align-items: center; }
+.finder svg { position: absolute; left: 13px; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+.finder input { -webkit-appearance: none; appearance: none; width: 290px; min-height: 44px; padding: 0 14px 0 36px; border: 1px solid var(--line-strong); border-radius: 22px; background: transparent; color: var(--ink); font-size: 13.5px; }
+.finder input::placeholder { color: var(--muted); }
+.finder input::-webkit-search-decoration { -webkit-appearance: none; }   /* Safari's own inset, which would cut the prompt short */
+.finder input:focus { outline: none; border-color: var(--mark); background: var(--field); }
+@media (max-width: 1100px) { .finder input { width: 200px; } }   /* the search gives up the room the GitHub button takes, so the bar stays on one line as far down as it did */
+.found { position: absolute; top: 50px; right: 0; width: 360px; max-width: calc(100vw - 2 * var(--gutter)); max-height: min(70vh, 520px); overflow: auto; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); z-index: 9; }
+.found li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+.found li[aria-selected="true"], .found li:hover { background: var(--field); }
+.found li b { font-weight: 600; font-size: 14px; color: var(--ink); }
+.found li span { grid-column: 1; font-size: 12.5px; color: var(--muted); }
+.found li em { grid-row: 1; grid-column: 2; align-self: center; font-style: normal; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.found .none { cursor: default; color: var(--muted); font-size: 13px; }
+.sex { display: flex; padding: 3px; gap: 2px; border: 1px solid var(--line-strong); border-radius: 22px; }
+.sex button { border: 0; background: transparent; color: var(--muted); min-height: 36px; padding: 0 14px; border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: 500; }
+.sex button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.sound-btn, .contents-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--line-strong); border-radius: 22px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .waves { display: none; }
+.sound-btn[aria-pressed="true"] { color: var(--mark); border-color: var(--mark); }
+.sound-btn[aria-pressed="true"] .waves { display: inline; } .sound-btn[aria-pressed="true"] .mute { display: none; }
+.sound-btn:hover { color: var(--ink); }
+.labels-btn { padding: 0 14px; }
+.contents-btn { padding: 0 18px; min-width: 96px; justify-content: center; color: var(--ink); border-color: var(--muted); font-weight: 600; }
+.contents-btn:hover { border-color: var(--ink); }
+.invite { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 6; margin: 0; padding: 14px 26px; border-radius: 28px; background: var(--mark); color: var(--on-ink); font: 600 17px/1.2 'Inter Tight', sans-serif; letter-spacing: 0.01em; pointer-events: none; animation: invite 2.4s ease-in-out infinite; }
+@keyframes invite { 50% { transform: translateX(-50%) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .invite { animation: none; } }
+
+/* Height ruler, bottom left of the stage: the body from the feet to the crown, the part on screen marked; drag to move */
+.height-ruler { position: absolute; left: var(--gutter); bottom: var(--gutter); z-index: 3; width: 52px; height: 150px; padding: 12px 8px 12px 0; border: 1px solid var(--line); border-radius: 14px; cursor: ns-resize; touch-action: none; user-select: none; }
+.height-ruler .scale { position: relative; height: 100%; margin-left: 32px; border-left: 1px solid var(--line-strong); }
+.height-ruler .tick { position: absolute; left: 0; width: 5px; height: 1px; background: var(--line-strong); }
+.height-ruler .tick.major { width: 9px; background: var(--muted); }
+.height-ruler .tick.major::after { content: attr(data-cm); position: absolute; right: 14px; top: -7px; font: 10px var(--mono); color: var(--faint); }
+.height-ruler .window { position: absolute; left: -5px; right: -3px; border: 1px solid var(--mark); border-radius: 3px; background: rgba(242, 193, 78, 0.18); pointer-events: none; }
+.height-ruler .unit { display: none; }
+.height-ruler:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+
+/* The strip, at the bottom of the model. At home it is the peel: a line that fades the body layer by layer, with the layers named beneath it */
+.strip { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; }
+.peel { width: 520px; max-width: calc(100% - 104px); }
+.peel input[type="range"] { height: 44px; cursor: grab; }
+.peel input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, var(--mark) var(--fill, 0%), var(--line-strong) var(--fill, 0%)); }
+.peel input[type="range"]::-moz-range-track { height: 2px; }
+.peel input[type="range"]::-moz-range-progress { height: 2px; background: var(--mark); }
+.peel input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -9px; background: var(--bg); border: 2px solid var(--mark); box-shadow: 0 0 0 6px rgba(242,193,78,0.14); }
+.peel input[type="range"]::-moz-range-thumb { background: var(--bg); border: 2px solid var(--mark); }
+.views { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: -8px -40px 0; }   /* each name sits under its place on the line */
+.views button { border: 0; background: transparent; color: var(--faint); min-height: 40px; padding: 0; cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.views button:hover { color: var(--ink); }
+.views button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.views .short { display: none; }
+/* during a story it is the transport, and the words being spoken sit just above it */
+.transport { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 28px; background: var(--panel); }
+.transport button { min-height: 40px; min-width: 44px; padding: 0 14px; border: 0; border-radius: 20px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.transport button:hover { color: var(--ink); }
+.transport button[disabled] { opacity: 0.35; cursor: default; }
+.transport [data-story="play"] { min-width: 104px; background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.transport [data-story="play"]:hover { background: #fff; color: var(--on-ink); }
+.transport .count { padding: 0 10px; font: 12px var(--mono); color: var(--faint); white-space: nowrap; }
+/* how far through the story is, and how long it runs */
+.transport .progress { flex: none; width: 120px; height: 4px; margin-left: 10px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
+.transport .progress i { display: block; height: 100%; width: 0; background: var(--mark); }
+.say { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 3; width: max-content; max-width: min(660px, calc(100% - 32px)); padding: 12px 22px; border-radius: 16px; background: rgba(11, 13, 15, 0.78); text-align: center; font: 500 18px/1.42 var(--face); color: var(--ink); text-wrap: balance; }
+.say:empty { visibility: hidden; min-height: 50px; }   /* a motion has no caption until its first moment: its room is kept, so the model is framed clear of it */
+.say b { font-weight: 600; color: var(--mark); }
+.say span { color: var(--faint); white-space: nowrap; }
+.say span.now { color: var(--ink); }
+.say span + span::before { content: '→'; margin: 0 12px; color: var(--faint); opacity: 0.6; }
+
+/* Glowing points on the body: each opens a region */
+@keyframes ring { 0% { transform: scale(1); opacity: 0.8; } 75%, 100% { transform: scale(2.8); opacity: 0; } }
+.spot { position: absolute; left: 0; top: 0; height: 44px; margin: -22px 0 0 -11px; padding: 0 6px; border: 0; background: transparent; cursor: pointer; pointer-events: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.spot.left { flex-direction: row-reverse; margin-left: 0; translate: calc(-100% + 11px) 0; }   /* a point left of the body: its name runs away from the body */
+.spot i { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 3px rgba(10,12,14,0.7); }
+.spot b { position: absolute; top: 17px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--mark); animation: ring 2.4s ease-out infinite; }
+.spot:not(.left) b { left: 6px; } .spot.left b { right: 6px; }
+.spot:hover { color: var(--ink); }
+.spot:hover i { background: #fff; }
+#leaders .spot-line { stroke: rgba(242,193,78,0.5); stroke-width: 1; fill: none; }
+#leaders circle.spot-end { fill: var(--mark); stroke: none; }
+@media (prefers-reduced-motion: reduce) { .spot b { animation: none; } }
+
+/* Labels: a numbered disc on the part, its name beside it */
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; touch-action: none; }
+#leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#leaders line, #leaders polyline { stroke: var(--muted); stroke-width: 1; fill: none; }
+#leaders circle { fill: var(--field); stroke: var(--ink); stroke-width: 1.5; }
+#leaders circle.on { fill: var(--mark); }
+#leaders .ruler line { stroke: var(--ink); stroke-width: 1.5; }
+#leaders .ruler text { fill: var(--ink); font: 700 11.5px var(--face); text-anchor: middle; }
+.tag { position: absolute; left: 0; top: 0; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; height: 22px;
+  border: 1px solid var(--line-strong); background: var(--field); border-radius: 4px; padding: 0 8px 0 2px; color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.tag i { min-width: 18px; height: 16px; padding: 0 4px; border-radius: 2px; background: var(--ink); color: var(--on-ink); font: 500 10.5px var(--mono); display: grid; place-items: center; flex: none; }
+.tag:hover { border-color: var(--ink); }
+.tag.on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
+#tip { position: absolute; pointer-events: none; padding: 4px 9px; border-radius: 5px; background: var(--ink); color: var(--on-ink); font-size: 12.5px; font-weight: 600; transform: translate(12px, 12px); z-index: 4; }
+
+/* The sheet: one thing at a time, in words. The home page, a region with its parts, or a part */
+.sheet { width: var(--sheet); min-height: 0; overflow: auto; padding: 26px 22px 30px; border-left: 1px solid var(--line); background: var(--panel); display: grid; gap: 16px; align-content: start; }
+.sheet-top { display: none; }
+.eyebrow, .sub { font: 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.eyebrow { color: var(--mark); }
+.sub { color: var(--faint); font-weight: 400; margin-top: 6px; }
+.sheet h2 { font-size: 36px; line-height: 1.04; letter-spacing: -0.03em; }
+.sheet p { font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+.sheet p.lead { color: var(--ink); }
+.go { min-height: 48px; border: 0; border-radius: 24px; background: var(--mark); color: var(--mark-ink); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; padding: 8px 22px; }
+.go:hover { background: #ffd978; }
+/* plain lists: a name, and a short note at the far end */
+.list { display: grid; border-bottom: 1px solid var(--line); }
+.list button, .list a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 44px; padding: 10px 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
+.list span { flex: none; color: var(--faint); font: 12px var(--mono); white-space: nowrap; }
+.list button:hover, .list a:hover { color: var(--mark); }
+.list.parts button { justify-content: flex-start; }
+.list button[aria-current="true"] { color: var(--mark); font-weight: 600; }
+.list.parts i { flex: none; min-width: 22px; font: 12px var(--mono); font-style: normal; color: var(--mark); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sheet-head .count { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.sys { display: inline-flex; align-items: center; gap: 8px; font: 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.sys i { width: 8px; height: 8px; border-radius: 2px; background: var(--dot); }
+.sys .no { font: 12px var(--mono); font-style: normal; color: var(--mark); }
+.aka { color: var(--muted); margin-top: 6px; font-size: 14px; }
+.bug { border-top: 1px solid var(--line); padding-top: 14px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.bug b { display: block; font-size: 13px; font-weight: 500; color: var(--faint); margin-bottom: 4px; }
+.stats { display: grid; grid-template-columns: auto 1fr; margin: 0; font-size: 14px; border-top: 1px solid var(--line); }
+.stats dt, .stats dd { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.stats dt { color: var(--muted); padding-right: 16px; }
+.stats dd { margin: 0; font-weight: 500; text-align: right; color: var(--ink); }
+.homolog { font-size: 14px; color: var(--muted); }
+.homolog b { color: var(--ink); }
+.homolog a { color: inherit; text-underline-offset: 3px; }
+.source { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: baseline; }
+.source em { font-style: normal; font-weight: 700; font-size: 11px; border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 5px; color: var(--ink); white-space: nowrap; }
+.source em.fitted { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
+/* the way back up, first thing in the sheet */
+.back { justify-self: start; min-height: 36px; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: 18px; background: none; color: var(--ink); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.back::before { content: '←'; margin-right: 8px; color: var(--mark); }
+.back:hover { border-color: var(--mark); color: var(--mark); }
+.part-nav { display: grid; gap: 4px; }
+.part-nav button:not(.go) { min-height: 44px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; }
+.part-nav button:not(.go):hover { color: var(--mark); }
+.small { font-size: 13px; color: var(--muted); }
+
+/* Contents: the whole site on one page of plain lists, laid over the stage and the sheet */
+.contents { position: absolute; inset: 0; z-index: 6; overflow: auto; padding: 30px var(--gutter) 48px; background: var(--bg); display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 34px 40px; align-content: start; }
+.contents:focus { outline: none; }
+.contents #contentsRegions { display: contents; }
+.contents section { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.contents .watch { grid-row: span 3; }   /* the long list keeps one column, and the short ones stack beside it */
+.contents h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.contents [aria-pressed="true"] span, .contents [aria-checked="true"] span { color: var(--mark); }
+.sheet .slide { display: grid; gap: 6px; }
+.sheet .slide label { font-size: 13px; color: var(--muted); }
+.contents .slide { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.contents .slide input { grid-column: 1 / -1; }
+.contents .slide output { font: 12px var(--mono); color: var(--faint); }
+.contents .xray-strength { padding: 0 2px 10px; }
+.tones { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.tones b { margin-right: auto; font-weight: 400; }
+.tones button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--line-strong); background: var(--sw); cursor: pointer; }
+.tones button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; min-width: 80px; height: 24px; background: transparent; cursor: pointer; margin: 0; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--line-strong) var(--fill, 0%)); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line-strong); }
+input[type="range"]::-moz-range-progress { height: 4px; background: var(--ink); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--field); border: 2px solid var(--ink); }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--field); border: 2px solid var(--ink); }
+
+.hint { display: none; }
+
+/* Manual */
+.contents .credits { grid-column: 1 / -1; }
+.contents .credits p { max-width: 90ch; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.contents .credits a { color: inherit; }
+
+/* Phones: the bar takes two lines (the trail, then the controls), the model keeps the middle with the strip at its foot,
+   and the sheet sits along the bottom; its handle makes it taller or shorter */
+@media (max-width: 820px) {
+  :root { --gutter: 12px; }
+  .bar { flex-wrap: wrap; gap: 4px 6px; padding: 2px var(--gutter) 6px; }
+  .trail { order: -2; flex: 1 0 calc(100% - 78px); font-size: 13px; }   /* the GitHub button and its star (68px and the gap) take the rest of the line, to the pixel: the search must not fit after them */
+  .trail button { min-height: 34px; }
+  .trail .home { font-size: 16px; }
+  .about { order: -1; }   /* at the end of the trail's line: the controls' line has no room */
+  .github { min-height: 34px; padding: 0 9px; }
+  .finder { flex: 1; min-width: 0; }
+  .finder input { width: 100%; min-height: 36px; padding-left: 32px; font-size: 16px; }   /* 16px: smaller, and an iPhone zooms the whole page in when the box is tapped, and leaves it zoomed */
+  .finder svg { left: 10px; }
+  .found { position: fixed; top: 84px; left: var(--gutter); right: var(--gutter); width: auto; }
+  .sex { padding: 2px; }
+  .sex button { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+  .sound-btn { min-height: 36px; padding: 0 8px; }
+  .sound-btn span { display: none; }
+  .contents-btn { min-height: 36px; min-width: 84px; padding: 0 12px; }
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .sheet { width: auto; max-height: 30svh; padding: 0 16px 18px; gap: 12px; grid-auto-rows: max-content; border-left: 0; border-top: 1px solid var(--line-strong); }   /* max-content: a short sheet scrolls, and does not squeeze its clipped lines to nothing */
+  .sheet.full { max-height: 60svh; }
+  .sheet.telling, .sheet.resting, .sheet.closed { display: none; }   /* a story's words and strip need the room; the model needs it at home, and the sheet's X puts it away until something else is opened */
+  .sheet:not(.full) .lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* short, so what to do next shows without scrolling; the handle shows it all */
+  .sheet-top { display: block; position: sticky; top: 0; z-index: 1; height: 30px; margin-bottom: -10px; background: var(--panel); }   /* the handle, and the X at its right end, stay in reach as the sheet scrolls */
+  .sheet-handle { display: block; position: relative; width: 100%; height: 100%; border: 0; background: transparent; cursor: grab; touch-action: none; }   /* touch-action: the drag is the sheet's, not the page's */
+  .sheet-handle::before { content: ""; position: absolute; left: 50%; top: 11px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--line-strong); }
+  .sheet-close { position: absolute; right: -10px; top: -2px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .sheet-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .sheet-close:hover { color: var(--ink); }
+  .sheet h2 { font-size: 26px; }
+  .sheet p { font-size: 15px; }
+  .strip { bottom: 8px; }
+  /* the strip has no room for the bar beside its buttons: it runs along the strip's top edge instead */
+  .transport { position: absolute; max-width: calc(100% - 16px); gap: 0; padding: 6px; }
+  .transport .progress { position: absolute; left: 22px; right: 22px; top: -1px; width: auto; height: 3px; margin: 0; }
+  .transport button { padding: 0 10px; min-width: 40px; }
+  .transport .count { padding: 0 5px; font-size: 11px; }
+  .peel { width: auto; max-width: none; left: var(--gutter); right: var(--gutter); transform: none; }
+  .peel input[type="range"] { height: 34px; }
+  .views { margin: -8px 0 0; }
+  .views button { font-size: 12px; min-height: 32px; }
+  .views .long { display: none; }
+  .views .short { display: inline; }
+  .transport [data-story="play"] { min-width: 96px; }
+  .say { bottom: 68px; max-width: calc(100% - 16px); padding: 9px 14px; border-radius: 14px; font-size: 15px; }
+  .say span + span::before { margin: 0 7px; }
+  .height-ruler { display: none; }   /* phones move the view with two fingers */
+  .hint { display: block; position: absolute; left: var(--gutter); right: var(--gutter); top: 8px; text-wrap: balance; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); z-index: 2; pointer-events: none; }
+  .tag { font-size: 11.5px; height: 20px; }
+  .contents { padding-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<section class="viewer" id="viewer" aria-label="Interactive 3D model">
+  <header class="bar">
+    <nav class="trail" aria-label="Where you are">
+      <h1><button type="button" class="home" id="homeBtn">Human Anatomy</button></h1>
+      <span id="crumbs"></span>
+    </nav>
+    <div class="finder" id="finder" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>
+      <input type="search" id="find" placeholder="Search parts, regions and stories" aria-label="Search parts, regions and stories" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found">
+      <ul class="found" id="found" role="listbox" hidden></ul>
+    </div>
+    <div class="sex" role="group" aria-label="Body" id="sexSwitch">
+      <button type="button" data-sex="female" aria-pressed="false">Female</button>
+      <button type="button" data-sex="male" aria-pressed="true">Male</button>
+    </div>
+    <button type="button" class="sound-btn" id="soundBtn" aria-pressed="false" aria-label="Sound: music, and a voice during a story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound</span></button>
+    <button type="button" class="sound-btn labels-btn" id="labelsBtn" aria-pressed="true" aria-label="Labels on the model">Labels</button>
+    <button type="button" class="contents-btn" id="contentsBtn" aria-expanded="false" aria-controls="contents">Contents</button>
+    <div class="about">
+      <a class="github" href="https://github.com/jonclegg/human-anatomy" target="_blank" rel="noopener" aria-label="This project on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+      <details class="draft" id="draft"><summary aria-label="About these models">*</summary><p>These models are a first open-source draft, built with AI, and they are not perfect: shapes, positions and names can be wrong. <a href="https://github.com/jonclegg/human-anatomy" target="_blank" rel="noopener">Report a mistake or reuse the work on GitHub</a>.</p></details>
+    </div>
+  </header>
+
+  <div class="work">
+    <div class="stage" id="stage">
+      <canvas id="scene" aria-label="3D model of the human body. Drag to turn, scroll or pinch to zoom, tap a part for details."></canvas>
+      <div id="labels"></div>
+      <div id="tip" hidden></div>
+      <div class="loading" id="loading">Loading the 3D model…</div>
+      <div class="fetching" id="fetching" hidden></div>
+
+      <div class="height-ruler" id="heightRuler" role="slider" tabindex="0" aria-label="Height on the body: drag to move up and down" aria-valuemin="0" aria-valuemax="170" aria-valuenow="85" aria-orientation="vertical" title="Drag to move up and down the body">
+        <span class="unit">CM</span><div class="scale"><div class="window"></div></div>
+      </div>
+
+      <div class="strip peel" id="layerStrip">
+        <input type="range" id="peel" min="0" max="500" value="0" aria-label="Peel the body, layer by layer: skin, muscles, organs, vessels, nerves, skeleton">
+        <div class="views" role="group" aria-label="Layers" id="views">
+          <button type="button" data-view="body" aria-pressed="true">Skin</button>
+          <button type="button" data-view="muscles" aria-pressed="false">Muscles</button>
+          <button type="button" data-view="organs" aria-pressed="false">Organs</button>
+          <button type="button" data-view="vessels" aria-pressed="false">Vessels</button>
+          <button type="button" data-view="nerves" aria-pressed="false">Nerves</button>
+          <button type="button" data-view="skeleton" aria-pressed="false"><span class="long">Skeleton</span><span class="short">Bones</span></button>
+        </div>
+      </div>
+
+      <p class="say" id="say" aria-live="polite" hidden></p>
+      <div class="strip transport" id="transport" role="group" aria-label="Story" hidden>
+        <button type="button" data-story="prev" aria-label="Previous step">←</button>
+        <button type="button" data-story="play">Pause</button>
+        <button type="button" data-story="next" aria-label="Next step">→</button>
+        <span class="count" id="storyCount"></span>
+        <span class="progress" id="storyBar" role="progressbar" aria-label="Played" aria-valuemin="0" aria-valuemax="100"><i></i></span>
+        <span class="count" id="storyTime"></span>
+        <button type="button" data-story="exit">Exit</button>
+      </div>
+
+      <p class="invite" id="invite" hidden>Touch the screen to explore the body</p>
+      <p class="hint" id="hint">Drag to turn · Pinch to zoom · Two fingers to move · Tap a part</p>
+    </div>
+
+    <aside class="sheet" id="sheet" aria-live="polite"></aside>
+
+    <div class="contents" id="contents" tabindex="-1" aria-label="Contents" hidden>
+      <section class="watch">
+        <h2>Watch</h2>
+        <div class="list" id="contentsWatch"></div>
+      </section>
+      <div id="contentsRegions"></div>
+      <section>
+        <h2>Layers</h2>
+        <div class="list">
+          <button type="button" data-layer="body">Skin</button>
+          <button type="button" data-layer="muscles">Muscles</button>
+          <button type="button" data-layer="organs">Organs</button>
+          <button type="button" data-layer="vessels">Vessels</button>
+          <button type="button" data-layer="nerves">Nerves</button>
+          <button type="button" data-layer="skeleton">Skeleton</button>
+        </div>
+      </section>
+      <section>
+        <h2>View</h2>
+        <div class="list">
+          <button type="button" data-toggle="labels" aria-pressed="true">Labels<span></span></button>
+          <button type="button" data-toggle="cut" aria-pressed="false">Midline cut<span></span></button>
+          <button type="button" id="xraySwitch" role="switch" aria-checked="false">X-ray<span id="xrayOut">Off</span></button>
+          <div class="xray-strength"><input type="range" id="xray" min="0" max="100" value="0" aria-label="X-ray strength"><p class="small" id="xrayNote"></p></div>
+          <div class="slide"><label for="body">Skin</label><output id="bodyOut" for="body">25%</output><input type="range" id="body" min="0" max="100" value="25"></div>
+          <div class="tones" id="tones" role="group" aria-label="Skin tone"><b>Skin tone</b></div>
+          <button type="button" id="resetBtn">Reset the view</button>
+        </div>
+      </section>
+      <section>
+        <h2>About</h2>
+        <div class="list">
+          <a href="https://wooten-labs.com">Wooten Labs</a>
+          <a href="https://github.com/jonclegg/human-anatomy">Source on GitHub</a>
+        </div>
+      </section>
+      <section class="credits" id="credits">
+        <h2>Credits and licences</h2>
+        <p>Every shape on this site is our own model. Each bone, muscle, organ, vessel and nerve is written in code from anatomical descriptions and published measurements, and no scan or downloaded model is part of it.</p>
+        <p>Names, places and sizes were checked against open atlases: Z-Anatomy (<a href="https://www.z-anatomy.com">z-anatomy.com</a>) and BodyParts3D (<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">dbarchive.biosciencedbc.jp</a>).</p>
+        <p>The female body has her own organs, skin and proportions. The parts she shares with the male body are the same models, shaped to a young adult woman's build.</p>
+        <p>Measurements from Gray's Anatomy (42nd ed.), Standring 2020, Moore's Clinically Oriented Anatomy, and published studies (some named in a part's details).</p>
+        <p>A first draft, built largely with AI models. It will have mistakes. Bodies vary widely. Not medical advice.</p>
+        <p>Open source: the code, the text and the 3D models are MIT, so use them for anything. Source: <a href="https://github.com/jonclegg/human-anatomy">github.com/jonclegg/human-anatomy</a>. To report a mistake, use the link under any part, or open an issue. Pull requests are welcome.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

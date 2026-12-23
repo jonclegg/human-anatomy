@@ -75,14 +75,14 @@ def _smooth_max(a, b, k): return -_smooth_min(-a, -b, k)
 def outside(p, lo, hi): return numpy.linalg.norm(numpy.maximum(numpy.maximum(lo - p, p - hi), 0), axis=1)
 
 def _near(shape, p, reach):
-    """the shape's distance where it matters; farther than reach outside its box, the distance to the box (no need to ask it)"""
+    """the shape's distance where it matters; farther than reach outside its box, the distance to the box (no need to ask it).
+    Outside the box the answer is never less than the way to the box: the fields of flat shapes read too near from afar, which showed as seams"""
     away = outside(p, shape.lo, shape.hi); close = away <= reach
-    if close.all(): return shape.f(p)
-    d = away.copy() + reach * 0.0
-    if close.any(): d[close] = shape.f(p[close])
+    d = away.copy()
+    if close.any(): own = shape.f(p if close.all() else p[close]); d[close] = numpy.where(away[close] > 0, numpy.maximum(own, away[close]), own)
     return d
 def _join(a, b, k):
-    reach = k + 0.6
+    reach = k + 3.2   # true distances this far out: a wider blend around this one (a mirrored pair joined to a head, k up to 3) needs them, or seams show at the boxes
     f = lambda p: _smooth_min(_near(a, p, reach), _near(b, p, reach), k)
     tone = None
     if a.tone or b.tone:

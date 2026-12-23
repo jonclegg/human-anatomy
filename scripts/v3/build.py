@@ -5,13 +5,13 @@ from multiprocessing import get_context
 import numpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'v2'))
-import shapes
+import shapes, female
 from body import Body
 from store import write
 
 # in this order: later modules lie against the parts of earlier ones
 MODULES = ['skull', 'trunkbones', 'armbones', 'legbones', 'ligaments', 'brain', 'senses', 'throat', 'heart', 'chest', 'abdomen', 'pelvis', 'trunkmuscles', 'headmuscles', 'armmuscles', 'legmuscles', 'arteries', 'veins', 'nerves', 'lymph']
-_jobs = []
+_jobs, _hers = [], False   # _hers: carry every part to her proportions (female.py)
 
 
 def _work(k):
@@ -20,6 +20,7 @@ def _work(k):
         points, faces = shapes.mesh(part['shape'], part['voxel'] * coarse)
         if part['smooth']: points = shapes.smooth(points, faces, part['smooth'])
         tone = part['shape'].tone; marks = tone(points[faces].mean(1)).astype(numpy.uint32) if tone else numpy.zeros(len(faces), numpy.uint32)
+        if _hers: points = female.carry(points)
         return k, points.astype(numpy.float32), faces.astype(numpy.uint32), marks, time.time() - start, None
     except Exception: return k, None, None, None, time.time() - start, traceback.format_exc(limit=4)
 
@@ -52,9 +53,9 @@ def meshes(parts, coarse=1.0, workers=None):
 
 if __name__ == '__main__':
     ask = argparse.ArgumentParser(); ask.add_argument('out'); ask.add_argument('--only'); ask.add_argument('--modules'); ask.add_argument('--sex', default='male'); ask.add_argument('--coarse', type=float, default=1.0); ask.add_argument('--workers', type=int)
-    a = ask.parse_args(); start = time.time(); body = load(a.modules and a.modules.split(','))
+    a = ask.parse_args(); _hers = a.sex == 'female'; start = time.time(); body = load(a.modules and a.modules.split(','))
     parts = [p for p in body.parts.values() if p['only'] in (None, a.sex) and (not a.only or re.search(a.only, p['name'], re.I))]; print(f'{len(parts)} of {len(body.parts)} parts, read in {time.time() - start:.0f} s')
     built, failed = meshes(parts, a.coarse, a.workers); os.makedirs(a.out, exist_ok=True)
-    write(os.path.join(a.out, a.sex), [({k: p[k] for k in ('name', 'layer', 'group')}, points, faces, marks) for p, points, faces, marks in built])
+    write(os.path.join(a.out, a.sex), [({**{k: p[k] for k in ('name', 'layer', 'group')}, 'own': p['only'] is not None}, points, faces, marks) for p, points, faces, marks in built])
     print(f'{len(built)} parts, {sum(len(b[2]) for b in built)} triangles, {time.time() - start:.0f} s, {len(failed)} failed')
     if failed: sys.exit(1)

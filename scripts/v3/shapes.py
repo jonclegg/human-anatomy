@@ -288,7 +288,15 @@ def mesh(shape, voxel, limit=60_000_000):
         if not len(part): continue
         at = (part[:, None, :] * block + step[None]).reshape(-1, 3); field[at[:, 0], at[:, 1], at[:, 2]] = shape.f(at * voxel + lo)
     if field.min() >= 0: raise ValueError('nothing of the shape is left')
-    points, faces, _, _ = marching_cubes(field, 0.0); return points * voxel + lo, faces[:, ::-1].astype(numpy.int64)
+    points, faces, _, _ = marching_cubes(field, 0.0); return points * voxel + lo, faces.astype(numpy.int64)   # wound so that the outside is out: a solid has a positive volume
+def whole(points, faces, least=0.01):
+    """without the specks a cut leaves behind: pieces with under this share of the largest one's triangles"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    label = connected_components(coo_matrix((numpy.ones(2 * len(faces)), (numpy.r_[faces[:, 0], faces[:, 1]], numpy.r_[faces[:, 1], faces[:, 2]])), shape=(len(points),) * 2), directed=False)[1]
+    size = numpy.bincount(label[faces[:, 0]], minlength=label.max() + 1); keep = size[label] >= least * size.max()
+    if keep.all(): return points, faces
+    return points[keep], (numpy.cumsum(keep) - 1)[faces[keep[faces[:, 0]]]]
 def smooth(points, faces, rounds=2):
     """take the steps of the grid out without shrinking (Taubin)"""
     from scipy.sparse import coo_matrix, diags

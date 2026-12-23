@@ -17,7 +17,7 @@ _jobs, _hers = [], False   # _hers: carry every part to her proportions (female.
 def _work(k):
     part, coarse = _jobs[k]; start = time.time()
     try:
-        points, faces = shapes.mesh(part['shape'], part['voxel'] * coarse)
+        points, faces = shapes.whole(*shapes.mesh(part['shape'], part['voxel'] * coarse))
         if part['smooth']: points = shapes.smooth(points, faces, part['smooth'])
         tone = part['shape'].tone; marks = tone(points[faces].mean(1)).astype(numpy.uint32) if tone else numpy.zeros(len(faces), numpy.uint32)
         if _hers: points = female.carry(points)

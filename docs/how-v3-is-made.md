@@ -57,6 +57,12 @@ python scripts/v3/look.py build/look femur.png
 BODY_SITE=v3 npm run serve:body
 ```
 
+Finding a way for every vessel round the bones, organs and muscles takes about 12 minutes, so the lines found are kept in `scripts/v3/vessel_lines.npz`. After changing the shape of anything a vessel passes, lay them again:
+
+```bash
+python scripts/v3/arteries.py again
+```
+
 ## Narration
 
 The words changed in version 2 still have no recording. The page shows them, and `audio/manifest.json` lists them under `silent`.

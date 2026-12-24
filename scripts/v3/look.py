@@ -2,7 +2,7 @@
 # python scripts/v3/look.py <build folder> <picture.png> [--sex male] [--include regex] [--exclude regex] [--layers a,b] [--box x0,y0,z0,x1,y1,z1]
 #   [--from front,left,back,top,...] [--reference <folder>] [--ghost regex] [--tall 900]
 # One row a body (ours above, the reference below), one column a direction.
-import argparse, json, os, re, sys
+import argparse, os, re, sys
 import numpy, vtk
 vtk.vtkObject.GlobalWarningDisplayOff()
 from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy

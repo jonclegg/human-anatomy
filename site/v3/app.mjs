@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { LAYER_INFO, GROUP_INFO, VIEW_INFO, TOUR, colourOf, SHOWN_WHEN_CHOSEN, NEVER_DRAWN } from './parts.mjs';
+import { LAYER_INFO, GROUP_INFO, VIEW_INFO, TOUR, colourOf, SHOWN_WHEN_CHOSEN } from './parts.mjs';
 import { REGIONS, GROUPS, DETAILS, ALL, indexParts, regionContext, sideOfPart } from './closeups.mjs';
 import { MOTIONS } from './motions.mjs';
 import { STORIES } from './stories.mjs';
@@ -258,7 +258,7 @@ function partMaterial(pass) {
 }
 /* ink outlines, as in a technical drawing: a copy of each layer pushed outward a fixed number of screen pixels, drawn back
    faces only, in a darker shade of each part's colour (darker and wider for the selected part: its own colour still,
-   not black, so that where a scanned part has an opening the inside seen through it is its own dark and not a hole). Only solid parts get a line. */
+   not black, so that where a part has an opening the inside seen through it is its own dark and not a hole). Only solid parts get a line. */
 function outlineMaterial() {
   const material = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
   const uniforms = { uColour: { value: stateTexture.colour }, uFlags: { value: stateTexture.flags }, uMoves: { value: stateTexture.moves }, uCut: cutUniform, uOpen: opened.plane, uOpenBall: opened.ball };
@@ -435,7 +435,7 @@ function loadClothing(body) {
 /* how solid the clothing is: solid on an opaque body; as the body fades, the clothing fades less, so it still covers */
 /* The page opens covered and stays covered as you look around; what you deliberately choose is shown: the Clothing
    switch, or picking a reproductive or genital part (the cover comes off while it is selected). */
-const UNDER_COVER = /penis|scrot|testi|epididym|vagin|vulva|clitor|labi(a|um) (majora|minora|majus|minus)|mons pubis|vestibul|hymen|urethral orifice|bulbospong|ischiocavern|uterus|ovar|perine|pubic hair/i;
+const UNDER_COVER = /penis|scrot|testi|epididym|vagin|vulva|clitor|labi(a|um) (majora|minora|majus|minus)|mons pubis|vestibul|hymen|urethral orifice|bulbospong|ischiocavern|uterus|ovar|perine/i;
 const revealed = () => selectedParts().some(index => body.parts[index].group === 'reproductive' || UNDER_COVER.test(body.parts[index].name));
 function clothingOpacity() {
   if (!state.clothed || state.layers.skin === 'off' || revealed() || state.region || state.peel >= 1) return 0;   // a close-up is of what lies under it, and so is every layer under the skin
@@ -518,12 +518,11 @@ function applyVisibility() {
   body.parts.forEach((part, index) => {
     const mode = state.layers[part.layer];
     let opacity = state.blend ? state.blend[part.layer] : mode === 'solid' ? 1 : mode === 'ghost' ? GHOST : 0;
-    if (part.layer === 'skin') opacity = mode === 'off' || (state.clothed && !revealed() && !state.region && /pubic hair/i.test(part.name)) ? 0 : state.body * (live?.skin ?? 1);
+    if (part.layer === 'skin') opacity = mode === 'off' ? 0 : state.body * (live?.skin ?? 1);
     else if (around) opacity = around.own.has(index) ? 1 : around.context.has(index) ? GHOST * (live?.context ?? 1) : 0;   // a close-up: its parts, and its context faint
     if (part.name === 'Hair') opacity = Math.max(0, 2 * opacity - 1);   // gone before the skin is a faint outline: its locks would show as grey streaks on the brain
     if (mode === 'solid' && !state.blend && view.xray.includes(part.layer)) opacity = 1 - (1 - GHOST) * state.xray;
     if (SHOWN_WHEN_CHOSEN.test(part.name) && !chosen.has(index)) opacity = 0;
-    if (NEVER_DRAWN.test(part.name)) opacity = 0;
     if (isolate) opacity = chosen.has(index) ? 1 : Math.min(opacity, part.layer === 'skin' ? Math.min(0.05, state.rest) : state.rest);
     if (chosen.has(index) && !isolate) opacity = Math.max(opacity, 1);
     const look = live?.look && around.own.has(index) ? live.look(part.name) : null;   // how a part looks while its close-up moves: the heart's walls as glass, its cavities the colour of their blood
@@ -1190,7 +1189,7 @@ function sourceNote(parts) {
   return `<div class="source"><em>Modelled</em><span>${escapeHtml(part.group === 'breast' ? BREAST_MODELLED : body.sex === 'female' && !part.own ? SHAPED_FOR_HER : MODELLED)}</span></div>`;
 }
 /* version 3 has one source: every shape is our own model, built in code (scripts/v3) */
-const MODELLED = 'Our own model, built in code from anatomical descriptions and published measurements. Its place and size were checked against an open atlas.';
+const MODELLED = 'Our own model, built in code from anatomical descriptions and published measurements.';
 const SHAPED_FOR_HER = 'Our own model, built in code, and shaped to the proportions of a young adult woman together with everything around it.';
 const BREAST_MODELLED = 'Built in code on her own skin, to textbook sizes for a young adult.';
 /* The sheet shows exactly one thing: the home page (the layer on show, the tour, a few stories), a region (what it is,
@@ -2210,7 +2209,7 @@ window.bodyModel = {
   /* share of a set of parts' points that lie inside any of another set of (closed) parts: a ray from each point counts
      crossings of the other parts' surfaces, odd meaning inside. Both layers must be loaded. */
   /* enclosed: inside when surfaces lie both ways along the ray, rather than an odd number of crossings (right for a skin
-     modelled as two close surfaces, as BodyParts3D's is) */
+     modelled as two close surfaces) */
   inside(indices, solids, sample = 600, enclosed = false) {
     const meshes = solids.map(index => {
       const part = body.parts[index], record = body.layers[part.layer];

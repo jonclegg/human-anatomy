@@ -6,7 +6,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 from shapes import *
 from shapes import _near, _smooth_max, spread
-from legbones import HIP, METATARSALS, TOE_JOINTS
+from legbones import METATARSALS, TOE_JOINTS
 from ligaments import over, layer
 
 # ---- helpers
@@ -301,7 +301,7 @@ def small_parts(body, made, before, sacs):
         else: body.add(f'Left {name}', sacs[name], 'muscles', group, voxel=0.045)
     arch = sweep([(7.0, 88.1, 4.95), (6.2, 87.3, 4.6), (5.3, 86.4, 4.0), (5.0, 86.1, 3.7)], [0.5, 0.4, 0.4, 0.5], 0.09, side=(0.5, -0.3, -0.8), power=3, step=0.06).toned(True); body.muscle('Left iliopectineal arch', arch, 'leg', under=before(arch) + ('Left pectineus',), voxel=0.045)
     # the wide fascia: one skin round the whole thigh, from the crest of the hip bone to the knee
-    seat = [body.parts[n]['shape'] for n in ('Left gluteus maximus', 'Left gluteus medius', 'Left gluteus minimus', 'Left iliacus', 'Left psoas major', 'Left obturator externus', 'Left quadratus femoris') if n in body.parts]; core = sweep([(6.5, 80, -0.5), (7.5, 70, -0.8), (7.5, 58, -1.2), (7.5, 47, -2.4)], [4.0, 5.0, 4.0, 3.2], [3.0, 3.5, 3.2, 2.4])
+    seat = [body.parts[n]['shape'] for n in body.present(('Left gluteus maximus', 'Left gluteus medius', 'Left gluteus minimus', 'Left iliacus', 'Left psoas major', 'Left obturator externus', 'Left quadratus femoris'))]; core = sweep([(6.5, 80, -0.5), (7.5, 70, -0.8), (7.5, 58, -1.2), (7.5, 47, -2.4)], [4.0, 5.0, 4.0, 3.2], [3.0, 3.5, 3.2, 2.4])
     thigh_ = [made[n] for n in made if n in THIGH_NAMES] + seat + [core, femur, bone('hip bone'), patella, inner, outer] if 'Left hip bone' in b else None
     if thigh_:      # it stops in an arch over the kneecap
         room = box((8.6, 71.5, -2.5), (8.7, 28.0, 10.0), round=0.3).cut(ellipsoid((8.4, 43.0, 3.0), (3.0, 5.0, 4.5))).keep(half((6.5, 87.5, 4.5), (-0.62, 0.78, 0.35))).keep(half((6.0, 87.0, 0), (-0.8, 0.6, 0)))
@@ -310,7 +310,7 @@ def small_parts(body, made, before, sacs):
 
 BROAD |= {'Medial head of left gastrocnemius', 'Lateral head of left gastrocnemius', 'Left adductor magnus', 'Left vastus medialis', 'Short head of left biceps femoris', 'Left soleus'}
 def add(body):
-    before = earlier(body); BONES[:] = [shape for name, shape in body.bones.items() if not re.search(r'\bright\b', name, re.I)]; first = thigh([body.parts[n]['shape'] for n in ('Left gluteus maximus', 'Left gluteus medius', 'Left gluteus minimus') if n in body.parts]); THIGH_NAMES.extend(first); made = {**first, **calf(), **foot(body)}
+    before = earlier(body); BONES[:] = [shape for name, shape in body.bones.items() if not re.search(r'\bright\b', name, re.I)]; first = thigh([body.parts[n]['shape'] for n in body.present(('Left gluteus maximus', 'Left gluteus medius', 'Left gluteus minimus'))]); THIGH_NAMES.extend(first); made = {**first, **calf(), **foot(body)}
     firm = BONES + [part['shape'] for name, part in body.parts.items() if part['layer'] == 'muscles' and name not in made and not re.search(r'bursa|sheath|\bright\b', name, re.I)]; sacs, made = pocket(made, {name: corners for name, (_, *corners) in BURSAE.items() if not re.search('malleolus|subcutaneous trochanteric', name)}, firm)
     rank = {name: {**THIGH_RANK, **CALF_RANK, **FOOT_RANK}.get(name, 2) for name in made}
     fine = lambda name: 0.05 if name in FOOT_RANK else 0.065 if re.search('hallucis|digitorum|fibularis|tibialis|plantaris|calcaneal|iliotibial|gracilis|vastus|sartorius', name) else 0.085

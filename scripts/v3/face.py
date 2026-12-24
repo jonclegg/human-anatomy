@@ -8,7 +8,7 @@ from scipy import ndimage
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 from shapes import *
-from shapes import _smooth_min, _smooth_max
+from shapes import _smooth_max
 from senses import EYE, GLOBE
 
 AXIS = -1.5                             # z of the upright axis the table is measured from

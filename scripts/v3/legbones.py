@@ -7,8 +7,6 @@ from shapes import *
 from shapes import _near, _smooth_max
 
 HIP = vec(8.35, 86.0, -0.75)          # centre of the head of the femur
-KNEE = vec(7.45, 43.6, -2.7)
-ANKLE = vec(7.3, 7.9, -3.6)
 FEMUR_SHAFT = [(12.7, 80.6, -1.9), (12.3, 75, -1.2), (11.2, 67, -0.55), (10.0, 59, -0.7), (8.7, 51.5, -1.6), (7.75, 47.5, -2.2)]
 
 

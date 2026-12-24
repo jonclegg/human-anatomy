@@ -30,8 +30,6 @@ LEFT_SUPERIOR_PULMONARY_VEIN = [(4.0, 131.35, -1.0), (5.55, 131.85, -0.8)]      
 LEFT_INFERIOR_PULMONARY_VEIN = [(3.75, 129.35, -1.9), (5.2, 129.2, -2.3)]
 RIGHT_SUPERIOR_PULMONARY_VEIN = [(-1.1, 131.1, -1.1), (-2.7, 131.9, -0.95), (-4.4, 133.1, -0.35)]
 RIGHT_INFERIOR_PULMONARY_VEIN = [(-0.85, 129.55, -1.85), (-2.5, 129.35, -2.3)]
-# where the three branches of the arch leave it (on its upper side)
-BRACHIOCEPHALIC_TRUNK_START, LEFT_COMMON_CAROTID_START, LEFT_SUBCLAVIAN_START = vec(0.95, 138.6, 1.45), vec(1.55, 139.3, 0.3), vec(1.95, 139.2, -0.95)
 
 
 def beams(shape, amount, size, way, where=None):
@@ -261,7 +259,7 @@ def add(body):
         outer, way = hollow(line, radii); vein(name, outer.cut(way), 0.06)
 
     # the coronary arteries, in the grooves between the chambers
-    on, low = SOLID_VENTRICLES, 0.1; ventricles, left_groove, right_groove = (LEFT_OUTER, RIGHT_OUTER), (LEFT_ATRIUM_OUTER, LEFT_OUTER), (RIGHT_ATRIUM_OUTER, RIGHT_OUTER)
+    on, low = SOLID_VENTRICLES, 0.1; ventricles = LEFT_OUTER, RIGHT_OUTER
     right_ring = ring_line(TRICUSPID, TRICUSPID_WAY, 2.15, [25, 60, 95, 130, 160, 185], 0.1)
     right_line = lay([(1.3, 132.1, 3.6), (0.85, 132.15, 4.35), *right_ring[1:], (1.2, 125.4, 1.6), (2.6, 124.4, 3.0), (3.9, 123.9, 4.4), (5.1, 123.9, 5.6)], on, low, free=2)
     artery('Right coronary artery', tree(right_line, [0.2, 0.19, 0.17, 0.15, 0.11, 0.07], [

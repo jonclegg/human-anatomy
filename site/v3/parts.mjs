@@ -105,9 +105,6 @@ export const TOUR = [
    The cornea and the fluid behind it are clear: drawn solid they hid the iris and the pupil. The lens is drawn dark, as
    the eye's story draws it, so that it shows as the pupil through the hole in the iris. */
 export const SHOWN_WHEN_CHOSEN = /platysma$|fascia lata$|cornea$|^anterior chamber of/i;
-/* Never drawn: the eyelid lifter's tendon, which BodyParts3D has twice, once as part of the muscle and once on its own
-   in the same place. Drawn together the two fight for the same surface and show as a patchwork. */
-export const NEVER_DRAWN = /^tendon of (left|right) levator palpebrae superioris/i;
 
 
 /* ---------- The main parts ----------

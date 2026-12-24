@@ -7,9 +7,6 @@ from ligaments import layer, strap, band, capsule, stub, together, web, finger_j
 
 # ---- landmarks for the muscles: joint centres, bone axes and points of attachment (left side, cm)
 SHOULDER = vec(16.68, 138.2, -3.0)         # centre of the head of the humerus
-ELBOW = vec(22.2, 110.4, -3.4)             # middle of the hinge
-ELBOW_AXIS = unit((1, 0.13, -0.08))        # the hinge line, inner to outer side
-WRIST = vec(26.6, 86.2, 1.5)
 GLENOID, GLENOID_FACE = vec(14.7, 137.65, -3.62), unit((0.83, 0.08, 0.5))      # the socket and the way it looks
 CLAVICLE = [(1.75, 140.15, 3.95), (4.1, 140.6, 3.5), (6.8, 140.7, 1.75), (8.8, 141.05, -0.7), (10.6, 141.6, -2.8), (12.6, 141.85, -3.95), (14.75, 141.65, -3.75)]
 HUMERUS_SHAFT = [(17.6, 137.0, -2.9), (18.35, 134, -2.75), (19.2, 131, -2.75), (19.9, 127, -3.05), (20.35, 123, -3.5), (20.8, 119, -4.0), (21.55, 115, -4.3), (21.95, 112.6, -4.3)]
@@ -19,8 +16,6 @@ RADIAL_HEAD = vec(23.85, 108.6, -3.1)
 SCAPULA = dict(superior_angle=(8.4, 140.4, -7.9), inferior_angle=(9.46, 125.8, -10.26), spine_root=(6.5, 137.35, -10.0), acromion=(16.2, 141.4, -3.2), acromion_corner=(16.9, 140.7, -6.2), coracoid_tip=(13.35, 139.4, -0.5), notch=(10.95, 139.2, -4.75),
                infraglenoid=(14.1, 135.7, -4.3), supraglenoid=(13.95, 139.5, -3.3), medial_border=[(8.4, 140.4, -7.9), (6.9, 138.8, -9.3), (6.15, 136.7, -10.1), (6.15, 134, -10.5), (6.6, 131.3, -11.0), (7.4, 128.6, -11.1), (8.69, 126.0, -10.62)],
                lateral_border=[(14.0, 135.8, -4.4), (13.46, 133.4, -5.77), (12.51, 130.5, -7.64), (11.48, 128.1, -8.9), (10.26, 126.0, -9.87)], spine_crest=[(6.5, 137.3, -10.1), (9.2, 137.45, -10.2), (11.3, 138.2, -9.6), (13.2, 139.3, -8.5), (14.8, 140.2, -7.5)])
-HUMERUS = dict(greater_tubercle=(19.3, 138.6, -2.6), lesser_tubercle=(17.0, 138.4, -0.6), groove=[(17.95, 140.0, -0.9), (18.15, 137, -1.05), (18.55, 133.5, -1.4)], deltoid_tuberosity=(21.1, 124.3, -2.9), medial_epicondyle=(18.7, 110.75, -3.7), lateral_epicondyle=(24.75, 111.1, -3.9))
-FOREARM = dict(olecranon=(21.5, 110.9, -5.5), coronoid=(21.7, 108.3, -2.5), ulnar_tuberosity=(22.3, 106.6, -3.55), radial_tuberosity=(23.6, 105.7, -1.5), radial_styloid=(28.5, 85.8, 1.7), ulnar_styloid=(24.45, 85.75, 1.0))
 CARPAL_CENTRES = dict(scaphoid=(27.0, 85.5, 1.75), lunate=(25.25, 85.45, 1.75), triquetral=(24.5, 84.6, 2.05), pisiform=(24.4, 84.6, 3.2), trapezium=(28.25, 84.55, 2.6), trapezoid=(27.65, 83.95, 2.0), capitate=(26.45, 84.3, 1.8), hamate=(25.15, 83.9, 2.0))
 # base, head, half-width and half-depth of the base, waist, half-width of the head
 METACARPALS = [((28.75, 84.25, 2.85), (31.4, 81.35, 4.85), 0.78, 0.72, 0.5, 0.76), ((27.95, 83.5, 2.1), (29.5, 76.75, 3.55), 0.85, 0.78, 0.43, 0.76), ((26.65, 83.35, 1.85), (27.4, 76.95, 3.5), 0.78, 0.8, 0.42, 0.76), ((25.55, 83.3, 2.1), (25.5, 77.35, 3.6), 0.6, 0.68, 0.34, 0.66), ((24.6, 83.35, 2.5), (23.85, 78.05, 3.8), 0.72, 0.62, 0.36, 0.64)]
@@ -133,7 +128,7 @@ def carpals():
 
 
 def add(body):
-    b, k = body.bone, body.bones
+    b = body.bone
     b('Left clavicle', clavicle(), 'chest'); b('Left scapula', scapula(), 'chest'); b('Left humerus', humerus(), 'arm'); b('Left ulna', ulna(), 'arm'); b('Left radius', radius(), 'arm')
     small, pisiform = carpals(); hand = {f'Left {name}': shape for name, shape in small.items()}
     for n, (base, head, wide, deep, waist, tip) in enumerate(METACARPALS):

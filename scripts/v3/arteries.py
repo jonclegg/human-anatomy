@@ -99,7 +99,7 @@ class Vessels:
 
     def __init__(self, body, group, clear):
         """clear: a pattern: the organs a vessel has to go round"""
-        self.body, self.group = body, group; self.bones = list(body.bones.values()); self.organs = [p['shape'] for p in body.parts.values() if p['layer'] == 'organs' and p['only'] is None and re.search(clear, p['name'])]
+        self.body, self.group = body, group; self.bones = list(body.bones.values()); self.organs = [p['shape'] for p in body.parts.values() if p['layer'] == 'organs' and re.search(clear, p['name'])]
         self.muscles = [p['shape'] for p in body.parts.values() if p['layer'] == 'muscles' and not re.search('raphe|fascia|sheath|Diaphragm|alba|[Pp]latysma', p['name'])]; self.apart = False; self.unsure, self.beside, self.boxes = False, None, {}          # apart: keep clear of the vessels drawn before
 
     def touching(self, points, r):
@@ -206,7 +206,7 @@ class Vessels:
         return shape
 
 
-CLEAR = r'^(Trachea|Oesophagus|Stomach|Duodenum|Pancreas|Left kidney|Right kidney|Spleen|Thyroid gland|Urinary bladder|Rectum|Sigmoid colon|Descending colon|Ascending colon|Transverse colon|Caecum|Appendix|Thyroid cartilage|Cricoid cartilage|(Left|Right) (main|superior lobar|inferior lobar) bronchus|Prostate|(Left|Right) testis|Corpus cavernosum.*|Glans penis|(Proximal|Middle|Distal) part of (jejunum|ileum))$'
+CLEAR = r'^(Trachea|Oesophagus|Stomach|Duodenum|Pancreas|Left kidney|Right kidney|Thyroid gland|Rectum|Sigmoid colon|Descending colon|Ascending colon|Transverse colon|Caecum|Appendix|Thyroid cartilage|Cricoid cartilage|(Left|Right) (main|superior lobar|inferior lobar) bronchus|(Left|Right) ovary|(Proximal|Middle|Distal) part of (jejunum|ileum))$'
 
 
 # ---- the trunk of the tree
@@ -287,7 +287,7 @@ def head(a):
 
 # ---- the eye socket
 def orbit(a):
-    bare = dict(clear=False); ball_ = skull.EYEBALL; back = ball_ + vec(-0.55, 0.1, -1.12)
+    bare = dict(clear=False); ball_ = skull.EYEBALL
     a.add('Left ophthalmic artery', 'Left internal carotid artery', [(1.05, 160.2, 2.5), (1.25, 160.15, 2.95), (1.6, 159.95, 3.4), (2.05, 160.0, 3.9), (1.85, 160.4, 4.5), (1.4, 160.45, 5.2), (1.25, 160.5, 5.9)], [0.085, 0.08, 0.075, 0.07, 0.065, 0.055, 0.045], **bare)
     a.add('Left lacrimal artery', 'Left ophthalmic artery', [(2.05, 160.05, 3.95), (2.7, 160.5, 4.5), (3.6, 160.75, 5.4), (4.4, 160.6, 6.5)], [0.05, 0.036], **bare)
     a.add('Left supra-orbital artery', 'Left ophthalmic artery', [(1.9, 160.35, 4.4), (2.1, 160.8, 5.2), (2.3, 160.95, 6.8), (2.35, 161.1, 8.3), (2.5, 162.2, 8.9), (2.7, 164.4, 8.65)], [0.05, 0.045, 0.036], [([(2.45, 161.9, 8.85), (2.0, 163.0, 9.0), (1.7, 164.5, 8.9)], 0.036)], **bare)
@@ -322,7 +322,6 @@ def brain_(a):
     a.add('Left frontal branches of callosomarginal artery', 'Left callosomarginal artery', [(inner, 165.6, 5.05), (inner, 166.6, 5.8), (0.5, 167.6, 5.9), (1.6, 167.9, 5.6)], [0.06, 0.05, 0.04], [([(inner, 164.5, 5.25), (inner, 165.0, 6.6), (0.4, 165.6, 7.55), (1.4, 166.1, 7.2)], [0.055, 0.04]), ([(inner, 164.2, 5.0), (inner, 163.6, 6.6), (0.4, 163.6, 8.0), (1.3, 164.2, 7.9)], [0.055, 0.04])], **bare)
     a.add('Left orbitofrontal branches of anterior cerebral artery', 'Left anterior cerebral artery', [(0.35, 161.3, 3.25), (0.4, 161.1, 4.2), (0.55, 161.0, 5.6), (0.7, 161.3, 7.0), (0.9, 162.1, 7.9)], [0.06, 0.05, 0.04], [([(0.45, 161.05, 4.7), (1.2, 160.95, 5.2), (1.9, 161.2, 6.2)], 0.04)], **bare)
     a.add('Sphenoid part of left middle cerebral artery', 'Left internal carotid artery', [(1.3, 160.75, 1.9), (2.0, 161.1, 2.2), (3.0, 161.6, 2.35), (3.9, 161.9, 2.2)], [0.17, 0.16, 0.15, 0.14], **bare)
-    core = lambda names, k: [(LINES[n][0][0][::max(1, len(LINES[n][0][0]) // 6)], 0.04) for n in names][k]
     up = lambda x, z, lean: ([(x, 161.1 + 0.2 * (x - 1.3), z), (x + 0.1, 161.9, z - 0.3 + lean), (x + 0.35, 162.7, z - 0.9 + lean)], 0.036)
     inside = [(1.35, 160.8, 1.92), (1.7, 160.97, 2.1), (2.0, 161.1, 2.2)]; a.add('Left proximal lateral striate branches', None, inside, 0.04, [up(1.35, 1.95, 0.0), up(1.6, 2.05, -0.2), up(1.85, 2.15, 0.1)], voxel=0.03, **bare)
     inside = [(2.0, 161.1, 2.2), (2.5, 161.35, 2.3), (3.0, 161.6, 2.35)]; a.add('Left distal lateral striate branches', None, inside, 0.04, [([(x, 161.1 + 0.5 * (x - 2.0), 2.25), (x + 0.15, 162.0, 1.8), (x + 0.2 * k, 162.9, 1.2 - 0.25 * k)], 0.036) for k, x in enumerate((2.1, 2.4, 2.7, 2.95))], voxel=0.03, **bare)
@@ -396,7 +395,6 @@ def hand(a):
     a.add('Left superficial palmar arterial arch', 'Left ulnar artery', [(25.05, 84.6, 3.95), (25.0, 83.0, 4.4), (25.3, 81.4, 4.75), (26.3, 80.5, 4.95), (27.5, 80.7, 5.0), (28.3, 81.8, 4.9), (28.5, 83.4, 4.5), (28.25, 85.2, 3.6), (27.7, 86.9, 2.7), (27.3, 88.0, 2.2)], [0.15, 0.14, 0.13, 0.12, 0.11, 0.1, 0.09, 0.08, 0.075, 0.07], **soft)
     superficial, deep = 'Left superficial palmar arterial arch', 'Left deep palmar arch'
     webs = {k: knuckle_gap(k, (0, -0.2, 1.05)) for k in (1, 2, 3)}; starts = {1: (27.9, 81.1, 4.95), 2: (26.8, 80.55, 4.98), 3: (25.6, 81.0, 4.85)}
-    first = finger(4, 1, -1); inner_side = first[1] + vec(0, 0.2, 0.1)
     lines = {k: [starts[k], (vec(starts[k]) + webs[k]) / 2 + (0, 0, 0.12), webs[k]] for k in webs}
     a.add('Left common palmar digital arteries', superficial, lines[1], [0.1, 0.09], [(lines[2], [0.1, 0.09]), (lines[3], [0.1, 0.09]), (LINES[superficial][0][0][int(0.12 * len(LINES[superficial][0][0])):int(0.52 * len(LINES[superficial][0][0])):4], 0.08)], **soft)
     common = 'Left common palmar digital arteries'; thin = [0.075, 0.065, 0.05]

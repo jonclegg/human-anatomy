@@ -1,5 +1,5 @@
 // The limbs and the back: nothing here moves. A joint's story lights the muscles that work it, in turn, while its
-// steps say what each does. (The parts are scans of one still body: bending them made stray tendons and bones, and
+// steps say what each does. (The parts are models of one still body: bending them made stray tendons and bones, and
 // showed no more than the lit muscle does.) See ../motions.mjs for the format.
 import { light } from './shared.mjs';
 

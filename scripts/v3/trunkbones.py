@@ -181,7 +181,7 @@ def atlas(tube):
     dens = sweep([(0, 152.9, -0.9), DENS_TIP + vec(0, 0.3, 0)], 0.62)
     return shape.cut(dens, tube.keep(half((0, 154, -1.62), (0, 0, 1))), k=0.08).rough(0.007, 1.9, 98).toned(marks((vec(1.6, 154.9, -1.2), 0.7), (vec(1.65, 153.45, -1.3), 0.62), (vec(0, 154.25, -0.35), 0.35)))
 def axis(tube):
-    d = DISCS[0]; c = AXIS_CENTRE
+    d = DISCS[0]
     drum = sweep([(0, 151.8, -0.88), (0, 152.4, -0.86), (0, 153.4, -0.9)], [1.25, 1.22, 1.1], [0.85, 0.8, 0.66], power=2.3, cap=0.2).keep(half(d.at(0, d.tall / 2), -d.up), k=0.12).join(sweep([(0, 151.95, -0.12), (0, 152.6, -0.2), (0, 153.4, -0.4)], [0.28, 0.17, 0.12], 0.13), k=0.25)
     dens = sweep([(0, 153.1, -0.9), (0, 153.85, -0.92), (0, 154.45, -0.9), DENS_TIP - vec(0, 0.22, 0)], [0.66, 0.48, 0.54, 0.4], [0.52, 0.43, 0.48, 0.36], cap=0.8)
     shoulder = ellipsoid((1.45, 152.95, -1.15), (1.0, 0.55, 0.9), axes=[(0.9, -0.4, 0), (0.4, 0.9, 0), (0, 0, 1)]).keep(half((1.5, 153.24, -1.1), (0.4, 0.92, 0)), k=0.08)
@@ -218,7 +218,7 @@ def rib_line(n):
     return [vec(p[0], level(p[2]), p[2]) if p[1] is None else p for p in pts]
 RIBS = {n: [vec(p) for p in rib_line(n)] for n in range(1, 13)}
 def rib(n):
-    line = RIBS[n]; head = line[0]; count = len(line); at = stations(line); tip = 1.0
+    line = RIBS[n]; head = line[0]; at = stations(line)
     if n == 1:
         shape = sweep(line, [0.36, 0.42, 0.8, 1.0, 0.98, 0.9], [0.3, 0.32, 0.27, 0.24, 0.26, 0.32], side=[(0, 1, 0), (-0.4, 0.9, 0.2), (-0.75, 0.25, 0.5), (-0.95, -0.2, 0.0), (-0.85, -0.3, -0.4), (-0.5, -0.4, -0.75)], cap=0.3, step=0.04)
         # on its upper face: the groove of the great artery to the arm, and the small tubercle in front of it at the inner edge
@@ -252,7 +252,7 @@ def cartilage(n):
 # ---- the breastbone
 STERNUM = dict(notch=vec(0, 139.55, 4.35), angle=vec(0, 135.4, 7.85), foot=vec(0, 124.2, 10.4), xiphoid=vec(0, 122.15, 10.3), clavicle=vec(1.75, 139.75, 4.3))
 def sternum():
-    top, angle, foot = STERNUM['notch'], STERNUM['angle'], STERNUM['foot']; up = unit(vec(0, 139.9, 4.0) - vec(0, 135.4, 7.75))
+    angle, foot = STERNUM['angle'], STERNUM['foot']; up = unit(vec(0, 139.9, 4.0) - vec(0, 135.4, 7.75))
     half_outline = [(0.0, 5.45), (0.75, 5.68), (1.35, 6.0), (2.25, 5.55), (2.55, 4.75), (2.85, 3.95), (2.6, 3.0), (1.95, 1.7), (1.5, 0.55), (1.15, 0.08), (0.0, 0.0)]
     manubrium = plate(half_outline + [(-x, y) for x, y in half_outline[-2:0:-1]], lambda x, y: 0.55 + 0.08 * y - 0.03 * x * x, origin=(0, 135.45, 7.8), up=up, round=0.38, bulge=lambda x, y: -0.035 * x * x)
     manubrium = manubrium.cut(*[ellipsoid((s * 1.95, 140.25, 4.0), (0.85, 0.65, 0.75), axes=[(0.86, -s * 0.5, 0), (s * 0.5, 0.86, 0), (0, 0, 1)]) for s in (1, -1)], k=0.12).cut(*[ball((s * 3.05, 138.1, 5.1), 0.5) for s in (1, -1)], k=0.15)
@@ -260,7 +260,7 @@ def sternum():
     flank = [(w, -t) for t, w in side]; body = plate(flank + [(-x, y) for x, y in flank[::-1]], lambda x, y: 0.52 + 0.012 * -y - 0.02 * x * x, origin=angle - 0.05 * down, up=-down, round=0.34, bulge=lambda x, y: 0.12 * numpy.sin(-y / 11.6 * numpy.pi) - 0.02 * x * x)
     ridges = [sweep([angle + down * t + vec(s, 0, 0.44) for s in (-1.2, 0, 1.2)], 0.12, 0.09) for t in (3.1, 5.4, 7.8)]; body = body.join(*ridges, k=0.35)
     tip = sweep([(0, 124.35, 10.3), (0, 123.3, 10.45), (0, 122.35, 10.35)], [0.95, 0.72, 0.28], [0.3, 0.26, 0.18], cap=0.8)
-    joint = half(angle, down); return manubrium.keep(half(angle - 0.06 * down, down)).rough(0.007, 1.9, 150), body.cut(half(angle + 0.06 * down, down)).rough(0.007, 1.9, 151), tip.toned(lambda p: p[:, 1] < 122.7)
+    return manubrium.keep(half(angle - 0.06 * down, down)).rough(0.007, 1.9, 150), body.cut(half(angle + 0.06 * down, down)).rough(0.007, 1.9, 151), tip.toned(lambda p: p[:, 1] < 122.7)
 
 
 # ---- sacrum and tailbone
@@ -399,7 +399,6 @@ def back_membrane():
         parts.append(sheet([[a[int(9 + t * (reach - 9))] * (1 - u) + b[int(9 + t * (reach - 9))] * u + 0.1 * vec(-0.4, 0, 1) for u in (0, 0.5, 1)] for t in (0, 0.33, 0.67, 1)], 0.13, edge=0.004, along=90, across=130))
     return join(parts)
 
-SOCKET_DOWN = unit(vec(0, -1, 0) + SOCKET_WAY[1] * SOCKET_WAY); SOCKET_FRONT = numpy.cross(SOCKET_DOWN, SOCKET_WAY)
 NECK_END = vec(11.35, 83.3, -1.2)
 def hip_sleeve(hip, thigh):
     line = [HIP - 0.2 * SOCKET_WAY, HIP + 0.9 * SOCKET_WAY, vec(10.35, 84.35, -0.85), NECK_END, NECK_END + vec(0.7, -0.65, -0.2)]
@@ -416,7 +415,7 @@ def ligaments(body, made, holy, hip):
     # the two bands from the shoulder blade's hook to the collar bone
     soft('Left conoid ligament', fan([(10.35, 139.45, -2.1), (10.5, 139.4, -2.3), (10.6, 139.5, -2.5)], [(10.35, 141.35, -2.6), (10.85, 141.4, -3.05), (11.3, 141.4, -3.4)], 0.28), 'trunk'); soft('Left trapezoid ligament', fan([(11.75, 139.8, -1.25), (12.0, 139.8, -1.6), (12.2, 139.8, -2.0)], [(12.5, 141.75, -1.45), (12.85, 141.8, -1.9), (13.1, 141.8, -2.45)], 0.28), 'trunk')
     # the sacro-iliac joint and the bands of the pelvis
-    S, tuber = HIPBONE, HIPBONE['tuberosity']
+    S = HIPBONE
     soft('Left anterior sacro-iliac ligament', fit(fan([(4.4, 97.0, -3.3), (4.1, 95.7, -2.0), (4.1, 94.2, -1.75), (4.2, 92.6, -2.6), (4.2, 91.6, -4.0)], [(6.7, 97.0, -3.4), (7.3, 95.6, -2.2), (7.2, 94.2, -1.6), (6.7, 92.6, -1.7), (6.1, 91.5, -2.9)], 0.16, middles=[(5.6, 97.3, -3.1), (5.9, 95.8, -1.8), (5.9, 94.3, -1.35), (5.6, 92.6, -1.75), (5.3, 91.4, -3.2)]), [holy, hip], 0.0), 'pelvis')
     soft('Left posterior sacro-iliac ligament', fit(fan([(4.0, 96.6, -7.9), (3.9, 95.6, -8.6), (4.0, 94.5, -8.4), (4.35, 93.2, -7.5), (4.7, 92.2, -6.5)], [(1.4, 95.0, -7.2), (1.3, 93.6, -8.0), (1.3, 91.9, -8.75), (1.3, 90.2, -9.1), (1.5, 88.5, -8.9)], 0.22), [holy, hip], 0.0), 'pelvis')
     soft('Left interosseous sacro-iliac ligament', fit(join([strap([a, b], 0.35, 0.22, side=(0, 1, 0)) for a, b in (((3.5, 96.0, -5.2), (5.0, 96.6, -6.2)), ((3.4, 95.0, -5.7), (5.0, 95.4, -6.9)), ((3.4, 94.0, -6.1), (4.9, 94.2, -6.9)), ((3.4, 92.9, -6.4), (5.0, 92.8, -6.5)), ((3.5, 92.0, -6.5), (5.1, 91.9, -5.9)))], k=0.15), [holy, hip], 0.0), 'pelvis')

@@ -9,7 +9,6 @@ from scipy.ndimage import label
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial import cKDTree
 from shapes import *
-from shapes import _near
 import chest
 
 COIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'abdomen_coil.txt')
@@ -244,12 +243,11 @@ def tube_points(points, radius): line, s, _ = curve(points, step=0.4); return li
 GUT = 'digestive'
 def add(body):
     def organ(name, shape, group=GUT, voxel=0.1, **more): return body.add(name, shape, 'organs', group, voxel=voxel, **{'paired': False, **more})
-    fine = dict(voxel=0.05)
 
     # ---- the gut
     large = colon(); cut = lambda k: large.own[k]; tummy = stomach().keep(chest.below_diaphragm(0.4), k=0.8); bend = Pipe(DUODENUM, [1.05, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15, 1.08, 1.0, 1.05, 1.08, 1.08, 1.08])
     gullet = sweep([(0, 145.82, -0.12), (0.15, 145.2, -0.22), (0.35, 142.5, -1.0), (0.45, 139, -1.95), (0.3, 135.5, -2.6), (0.2, 131, -2.75), (0.35, 127, -2.05), (0.8, 123.8, -0.85), (1.3, 121.6, 0.1), (1.5, 120.7, 0.55)], [0.72, 0.74, 0.72, 0.72, 0.75, 0.78, 0.78, 0.75, 0.72, 0.75], [0.3, 0.4, 0.45, 0.48, 0.5, 0.52, 0.55, 0.6, 0.66, 0.7], cap=0.2)
-    organ('Oesophagus', whole(gullet.cut(tummy.grow(0.02), chest.TRACHEA_OUTER.grow(0.08), *[body.parts[n]['shape'].grow(0.05) for n in ('Cricoid cartilage', 'Sixth cervical vertebra') if n in body.parts])), voxel=0.07); organ('Stomach', tummy, voxel=0.12)
+    organ('Oesophagus', whole(gullet.cut(tummy.grow(0.02), chest.TRACHEA_OUTER.grow(0.08), *[body.parts[n]['shape'].grow(0.05) for n in body.present(('Cricoid cartilage', 'Sixth cervical vertebra'))])), voxel=0.07); organ('Stomach', tummy, voxel=0.12)
     first = bend.piece(0, bend.long, lambda cm, angle, r: r * (1 + 0.025 * numpy.sin(cm * 2.6 + angle))); organ('Duodenum', first.cut(tummy.grow(0.02)))
     for name, a, b in (('Caecum', 0, cut(1) + 0.3), ('Ascending colon', cut(1) + 0.3, cut(5)), ('Transverse colon', cut(5), cut(13)), ('Descending colon', cut(13), cut(18)), ('Sigmoid colon', cut(18), cut(26) - 0.6)): organ(name, large.piece(a + 0.01, b - 0.01, pouches) if a else large.piece(0, b - 0.01, pouches), voxel=0.12)
     for name in BANDS: organ(name, large.piece(1.2, cut(25), side=band(name)), voxel=0.06)
@@ -315,7 +313,7 @@ def glands(body, organ):
     """the hormone glands of the neck and the head"""
     windpipe = join(tube([(0, 142.5, 0.0), (0, 146.2, 0.8)], 1.24), ellipsoid((0, 146.9, 1.05), (1.32, 1.1, 1.15)))
     lobe = sweep([(1.78, 144.95, 0.55), (2.08, 146.0, 0.75), (2.34, 147.3, 0.6), (2.36, 148.6, 0.3)], [0.48, 0.58, 0.42, 0.2], [0.78, 1.02, 0.82, 0.36], side=(1, 0, 0.35)); bridge = sweep([(1.7, 145.5, 1.1), (0.85, 145.35, 1.95), (0, 145.3, 2.2), (-0.85, 145.35, 1.95), (-1.7, 145.5, 1.1)], [0.6, 0.52, 0.5, 0.52, 0.6], [0.4, 0.3, 0.26, 0.3, 0.4], side=(0, 1, 0))
-    throat = [body.parts[n]['shape'].grow(room) for n, room in (('Trachea', 0.03), ('Cricoid cartilage', 0.2), ('Thyroid cartilage', 0.2)) if n in body.parts] + [sweep([(0, 145.7, 0.75), (0, 146.5, 0.8), (0, 147.2, 0.8), (0, 149.0, 0.8)], [1.5, 1.96, 2.18, 2.3], 1.35, power=2.4)]      # room for the muscles on the voice box, and the throat's own ring of muscle
+    rooms = {'Trachea': 0.03, 'Cricoid cartilage': 0.2, 'Thyroid cartilage': 0.2}; throat = [body.parts[n]['shape'].grow(rooms[n]) for n in body.present(rooms)] + [sweep([(0, 145.7, 0.75), (0, 146.5, 0.8), (0, 147.2, 0.8), (0, 149.0, 0.8)], [1.5, 1.96, 2.18, 2.3], 1.35, power=2.4)]      # room for the muscles on the voice box, and the throat's own ring of muscle
     organ('Thyroid gland', whole(lobe.join(lobe.mirror(), bridge, k=0.4).join(cone((0.2, 145.6, 2.32), (0.25, 146.9, 2.8), 0.24, 0.13), k=0.25).rough(0.035, 0.6, 41).cut(windpipe.grow(0.03), *throat, k=0.1), 0.06), 'endocrine', 0.05)
     for name, place in (('Left superior parathyroid gland', (2.22, 147.95, -0.16)), ('Left inferior parathyroid gland', (1.85, 146.0, -0.3))): organ(name, ellipsoid(place, (0.17, 0.28, 0.12), axes=[(1, 0, 0.3), (0.1, 1, 0), (0, 0, 1)]).cut(lobe.grow(0.02)), 'endocrine', 0.02, paired=True)
     rear = join(ellipsoid((0, 159.98, 1.38), (0.42, 0.36, 0.27)), cone((0, 160.15, 1.42), (0, 160.8, 1.62), 0.13, 0.09), k=0.15); front = join(ellipsoid((0, 159.95, 1.78), (0.62, 0.4, 0.36)), sweep([(0, 160.2, 1.62), (0, 160.55, 1.7)], [0.22, 0.17], 0.15), k=0.15)

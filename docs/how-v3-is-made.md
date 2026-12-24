@@ -28,13 +28,13 @@ Parts that are only hers (her pelvic organs, breasts, skin, face and hair) are m
 
 ## What the atlases were used for
 
-Names, positions and sizes were checked against [Z-Anatomy](https://www.z-anatomy.com) and [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), and pictures and cross-sections of ours were laid beside theirs to see what was wrong. A distance between two bones was measured in theirs to check ours. No shape was traced, sampled or fitted from their meshes, and nothing in `scripts/v3/` reads them except the checks (`compare.py`, `look.py`).
+Names, positions and sizes were checked against version 2's bodies, which come from [Z-Anatomy](https://www.z-anatomy.com), [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), and for the female organs and skin the [Human Reference Atlas](https://humanatlas.io/3d-reference-library) and [MakeHuman](https://github.com/makehumancommunity/makehuman). The middle and inner ear are not in them, so those were made from published measurements alone. Pictures and cross-sections of ours were laid beside theirs to see what was wrong. A distance between two bones was measured in theirs to check ours. No shape was traced, sampled or fitted from their meshes, and nothing in `scripts/v3/` reads them except the checks (`compare.py`, `look.py`).
 
 ## How accurate is it?
 
 Nobody with medical training has reviewed version 3. The checks below measure what a program can measure. They do not prove the anatomy is right, and mistakes will remain. It is not medical advice.
 
-- `scripts/v3/compare.py` lists parts that are missing, out of place or the wrong size against the atlas.
+- `scripts/v3/compare.py` lists parts that are missing, out of place or the wrong size against version 2's body. It needs that body unpacked first (below).
 - `BODY_SITE=v3 npm run test:body` checks sizes against published adult ranges, organs against bone, bone and muscle against the skin, and every page, story and animation.
 
 ## Rebuilding
@@ -42,10 +42,20 @@ Nobody with medical training has reviewed version 3. The checks below measure wh
 Use a large Linux machine. The Python steps start their workers by forking, so they do not run on Windows. Python needs `numpy`, `scipy`, `scikit-image` and `matplotlib`; the pictures (`look.py`) also need `vtk` and `pillow`.
 
 ```bash
+set -e
 for sex in male female; do
   python scripts/v3/build.py build/v3 --sex $sex
   python scripts/v3/skin.py build/v3 --sex $sex
   node scripts/v3/pack.mjs build/v3 site/v3/data/ $sex
+done
+```
+
+To compare a build with version 2's bodies:
+
+```bash
+for sex in male female; do
+  BODY_SITE=v2 node scripts/v2/unpack.mjs $sex build/reference/$sex
+  python scripts/v3/compare.py build/v3 build/reference --sex $sex
 done
 ```
 
@@ -56,6 +66,8 @@ python scripts/v3/build.py build/look --modules legbones --only "left femur"
 python scripts/v3/look.py build/look femur.png
 BODY_SITE=v3 npm run serve:body
 ```
+
+Two things are kept as data instead of being worked out in every build. The path of the small bowel's coils is in `scripts/v3/abdomen_coil.txt`: a program laid it and it was then adjusted by hand, so it cannot be worked out again exactly. The other is the lines of the vessels.
 
 Finding a way for every vessel round the bones, organs and muscles takes about 12 minutes, so the lines found are kept in `scripts/v3/vessel_lines.npz`. After changing the shape of anything a vessel passes, lay them again:
 

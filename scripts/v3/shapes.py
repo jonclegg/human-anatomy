@@ -5,7 +5,10 @@
 # Units are centimetres: +x the body's left, +y up, +z the front.
 import numpy
 from scipy.interpolate import CubicSpline, PchipInterpolator
+from scipy.sparse import coo_matrix, diags
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
+from skimage.measure import marching_cubes
 
 FAR = 1e3
 
@@ -277,10 +280,9 @@ def route(points, radius, obstacles, gap=0.05, rounds=12, fixed=()):
 # ---- from a field to a mesh
 def mesh(shape, voxel, limit=60_000_000):
     """(points, triangles) of the surface, by marching cubes, asking the field only near the surface. A grid of more points than limit is worked in tiles"""
-    from skimage.measure import marching_cubes
     lo, hi = shape.lo - 2.5 * voxel, shape.hi + 2.5 * voxel; block = 6; n = numpy.maximum(numpy.ceil((hi - lo) / voxel / block).astype(int), 1)
     if numpy.prod((n * block + 1).astype(float)) > limit: return _tiled(shape, voxel, lo, n, block)
-    size = n * block + 1; middles = (numpy.stack(numpy.meshgrid(*[numpy.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3) + 0.5) * block * voxel + lo
+    middles = (numpy.stack(numpy.meshgrid(*[numpy.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3) + 0.5) * block * voxel + lo
     d = numpy.concatenate([shape.f(part) for part in numpy.array_split(middles, max(1, len(middles) // 200000))]); reach = block * voxel * 0.8661
     field = numpy.repeat(numpy.repeat(numpy.repeat(numpy.where(d > 0, 1.0, -1.0).reshape(n), block, 0), block, 1), block, 2).astype(numpy.float32) * reach
     field = numpy.pad(field, ((0, 1),) * 3, mode='edge'); live = numpy.argwhere((numpy.abs(d) < reach * 1.9).reshape(n)); step = numpy.stack(numpy.meshgrid(*[numpy.arange(block + 1)] * 3, indexing='ij'), -1).reshape(-1, 3)
@@ -291,9 +293,6 @@ def mesh(shape, voxel, limit=60_000_000):
     points, faces, _, _ = marching_cubes(field, 0.0); return points * voxel + lo, faces.astype(numpy.int64)   # wound so that the outside is out: a solid has a positive volume
 def _tiled(shape, voxel, lo, n, block, tile=16):
     """mesh() for a large grid: the same grid, cut into tiles of 16 blocks a side, each meshed by itself where the surface passes and welded to its neighbours on the grid points they share"""
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    from skimage.measure import marching_cubes
     ask = lambda p: numpy.concatenate([shape.f(part) for part in numpy.array_split(p, max(1, len(p) // 200000))])
     grid = lambda k: numpy.stack(numpy.meshgrid(*[numpy.arange(i) for i in numpy.broadcast_to(k, 3)], indexing='ij'), -1).reshape(-1, 3)
     # how far each block's middle is from the surface: asked first for groups of 16 blocks a side, then of 4, then for the blocks themselves, each only where the coarser answer is close
@@ -324,15 +323,12 @@ def _tiled(shape, voxel, lo, n, block, tile=16):
     return points[kept] * voxel + lo, faces
 def whole(points, faces, least=0.01):
     """without the specks a cut leaves behind: pieces with under this share of the largest one's triangles"""
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
     label = connected_components(coo_matrix((numpy.ones(2 * len(faces)), (numpy.r_[faces[:, 0], faces[:, 1]], numpy.r_[faces[:, 1], faces[:, 2]])), shape=(len(points),) * 2), directed=False)[1]
     size = numpy.bincount(label[faces[:, 0]], minlength=label.max() + 1); keep = size[label] >= least * size.max()
     if keep.all(): return points, faces
     return points[keep], (numpy.cumsum(keep) - 1)[faces[keep[faces[:, 0]]]]
 def smooth(points, faces, rounds=2):
     """take the steps of the grid out without shrinking (Taubin)"""
-    from scipy.sparse import coo_matrix, diags
     e = numpy.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]); e = numpy.vstack([e, e[:, ::-1]]); n = len(points)
     w = coo_matrix((numpy.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr(); w.data[:] = 1; w = diags(1 / numpy.maximum(numpy.asarray(w.sum(1)).ravel(), 1)) @ w
     for _ in range(rounds):

@@ -6,10 +6,6 @@ from shapes import *
 
 # landmarks other modules can use (left side; mirror x for the right)
 EYEBALL = vec(3.05, 159.07, 6.35)             # centre of the left eyeball
-EYEBALL_RADIUS = 1.27
-ORBIT_CENTRE = vec(3.05, 159.25, 6.5)         # middle of the opening of the left orbit
-ORBIT_APEX = vec(1.45, 160.05, 2.9)
-FORAMEN_MAGNUM = vec(0, 155.8, -2.8)
 SELLA = vec(0, 160.1, 1.7)                    # where the pituitary sits
 OPTIC_CANAL = [(1.55, 160.2, 3.25), (0.8, 160.85, 1.9)]
 SUPERIOR_ORBITAL_FISSURE = vec(1.95, 159.85, 2.9)
@@ -27,7 +23,6 @@ MASTOID_TIP = vec(5.35, 156.2, -1.5)
 MENTAL_FORAMEN = vec(2.12, 150.95, 6.95)
 MANDIBULAR_FORAMEN = vec(3.85, 154.3, 2.6)
 INFRAORBITAL_FORAMEN = vec(2.3, 156.75, 7.3)
-HYOID_BODY = vec(0, 149.85, 3.45)
 HYOID_HORN_TIP = vec(2.15, 150.9, 0.5)
 
 # the ridges the teeth stand in: points along the middle of each, half-widths, and which way is outward there
@@ -301,9 +296,9 @@ def tooth(tip, neck, root, wide, deep, kind, outward, upper):
     if len(ends) > 1: whole = whole.join(sweep([neck + up * 0.05, neck + stem / deepest * (0.42 if kind == 'molar' else 0.6)], [w * 0.75, w * 0.62], [d * 0.78, d * 0.62], side=along, power=2.4, cap=0.3), k=0.12)   # the trunk the roots part from
     return whole.join(crown, k=0.1)
 def teeth(table, upper):
-    middle = (0, 5.2) if upper else (0, 4.6); out = {}
+    out = {}
     for name, (tip, neck, root, wide, deep, kind) in table.items():
-        z = neck[2]; way = (0.1 if 'central' in name else 0.5, 0, 1.0) if 'incisor' in name else ((0.85, 0, 0.55) if 'canine' in name else ((1, 0, 0.32) if 'first secondary premolar' in name else (1, 0, 0.12 if upper else 0.28)))
+        way = (0.1 if 'central' in name else 0.5, 0, 1.0) if 'incisor' in name else ((0.85, 0, 0.55) if 'canine' in name else ((1, 0, 0.32) if 'first secondary premolar' in name else (1, 0, 0.12 if upper else 0.28)))
         out[name] = tooth(tip, neck, root, wide, deep, kind, way, upper)
     return out
 

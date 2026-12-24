@@ -61,7 +61,7 @@ def spleen(body, a):
     for share, size in ((0.5, 0.26), (0.62, 0.32), (0.74, 0.24)):          # the notches of its upper border
         p = rim[int(share * 59)]; wide = float(numpy.interp(share, numpy.linspace(0, 1, 8), widths)); lump = lump.cut(sweep([p + up * (wide + 0.05) - out * 2, p + up * (wide + 0.05), p + up * (wide + 0.05) + out * 2], size), k=0.3)
     gate = middle - out * 0.45 + up * 0.25; lump = lump.cut(sweep([gate - long * 2.0, gate, gate + long * 1.8], [0.2, 0.34, 0.2]), k=0.35)          # where the vessels go in
-    under = Shape(lambda q: (q[:, 1] - chest.DIAPHRAGM_DOME(q[:, 0], q[:, 2]) + 0.75) * 0.45, lump.lo, lump.hi); neighbours = [body.parts[n]['shape'] for n in ('Stomach', 'Left kidney', 'Left adrenal gland', 'Pancreas', 'Transverse colon', 'Descending colon') if n in body.parts]
+    under = Shape(lambda q: (q[:, 1] - chest.DIAPHRAGM_DOME(q[:, 0], q[:, 2]) + 0.75) * 0.45, lump.lo, lump.hi); neighbours = [body.parts[n]['shape'] for n in body.present(('Stomach', 'Left kidney', 'Left adrenal gland', 'Pancreas', 'Transverse colon', 'Descending colon'))]
     shape = lump.keep(under, k=0.25); shape = shape.cut(*[n.grow(0.1) for n in neighbours if (n.lo <= shape.hi).all() and (n.hi >= shape.lo).all()], k=0.2); shape = fit(shape, a.bones, 0.25); body.add('Spleen', shape, 'organs', 'lymphatic', voxel=0.11, paired=False, smooth=3)
 def thymus(body, a):
     """two flat lobed strips behind the breastbone, in front of the great vessels"""

@@ -2,10 +2,8 @@
 # The hand is written from above the wrist to the finger tips, the foot from above the ankle to the toes; where they end,
 # inside the forearm and the shin, the wrapped skin of skin.py takes over. cm, his heights and sizes.
 import numpy
-from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from shapes import *
-from shapes import _smooth_max, _smooth_min
 from armbones import FINGER_JOINTS, METACARPALS, BACKS
 from legbones import TOE_JOINTS, METATARSALS
 
@@ -91,7 +89,7 @@ def hand(sex='male'):
         rays.append(lump(HEAD[n] + (0, 0.25, -0.62 * slim), (0.62, 0.75, 0.5)))                                        # the knuckle
     pads = [lump(HEAD[n] + (0, -0.35, 1.0), (1.05, 0.95, 0.62)) for n in range(1, 5)]
     palm = join(wrist, *rays, k=1.0).join(*pads, k=0.7)
-    thumb_way = unit(HEAD[0] - BASE[0]); thumb_back = unit(BACKS[0] - (BACKS[0] @ thumb_way) * thumb_way); thumb_side = numpy.cross(thumb_back, thumb_way)
+    thumb_way = unit(HEAD[0] - BASE[0])
     first = sweep([BASE[0] - 0.7 * thumb_way, BASE[0] + 0.3 * thumb_way, (BASE[0] + HEAD[0]) / 2, HEAD[0], vec(FINGER_JOINTS[0][0]) + 0.3 * (vec(FINGER_JOINTS[0][1]) - vec(FINGER_JOINTS[0][0]))], numpy.array([1.0, 1.25, 1.2, 1.2, 1.05]) * slim, numpy.array([1.0, 1.25, 1.2, 1.18, 1.0]) * slim, cap=0.6, step=0.06)
     ball_of_thumb = lump((28.85, 82.75, 4.4), numpy.array([1.65, 3.2, 1.6]) * slim, axes=[numpy.cross(unit((0.62, -0.72, 0.42)), front), unit((0.62, -0.72, 0.42)), numpy.cross(numpy.cross(unit((0.62, -0.72, 0.42)), front), unit((0.62, -0.72, 0.42)))])
     little_side = lump((24.0, 81.9, 3.75), numpy.array([1.3, 3.2, 1.35]) * slim, axes=[(1, -0.12, 0), (0.12, 1, -0.25), (0, 0.25, 1)]); fold = lump((30.0, 80.35, 4.15), (1.35, 1.9, 0.62), axes=[(0.86, 0.5, 0.1), (-0.5, 0.86, -0.1), (0, 0, 1)])      # the skin between thumb and forefinger

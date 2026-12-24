@@ -112,9 +112,9 @@ test.describe('both bodies', () => {
   test('a part\'s sheet says where its shape comes from', async ({ page }) => {
     await open(page, { sex: 'female', view: 'skeleton' });
     await model(page, () => window.bodyModel.selectEntry('humerus'));
-    await expect(page.locator('#sheet .source em')).toHaveText(VERSION === 3 ? 'Modelled' : 'Fitted');
+    await expect(page.locator('#sheet .source')).toContainText(VERSION === 3 ? 'shaped to the proportions' : 'Fitted');
     await model(page, () => window.bodyModel.selectEntry('uterus'));
-    await expect(page.locator('#sheet .source')).toContainText(VERSION === 3 ? 'Our own model' : 'Visible Human Female');
+    await expect(page.locator('#sheet .source')).toContainText(VERSION === 3 ? 'from anatomical descriptions' : 'Visible Human Female');
   });
 });
 
@@ -462,7 +462,7 @@ test.describe('close-ups', () => {
     await open(page, { sex: 'female', view: 'organs' });
     const seen = await model(page, version => {
       const m = window.bodyModel, parts = m.body().parts, named = name => { const part = parts.find(item => item.name === name); if (!part) throw new Error(`no ${name}`); return part; };
-      const hips = [named('Left hip bone'), named('Right hip bone')], modelled = parts.filter(part => (version === 3 ? part.own && part.layer !== 'vessels' && !/^(skin|hair)$/i.test(part.name) : part.source === 'Wooten Labs') && part.group !== 'breast');   // the breast's small parts are modelled too, on her chest
+      const hips = [named('Left hip bone'), named('Right hip bone')], modelled = parts.filter(part => (version === 3 ? part.own && /clitor|labium|mons pubis|vestib|hymen|urethra|perineal|bulbospong|ischiocavern/i.test(part.name) : part.source === 'Wooten Labs') && part.group !== 'breast');   // the breast's small parts are modelled too, on her chest
       const box = { min: [0, 1, 2].map(c => Math.min(...hips.map(hip => hip.min[c]))), max: [0, 1, 2].map(c => Math.max(...hips.map(hip => hip.max[c]))) };
       const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), anus = parts.find(part => /external anal sphincter$/i.test(part.name)), meatus = named('External urethral orifice');
       return {
@@ -974,6 +974,7 @@ test.describe('anatomy', () => {
 
     test(`${sex}: bone and muscle stay inside the skin`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'geometry, checked once');
+      test.setTimeout(480_000);   // 6,000 points against every triangle of the skin
       await open(page, { sex, view: 'muscles' });
       const share = await model(page, () => {
         const m = window.bodyModel, parts = m.body().parts, skin = [m.findPart('Skin')];

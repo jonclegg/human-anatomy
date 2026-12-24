@@ -4,10 +4,9 @@
 import re
 import numpy
 from scipy.spatial import cKDTree
-import shapes
 from shapes import *
 from shapes import _smooth_min
-import abdomen, chest, heart, trunkmuscles
+import abdomen, chest, heart
 from armbones import FINGER_JOINTS, FINGER_WIDTHS, BACKS
 from brain import CANAL_BELOW, CORD_DEEP, CORD_LINE, CORD_WIDE, ROOT_GAPS
 from legbones import TOE_JOINTS
@@ -90,8 +89,8 @@ class Trees:
     def __init__(self, body):
         self.lines, self.lumps, self.body, self.limb = {}, {}, body, False          # limb: from here on the nerves keep between the muscles
         soft = {'lung': chest.LUNGS[1], 'other lung': chest.LUNGS[-1], 'heart': heart.SOLID_HEART, 'arch': heart.ARCH_OUTER, 'aorta': heart.AORTA_OUTER, 'pulmonary': heart.TRUNK_OUTER, 'windpipe': chest.TRACHEA_OUTER, 'belly aorta': abdomen.AORTA, 'eyeball': ball(EYE, GLOBE + 0.03)}
-        for name in ('Left kidney', 'Right kidney', 'Oesophagus', 'Stomach', 'Liver', 'Spleen', 'Hypothalamus', 'Left cerebral peduncle'):
-            if name in body.parts: soft[name] = body.parts[name]['shape']
+        for name in body.present(('Left kidney', 'Right kidney', 'Oesophagus', 'Stomach', 'Hypothalamus', 'Left cerebral peduncle')): soft[name] = body.parts[name]['shape']
+        soft['Liver'] = join(*[body.parts[name]['shape'] for name in body.present(('Caudate lobe of liver', *[f'Hepatovenous segment {k}' for k in ('II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII')]))])
         self.obstacles = {**body.bones, **soft}; self.muscles = {name: part['shape'] for name, part in body.parts.items() if part['layer'] == 'muscles' and not re.search('fascia|bursa|retinac|sheath|tract', name, re.I)}
 
     def around(self, points, free, reach=0.7, among=None):
@@ -300,17 +299,19 @@ def long_neck_nerves(t):
     winding = [(70, 45, 20, 12), (70, 95, 130, 178), (110, 60, 40, 15), (110, 140, 145, 180), (-70, -45, -25, 5), (-70, -100, -135, -180), (-110, -60, -30, 0), (-110, -140, -145, -180), (30, -10, 25, -5), (140, 150, 145, 180), (90, 60, 100, 60, 10), (-90, -120, -80, -120, -170)]
     for angles in winding: t.draw(n, None, [0.046, 0.037, 0.046], [around(s, a) for s, a in zip(numpy.linspace(0, 1, len(angles)), angles)], free='Oesoph|lung|heart|aorta', gap=0.02)
     front_, behind = around(1, 8), around(1, 178)
-    t.draw(n, None, [0.058, 0.058, 0.05, 0.037, 0.032], [front_, (1.2, 122.4, 0.6), (1.75, 120.9, 1.55), (2.6, 119.0, 2.8), (2.75, 116.6, 3.6), (1.9, 114.8, 4.6), (0.4, 114.2, 5.2)], free='Oesoph|Liver'); t.draw(n, None, [0.063, 0.058, 0.05, 0.043], [behind, (1.0, 122.3, -0.9), (1.35, 120.6, -0.35), (1.75, 118.6, 0.6), (1.85, 116.6, 1.55)], free='Oesoph|Liver')
-    t.draw(n, 'own', [0.037, 0.03], [(1.75, 120.9, 1.55), (3.3, 119.6, 2.7), (4.3, 117.6, 3.9)], free='Oesoph|Liver'); t.draw(n, 'own', [0.035, 0.03], [(1.75, 120.9, 1.55), (0.6, 119.4, 2.6), (-0.7, 118.0, 3.4), (-1.3, 116.6, 3.7)], free=True); t.draw(n, 'own', [0.037, 0.03], [(1.6, 119.5, 0.1), (3.0, 117.8, 1.4), (3.2, 115.6, 2.8), (2.2, 114.0, 3.7)], free='Oesoph|Liver')
+    t.draw(n, None, [0.058, 0.058, 0.05, 0.037, 0.032], [front_, (1.2, 122.4, 0.6), (1.75, 120.9, 1.55), (2.6, 119.0, 2.8), (2.75, 116.6, 3.6), (1.9, 114.8, 4.6), (0.4, 114.2, 5.2)], free='Oesoph'); t.draw(n, None, [0.063, 0.058, 0.05, 0.043], [behind, (1.0, 122.3, -0.9), (1.35, 120.6, -0.35), (1.75, 118.6, 0.6), (1.85, 116.6, 1.55)], free='Oesoph')
+    t.draw(n, 'own', [0.037, 0.03], [(1.75, 120.9, 1.55), (3.3, 119.6, 2.7), (4.3, 117.6, 3.9)], free='Oesoph'); t.draw(n, 'own', [0.035, 0.03], [(1.75, 120.9, 1.55), (0.6, 119.4, 2.6), (-0.7, 118.0, 3.4), (-1.3, 116.6, 3.7)], free='Oesoph'); t.draw(n, 'own', [0.037, 0.03], [(1.6, 119.5, 0.1), (3.0, 117.8, 1.4), (3.2, 115.6, 2.8), (2.2, 114.0, 3.7)], free='Oesoph')
+    in_dome = lambda x, z: vec(x, chest.DIAPHRAGM_DOME(numpy.array([x]), numpy.array([z]))[0] - 0.15, z)          # within the diaphragm, under its upper face
     # the phrenic nerves: C3 to C5, down the front of the scalene, past the root of the lung on the side of the heart, to the dome
-    n = 'Left phrenic nerve'; t.draw(n, None, [0.06, 0.055, 0.045], [LEAVE['C4'] + (0.05, -0.1, 0.1), (3.6, 147.6, -0.5), (4.2, 145.2, 0.5), (4.45, 143.0, 1.15), (3.95, 141.0, 1.5), (3.5, 139.0, 1.4), (3.6, 137.0, 1.3), (4.1, 134.8, 1.3), (5.2, 132.3, 1.6), (6.7, 129.6, 2.4), (7.9, 127.1, 3.4), (8.6, 124.9, 4.3), (8.7, 123.4, 4.7)], free='lung', gap=0.12)
+    n = 'Left phrenic nerve'; t.draw(n, None, [0.06, 0.055, 0.045], [LEAVE['C4'] + (0.05, -0.1, 0.1), (3.6, 147.6, -0.5), (4.2, 145.2, 0.5), (4.45, 143.0, 1.15), (3.95, 141.0, 1.5), (3.5, 139.0, 1.4), (3.6, 137.0, 1.3), (4.1, 134.8, 1.3), (5.2, 132.3, 1.6), (6.7, 129.6, 2.4), (7.9, 127.1, 3.4), (8.6, 124.9, 4.3), in_dome(8.7, 4.65)], free='lung', gap=0.12)
     m = 'Right phrenic nerve'
-    t.draw(m, None, [0.06, 0.055, 0.045], [LEAVE['C4'] * (-1, 1, 1) + (-0.05, -0.1, 0.1), (-3.6, 147.6, -0.5), (-4.2, 145.2, 0.5), (-4.45, 143.0, 1.15), (-3.8, 141.0, 1.6), (-3.1, 138.8, 1.9), (-2.95, 136.5, 1.75), (-3.1, 134.3, 1.7), (-3.7, 131.5, 2.2), (-3.9, 128.5, 2.6), (-3.5, 125.8, 2.4), (-2.95, 123.8, 2.0)], free='lung', gap=0.12)
+    t.draw(m, None, [0.06, 0.055, 0.045], [LEAVE['C4'] * (-1, 1, 1) + (-0.05, -0.1, 0.1), (-3.6, 147.6, -0.5), (-4.2, 145.2, 0.5), (-4.45, 143.0, 1.15), (-3.8, 141.0, 1.6), (-3.1, 138.8, 1.9), (-2.95, 136.5, 1.75), (-3.1, 134.3, 1.7), (-3.7, 131.5, 2.2), (-3.9, 128.5, 2.6), (-3.5, 125.8, 2.4), in_dome(-2.95, 2.0)], free='lung', gap=0.12)
     for name, s in ((n, 1), (m, -1)):
         for level in ('C3', 'C5'): t.draw(name, 'own', 0.04, [(s * 3.9, 146.6, 0.0) if level == 'C3' else (s * 4.25, 144.8, 0.6), LEAVE[level] * (s, 1, 1) + (s * 0.3, -0.3, 0.2), LEAVE[level] * (s, 1, 1)], free=True)
-    ends = [[(8.7, 124.0, 4.65), (9.8, 123.0, 4.0), (10.8, 121.8, 3.0)], [(8.7, 124.0, 4.65), (8.3, 123.3, 6.2), (7.6, 122.3, 7.6)], [(8.7, 124.0, 4.65), (7.6, 123.6, 3.0), (6.2, 123.4, 1.2)]]
-    for points in ends: t.draw(n, 'own', [0.037, 0.032], points, free='lung')
-    for points in [[(-2.95, 124.4, 2.1), (-4.6, 124.4, 2.2), (-6.6, 124.2, 1.8)], [(-2.95, 124.4, 2.1), (-3.8, 123.9, 4.0), (-4.6, 123.2, 6.0)], [(-2.95, 124.4, 2.1), (-3.8, 124.0, 0.4), (-4.8, 122.8, -1.6)]]: t.draw(m, 'own', [0.037, 0.032], points, free='lung|Liver')
+    # each ends in the dome of its side, and its branches spread within that thin muscle, between lung and liver
+    def over_dome(*places): x, z = curve([vec(x, 0, z) for x, z in places], count=9)[0].T[[0, 2]]; return [in_dome(*place) for place in zip(x, z)]
+    for name, places in ((n, [[(8.7, 4.65), (9.8, 4.0), (10.8, 3.0)], [(8.7, 4.65), (8.3, 6.2), (7.6, 7.6)], [(8.7, 4.65), (7.6, 3.0), (6.2, 1.2)]]), (m, [[(-2.95, 2.0), (-4.6, 2.2), (-6.6, 1.8)], [(-2.95, 2.0), (-3.8, 4.0), (-4.6, 6.0)], [(-2.95, 2.0), (-3.8, 0.4), (-4.8, -1.6)]])):
+        for line in places: t.draw(name, 'own', [0.037, 0.032], over_dome(*line), free=True)
 
 
 # ---- the roots, the ganglia, the nerves between the ribs and the sympathetic trunk
@@ -498,7 +499,7 @@ def leg(t):
 def chiasm(body):
     """half of the crossing of the two optic nerves, under the front of the brain's floor"""
     cross = join(ellipsoid((0, 161.06, 1.98), (0.42, 0.16, 0.24)), sweep([(0, 161.06, 1.98), (0.5, 160.98, 2.0)], 0.22, 0.19), sweep([(0, 161.06, 1.95), (0.55, 161.03, 1.65)], 0.2, 0.17), k=0.12)
-    under = [body.parts[n]['shape'] for n in ('Hypothalamus',) if n in body.parts]; return fit(cross.join(cross.mirror(), k=0.05), under, 0.01).keep(half((0.004, 0, 0), (-1, 0, 0)))
+    under = [body.parts[n]['shape'] for n in body.present(('Hypothalamus',))]; return fit(cross.join(cross.mirror(), k=0.05), under, 0.01).keep(half((0.004, 0, 0), (-1, 0, 0)))
 
 
 LINES = {}          # name -> its branches as (line, radius), for modules after this one

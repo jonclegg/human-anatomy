@@ -1,11 +1,9 @@
 # The mouth and throat: tongue, gums, salivary glands, palate, the three parts of the pharynx, the lining of the nose, and the larynx.
 import numpy
 from shapes import *
-from skull import both, true, through, rise, upright, region, NOSE, BRIDGE, HYOID_HORN_TIP, UPPER_ROW, UPPER_ROW_WIDTH, UPPER_ROW_OUT, LOWER_ROW, LOWER_ROW_WIDTH, LOWER_ROW_OUT
+from skull import both, through, rise, region, NOSE, BRIDGE, HYOID_HORN_TIP, UPPER_ROW, UPPER_ROW_WIDTH, UPPER_ROW_OUT, LOWER_ROW, LOWER_ROW_WIDTH, LOWER_ROW_OUT
 
 # landmarks other modules can use
-THYROID_PROMINENCE = vec(0, 148.0, 3.15)      # Adam's apple
-CRICOID_CENTRE = vec(0, 146.1, 1.08); CRICOID_BOTTOM = 145.72    # the trachea hangs below it, half as wide as (1.05, 0.8)
 VOCAL_FOLD = [(0.3, 147.4, 1.02), (0.09, 147.42, 2.5)]
 PAROTID_DUCT = [(5.98, 155.65, 3.1), (5.9, 155.5, 4.3), (5.3, 155.15, 5.35), (4.2, 154.6, 5.55), (3.3, 154.15, 5.15)]
 TONGUE_LINE = [(0, 150.85, 3.25), (0, 151.6, 3.45), (0, 152.5, 4.35), (0, 152.75, 5.7), (0, 152.5, 6.95), (0, 152.35, 7.55)]

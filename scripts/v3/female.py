@@ -1,6 +1,6 @@
 # Her body's proportions. Her parts are our own models too: the same solids as his, carried to a woman's build by one smooth
 # map, so that bones, muscles, vessels and organs keep fitting each other. The map is set by the table of proportions here
-# (typical young adult woman, 163 cm, against his 174 cm): height by region, breadth and depth of the trunk, and how thick the limbs are.
+# (typical young adult woman, about 160 cm, against his 171 cm): height by region, breadth and depth of the trunk, and how thick the limbs are.
 import numpy
 from scipy.interpolate import PchipInterpolator, RBFInterpolator
 

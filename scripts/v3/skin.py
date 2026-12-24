@@ -1,6 +1,6 @@
 # The skin: laid over the finished body, so nothing under it can show through. Trunk, arms and legs are each wrapped on their
 # own (so an arm is not webbed to the side), with fat of a thickness that varies over the body; the head, hands and feet
-# are modelled (face.py, handsfeet.py). Then hair, and the clothes, which are the skin's own shape let out.
+# are modelled (face.py, handsfeet.py). Then hair, and the clothes (cloth.py).
 # python scripts/v3/skin.py <build folder> --sex male|female     reads <sex>.bin/json there, adds the skin's parts to it, and writes <sex>-clothing.json
 import argparse, os, re, sys, time
 import numpy
@@ -8,7 +8,7 @@ from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'v2'))
-import shapes, female, finemesh, face, handsfeet, senses
+import shapes, cloth, female, finemesh, face, handsfeet, senses
 from shapes import *
 from store import Store, write
 
@@ -140,7 +140,6 @@ if __name__ == '__main__':
     # face, hands and feet are written in his frame: for her each is carried over by the map
     to_sex = (lambda shape: shape) if man else carried; own = [to_sex(s) for s in own]
     whole = skin(store, a.sex, own); on_head = lambda shape: moved_out(to_sex(shape), to_sex(plain), own[0], whole); print(f'skin shaped {time.time() - start:.0f} s')
-    from cloth import garments as wear
     # the skin: coarse over trunk and limbs, fine where the detail is. The patches are cut at the neck, the wrists and the ankles
     k = 1.0 if man else 0.935; at = lambda *p: female.carry([p])[0] if not man else vec(p); neck, wrist, ankle = at(0, 147.5, 0)[1], at(26, 89.5, 1)[1], at(7.7, 12.5, -4)[1]; end = whole.hi + 0.5; made = {}
     patches = [((-13, neck, -17), (13, end[1], 15), a.fine, neck, 1)]
@@ -149,7 +148,7 @@ if __name__ == '__main__':
     points, faces = finemesh.patchwork(whole, a.voxel, patches, workers=a.workers); made['Skin'] = shapes.smooth(points, faces, 2), faces; print(f'skin meshed: {len(faces)} triangles, {time.time() - start:.0f} s')
     locks = [finemesh.mesh(on_head(make(plain, a.sex)), size, workers=a.workers) for make, size in ((face.hair, 0.1 if man else 0.085), (face.brows, 0.04))]; locks[0] = without_crumbs(*locks[0]); made['Hair'] = numpy.vstack([shapes.smooth(p, t, 2) for p, t in locks]), numpy.vstack([locks[0][1], locks[1][1] + len(locks[0][0])])
     garments = {}
-    for name, (shape, colour) in wear(whole, a.sex).items(): p, t = finemesh.mesh(shape, 0.2, workers=a.workers); made[name] = shapes.smooth(p, t, 1), t; garments[name] = colour
+    for name, (shape, colour) in cloth.garments(whole, a.sex).items(): p, t = finemesh.mesh(shape, 0.2, workers=a.workers); made[name] = shapes.smooth(p, t, 1), t; garments[name] = colour
     rows = [({k2: e[k2] for k2 in ('name', 'layer', 'group', 'own')}, *store.mesh(e)) for e in store.index if e['layer'] != 'skin']
     if not man:
         points, faces = made['Skin']; cut = vulva_of(points, faces); made['Skin'] = only(points, faces[~numpy.any(list(cut.values()), axis=0)])

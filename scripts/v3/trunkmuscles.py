@@ -10,11 +10,10 @@ from scipy.interpolate import CubicSpline, PchipInterpolator, RBFInterpolator, R
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 from shapes import *
-import chest, heart
-from trunkbones import CARTILAGES, CREST, DISCS, HIPBONE, RIBS, STERNUM, VERTEBRAE, ORDER
+import chest
+from trunkbones import CARTILAGES, CREST, DISCS, RIBS, STERNUM, VERTEBRAE
 from armbones import SCAPULA
 
-BONE = {n: f'Left {ORDER[n - 1].lower()} rib' for n in range(1, 13)}
 
 # ---- the unrolled wall
 MIDDLE = PchipInterpolator([80, 95, 110, 125, 135, 146], [-1.0, -0.5, 0.8, 0.8, -0.2, -2.2])      # z of the line the angles are measured round
@@ -439,7 +438,7 @@ def add(body):
     drawn = {}          # every muscle as drawn, before it is cut: what lies over it is cut against this, which keeps the asking short
     def m(name, shape, group, gap=0.03, under=(), but=loose, **more):
         drawn[name] = shape; deep = [drawn[n] if n in drawn else body.parts[n]['shape'] for n in under]; return body.add(name, fit(shape, body.near(shape, but=but) + deep, gap), 'muscles', group, **more)
-    have = lambda *names: tuple(n for n in names if n in body.parts); chest_, trunk, pelvis = 'chest', 'trunk', 'pelvis'
+    have = lambda *names: tuple(body.present(names)); chest_, trunk, pelvis = 'chest', 'trunk', 'pelvis'
     # ---- between and inside the ribs. They and the ribs share one layer, so no more than the ribs is cut from them
     thin = dict(voxel=0.08, gap=0.02, but=loose + '|scapula')
     m('Left subclavius', under_collarbone(), chest_, but=loose + '|costoclavicular', voxel=0.06)

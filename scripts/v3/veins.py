@@ -3,9 +3,9 @@
 # (The great veins at the heart, the heart's own veins and the four pulmonary veins at the heart are in heart.py.)
 import numpy
 from shapes import *
-import abdomen, chest, heart, skull, trunkbones
+import chest, heart, skull, trunkbones
 import arteries
-from arteries import LINES, Vessels, beside, dome, groove, beside_spine, mirrored, strand
+from arteries import LINES, Vessels, beside, dome, groove, beside_spine, strand
 
 
 def along(artery, offs, low=0.0, high=1.0, every=4, line=0):
@@ -124,7 +124,7 @@ def trunk(a):
         turned = lambda points: [vec(p) * (sign, 1, 1) for p in points]; high = 'Left brachiocephalic vein' if sign > 0 else 'Azygos vein'; thin = [0.1, 0.095, 0.09, 0.07]
         stem = [(1.9, 140.4, 2.5), (2.6, 140.7, 0.9), (2.7, 140.4, -1.4), (2.5, 139.3, -2.9), (2.3, 137.2, -3.7), (2.2, 134.8, -4.1)] if sign > 0 else [(-1.5, 136.3, -1.8), (-2.1, 137.0, -3.0), (-2.3, 138.6, -3.2), (-2.5, 140.4, -2.8)]; twigs, name = [], f'{side} superior intercostal vein'
         for n in range(2, 12):
-            run = turned(groove(n, 0.17 if n > 2 else 0.3, drop=-0.24)); head_ = beside_spine(n) * (sign, 1, 1) + vec(0, 0.24, 0.05); level = head_[1]
+            run = turned(groove(n, 0.17 if n > 2 else 0.3, drop=-0.24)); head_ = beside_spine(n) * (sign, 1, 1) + vec(0, 0.24, 0.05)
             into = name if n < 5 else ('Azygos vein' if sign < 0 else 'Accessory hemi-azygos vein' if n < 8 else 'Hemi-azygos vein'); twigs.append(([head_, *run], thin, into))
         core = [(LINES[into][0][0][::10], 0.09) for into in (('Azygos vein',) if sign < 0 else ('Accessory hemi-azygos vein', 'Hemi-azygos vein', 'Azygos vein'))]
         if sign > 0: line = core[-1][0]; core[-1] = line[line[:, 1] < 130], 0.09          # as far as the two on the left cross to it

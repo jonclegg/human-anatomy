@@ -4,7 +4,7 @@ from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from shapes import *
 from shapes import _near, _smooth_max
-from legbones import HIP, METATARSALS, TOE_JOINTS, TOES, FORWARD, soft, sweep, _soft_min
+from legbones import HIP, METATARSALS, TOE_JOINTS, TOES, FORWARD, sweep, _soft_min
 
 
 # ---- helpers. All lie on the bones named for them, sunk a hair (0.03 cm) into the surface so that nothing floats.
@@ -76,7 +76,7 @@ def add(body):
     b = body.bones
     def put(name, shape, group='leg', voxel=0.045, tone=True): return body.add(name, shape.toned(tone), 'skeleton', group, voxel=voxel)
     femur, tibia, fibula, patella = (b[f'Left {n}'] for n in ('femur', 'tibia', 'fibula', 'patella')); talus, heel = b['Left talus'], b['Left calcaneus']; hip = [b[n] for n in b if n == 'Left hip bone']
-    inner_disc, outer_disc = b['Left medial meniscus'], b['Left lateral meniscus']; on_femur, on_tibia = b['Left articular cartilage of femur at knee'], b['Left articular cartilage of tibia']
+    inner_disc, outer_disc = b['Left medial meniscus'], b['Left lateral meniscus']; on_femur = b['Left articular cartilage of femur at knee']
 
     # ---- the hip
     look = unit((0.8, -0.54, 0.24)); rim = lambda a, r=2.52: HIP + 0.28 * look + r * (numpy.cos(a) * unit(numpy.cross(look, (0, 0, 1))) + numpy.sin(a) * unit(numpy.cross(look, numpy.cross(look, (0, 0, 1)))))
@@ -98,7 +98,6 @@ def add(body):
     put('Left posterior cruciate ligament', band([(7.7, 41.5, -5.15), (7.3, 43.0, -4.75), (6.55, 45.0, -3.55)], [0.5, 0.42, 0.65], [0.32, 0.3, 0.28], side=(0.9, 0, 0.5)))
     put('Left anterior ligament of fibular head', strap([(11.6, 39.9, -3.3), (11.0, 40.5, -2.9), (10.5, 41.1, -2.5)], 0.42, [tibia, fibula], 0.09, 0.08)); put('Left posterior ligament of fibular head', strap([(11.3, 40.2, -5.3), (10.6, 40.9, -5.3), (9.9, 41.4, -5.3)], 0.38, [tibia, fibula], 0.09, 0.08))
     put('Left articular capsule of superior tibiofibular joint', capsule([tibia, fibula], (10.85, 40.6, -3.85), (1.15, 1.25, 1.35), 0.08))
-    plateau = [on_tibia, tibia]
     for name, points in {'anterior meniscotibial ligament (lateral meniscus)': [(8.35, 43.0, -1.6), (7.95, 42.95, -1.9), (7.65, 42.8, -2.2)], 'anterior meniscotibial ligament (medial meniscus)': [(6.75, 43.0, -2.1), (7.0, 42.95, -1.75), (7.25, 42.75, -1.4)],
                          'posterior meniscotibial ligament (lateral meniscus)': [(8.4, 42.85, -4.3), (8.0, 42.85, -4.25), (7.65, 42.7, -4.15)], 'posterior meniscotibial ligament (medial meniscus)': [(6.75, 42.6, -5.3), (7.05, 42.45, -5.15), (7.35, 42.25, -5.0)]}.items(): put(f'Left {name}', band(points, 0.2, 0.13, side=(0, 0, 1)))
     put('Left transverse ligament of knee', band([(6.5, 43.05, -1.85), (7.2, 43.15, -1.0), (8.0, 43.15, -0.95), (8.6, 43.05, -1.45)], 0.14, 0.11, side=(0, 1, 0), clear=[tibia, on_femur], gap=0.02))
@@ -117,7 +116,6 @@ def add(body):
     put('Interosseous membrane of left leg', web([(9.35, 39.4, -3.2), (9.25, 36, -2.8), (9.0, 30, -2.9), (8.9, 24, -3.15), (8.75, 16, -3.6), (8.95, 10.4, -3.9)], [(11.2, 39.4, -3.9), (11.0, 36, -4.1), (10.7, 29, -4.2), (10.25, 20, -4.2), (9.65, 12, -4.25), (9.55, 10.4, -4.3)], 0.13, 10.4, 39.3), voxel=0.05)
 
     # ---- the ankle
-    ankle = [tibia, fibula, talus, heel]
     def tie(name, points, wide, bones, lift=0.0, thick=0.09, **more): put(f'Left {name}', strap(points, wide, bones, thick, lift, **more), 'foot', 0.04)
     tie('anterior tibiofibular ligament', [(9.4, 9.7, -2.2), (9.95, 8.8, -2.7), (10.4, 7.8, -3.4)], 0.45, [tibia, fibula]); tie('posterior tibiofibular ligament', [(8.4, 9.8, -5.6), (9.1, 9.1, -5.7), (9.8, 8.3, -5.7)], 0.42, [tibia, fibula])
     tie('transverse tibiofibular ligament', [(6.0, 8.5, -5.5), (7.6, 8.3, -5.8), (9.6, 8.0, -5.65)], 0.22, [tibia, fibula])
@@ -134,7 +132,6 @@ def add(body):
     def link(start, end, side, wide=0.28, reach=(0.22, 0.78), lift=0.0):
         if not isinstance(start, str): near = [shape for shape in bone.values() if (shape.lo - 0.5 < numpy.maximum(start, end)).all() and (shape.hi + 0.5 > numpy.minimum(start, end)).all()]; return strap([start, (vec(start) + vec(end)) / 2, end], wide, near, 0.075, lift, side=side, k=0.65)
         a, z = centre[start], centre[end]; near = [bone[start], bone[end]]; return strap([a + (z - a) * t for t in (reach[0], 0.5, reach[1])], wide, near, 0.075, lift, side=side, k=0.65)
-    outward = unit((0.75, 0.65, 0)); inward = unit((-0.7, 0.7, 0))
     groups = {
         'dorsal calcaneocuboid ligament': [((10.0, 4.8, -3.1), (10.3, 4.9, -1.7), unit((1, 0.3, 0)))],
         'dorsal cuneocuboid ligament': [('outer', 'cuboid', unit((0.6, 0.8, 0)), 0.35)], 'dorsal cuneonavicular ligaments': [((6.6, 6.9, -0.3), (6.9, 6.6, 1.0), unit((-0.2, 1, 0))), ((8.0, 7.2, -0.2), (8.2, 6.9, 0.8), TOP), ((8.9, 6.9, -0.4), (9.4, 6.4, 0.5), TOP)],
@@ -148,7 +145,6 @@ def add(body):
     for name, points, wide, side in (('calcaneocuboid', [(8.95, 5.7, -2.2), (9.3, 5.82, -1.85), (9.65, 5.8, -1.45)], 0.2, (0.6, 0, 0.8)), ('calcaneonavicular', [(9.2, 5.65, -2.1), (8.85, 5.98, -1.6), (8.45, 6.35, -1.0)], 0.22, (0.7, 0.3, 0.6)), ('dorsal cuboideonavicular', [(8.85, 6.3, -0.85), (9.25, 6.02, -1.25), (9.6, 5.7, -1.6)], 0.24, (0.6, 0, 0.7)),
             ('plantar cuboideonavicular', [(7.5, 5.25, -0.55), (7.9, 5.0, -0.85), (8.35, 4.75, -1.15)], 0.24, (0.5, 0, 0.8)), ('plantar cuneocuboid', [(8.6, 4.15, 0.8), (9.0, 3.98, 0.55), (9.4, 3.85, 0.3)], 0.25, (0.4, 0, 0.8))): put(f'Left {name} ligament', band(points, wide, 0.07, side=side), 'foot', 0.035)
     put('Left plantar calcaneonavicular ligament', band([(6.4, 5.05, -3.0), (6.45, 5.0, -2.0), (6.5, 5.0, -0.7)], [0.5, 0.6, 0.55], 0.13, side=(1, 0.2, 0)), 'foot')      # the spring ligament, under the head of the talus
-    between = lambda one, two, half=(0.12, 0.35, 0.3): stub((centre[one] + centre[two]) / 2, half)
     put('Left cuneocuboid interosseous ligament', stub((9.35, 4.75, 0.3), (0.3, 0.25, 0.22)), 'foot', 0.04); put('Left intercuneiform interosseous ligaments', together([stub((7.85, 5.75, 1.25), (0.3, 0.35, 0.4)), stub((9.0, 5.75, 0.95), (0.3, 0.35, 0.4))]), 'foot', 0.04)
     put('Left cuneometatarsal interosseous ligaments', together([stub((7.95, 5.0, 2.2), (0.4, 0.3, 0.25)), stub((9.0, 4.95, 1.75), (0.35, 0.3, 0.25))]), 'foot', 0.04)
     put('Left metatarsal interosseous ligaments', together([stub((centre[f'ray{n}'] + centre[f'ray{n + 1}']) / 2, (0.32, 0.3, 0.3)) for n in (2, 3, 4)]), 'foot', 0.04)

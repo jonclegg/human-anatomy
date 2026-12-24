@@ -3,7 +3,7 @@
 import numpy
 from scipy.interpolate import RectBivariateSpline
 from shapes import *
-from abdomen import pillow, whole
+from abdomen import whole
 
 
 # ---- the bladder and the urethra: one shape for each sex
@@ -48,9 +48,9 @@ def fringe():
         fingers.append(tube([start, mouth + out * (0.84 + 0.08 * numpy.sin(k)) + way * 0.45 * long, mouth + out * (0.77 + 0.12 * numpy.cos(3 * k)) + way * long], [0.17, 0.13, 0.08], step=0.05))
     return join(*fingers, ring(mouth - way * 0.05, way, 0.65, 0.14), k=0.1)
 def vagina():
-    line = [(0, 79.55, -0.6), (0, 80.6, -1.35), (0, 82.2, -2.4), (0, 84.0, -3.1), (0, 85.6, -3.45)]
+    line = [(0, 79.55, -0.9), (0, 80.6, -1.5), (0, 82.2, -2.4), (0, 84.0, -3.1), (0, 85.6, -3.45)]
     wall = sweep(line, [0.78, 1.15, 1.45, 1.5, 1.45], [0.8, 0.62, 0.55, 0.56, 0.7], cap=0.5).join(ellipsoid((0, 86.1, -3.45), (1.72, 1.1, 0.98)), k=0.9)
-    return wall.keep(half((0, 79.62, 0), (0, -1, 0))).cut(sweep([(0, 79.0, -0.4), *line], [0.4, 0.42, 0.75, 1.05, 1.1, 1.2], [0.42, 0.42, 0.14, 0.12, 0.12, 0.2], cap=0.3))
+    return wall.keep(half((0, 79.62, 0), (0, -1, 0))).cut(sweep([(0, 79.0, -0.7), *line], [0.4, 0.42, 0.75, 1.05, 1.1, 1.2], [0.42, 0.42, 0.14, 0.12, 0.12, 0.2], cap=0.3))
 CLITORIS = [(0, 81.35, 2.15), (0, 82.25, 3.1), (0, 82.0, 4.15), (0, 80.9, 4.5), (0, 79.75, 4.35)]
 def clitoris_body(): side = tube([vec(p) + vec(0.2, 0, 0) for p in CLITORIS], [0.28, 0.32, 0.31, 0.28, 0.2]); return side.join(side.mirror(), k=0.1)
 GLANS_HERS = ellipsoid((0, 79.25, 4.2), (0.3, 0.42, 0.34), axes=[(1, 0, 0), (0, 1, 0.25), (0, -0.25, 1)])
@@ -58,7 +58,7 @@ def hood():
     fold = join(ellipsoid((0, 79.45, 4.25), (0.55, 0.62, 0.55)), ellipsoid((0, 80.15, 4.4), (0.66, 0.6, 0.6)), k=0.4)
     return fold.cut(GLANS_HERS.grow(0.05), clitoris_body().grow(0.05)).keep(half((0, 79.12, 4.15), (0, -1, -0.55)), k=0.1)
 def inner_lip():
-    root = [(0.36, 79.45, 3.65), (0.62, 79.4, 2.3), (0.8, 79.35, 0.7), (0.72, 79.35, -0.7), (0.25, 79.35, -1.65)]; edge = [(0.2, 78.9, 3.85), (0.32, 78.15, 2.4), (0.36, 77.95, 0.8), (0.32, 78.25, -0.6), (0.16, 78.95, -1.6)]
+    root = [(0.36, 79.45, 3.65), (0.62, 79.4, 2.3), (0.8, 79.35, 0.7), (0.72, 79.35, -0.9), (0.25, 79.35, -1.9)]; edge = [(0.2, 78.9, 3.85), (0.32, 78.15, 2.4), (0.36, 77.95, 0.8), (0.32, 78.25, -0.8), (0.16, 78.95, -1.85)]
     middle = [(vec(a) + vec(b)) / 2 + vec(0.1 + 0.05 * (-1) ** k, 0, 0) for k, (a, b) in enumerate(zip(root, edge))]; return sheet([root, middle, edge], [0.2, 0.3, 0.32, 0.3, 0.2], along=150, across=60)
 
 
@@ -82,7 +82,7 @@ def onto(shape, start, way, far=9.0):
 def add(body):
     def organ(name, shape, only, group='reproductive', voxel=0.06, **more): return body.add(name, shape, 'organs', group, voxel=voxel, only=only, **more)
     def both(name, shape, only, **more): return organ(name, shape.join(shape.mirror()), only, **more)      # two sides under one name
-    bones = lambda shape: body.near(shape); his, hers = dict(only='male'), dict(only='female'); have = lambda *names: [body.parts[n]['shape'] for n in names if n in body.parts]
+    bones = lambda shape: body.near(shape); his, hers = dict(only='male'), dict(only='female'); have = lambda *names: [body.parts[n]['shape'] for n in body.present(names)]
     rectum = [s.grow(0.05) for s in have('Rectum')]; ureters = have('Left ureter', 'Right ureter')
     def in_each(name, shape_his, shape_hers, group, voxel):
         """one name, a shape for each sex: hers is listed under a key of its own, since the parts list holds one part a name"""
@@ -138,16 +138,16 @@ def add(body):
     organ('Uterovesical pouch', whole(sheet([[(x, 87.55 - 0.02 * x * x, -1.75), (x, 86.95 - 0.03 * x * x, -1.45), (x, 87.05 - 0.05 * x * x, -0.4), (x, 87.05 - 0.06 * x * x, 1.0), (x * 0.8, 86.75 - 0.06 * x * x, 2.1)] for x in (-2.6, -1.3, 0, 1.3, 2.6)], 0.16, along=130, across=150).keep(ellipsoid((0, 87, 0.1), (2.75, 3, 2.15)), k=0.1).cut(solid.grow(0.03), sac_hers.grow(0.03)), 0.08), **fold)
 
     # ---- the outer parts
-    shaft = clitoris_body(); opening = ellipsoid((0, 79.4, -0.55), (0.47, 1.2, 0.62)); lip = inner_lip()
+    shaft = clitoris_body(); opening = ellipsoid((0, 79.4, -0.85), (0.47, 1.2, 0.62)); lip = inner_lip()
     organ('Body of clitoris', shaft, **hers, voxel=0.04); organ('Glans of clitoris', GLANS_HERS.cut(shaft.grow(0.02)), **hers, voxel=0.03)
     crus = tube([(0.3, 81.35, 2.1), (1.2, 81.0, 1.3), (2.4, 80.4, 0.2), (3.5, 79.9, -0.9), (4.05, 79.6, -1.6)], [0.27, 0.36, 0.4, 0.38, 0.22]); organ('Left crus of clitoris', fit(crus, bones(crus)).cut(shaft.grow(0.02), Shape(lambda p: p[:, 0] - 0.02, [-FAR] * 3, [0.02, FAR, FAR])), **hers, voxel=0.05)
     bulb = sweep([(0.3, 80.75, 1.95), (0.78, 80.5, 1.1), (1.05, 80.2, 0.0), (1.08, 80.05, -0.95)], [0.13, 0.24, 0.36, 0.38], [0.2, 0.4, 0.58, 0.5]); organ('Left bulb of vestibule', bulb.cut(vault.grow(0.04), pipe_hers.grow(0.04), crus.grow(0.04)), **hers, voxel=0.05)
     organ('Prepuce of clitoris', whole(hood(), 0.03), **hers, voxel=0.03)
     organ('Left labium minus', whole(lip.cut(hood().grow(0.03), GLANS_HERS.grow(0.04)), 0.05), **hers, voxel=0.04)
-    dish = plate([(0.12, 3.7), (0.5, 2.0), (0.76, 0.7), (0.76, -0.6), (0.25, -1.55), (-0.25, -1.55), (-0.76, -0.6), (-0.76, 0.7), (-0.5, 2.0), (-0.12, 3.7)], 0.13, origin=(0, 79.42, 0), right=(1, 0, 0), up=(0, 0, 1), bulge=lambda x, z: -0.35 * (0.5 - x * x))
+    dish = plate([(0.12, 3.7), (0.5, 2.0), (0.76, 0.7), (0.76, -0.8), (0.25, -1.8), (-0.25, -1.8), (-0.76, -0.8), (-0.76, 0.7), (-0.5, 2.0), (-0.12, 3.7)], 0.13, origin=(0, 79.42, 0), right=(1, 0, 0), up=(0, 0, 1), bulge=lambda x, z: -0.35 * (0.5 - x * x))
     organ('Vestibule of vagina', whole(dish.cut(opening, pipe_hers.grow(0.02), ball(URETHRA_HERS[-1], 0.27), GLANS_HERS.grow(0.04), hood().grow(0.03), lip.grow(0.02), lip.mirror().grow(0.02)), 0.04), **hers, voxel=0.04)
     organ('External urethral orifice', ring((0, 79.42, 1.15), (0, 1, 0.1), 0.17, 0.075), **hers, voxel=0.025)
-    organ('Hymen', disc((0, 79.5, -0.55), (0, 1, 0.04), 0.45, 0.08, 0.06).scale((1, 1, 1.32), about=(0, 79.5, -0.55)).cut(sweep([(0, 79.1, -0.45), (0, 79.9, -0.45)], [0.25, 0.25], [0.36, 0.36])).cut(vault.grow(0.02)), **hers, voxel=0.03)
+    organ('Hymen', disc((0, 79.5, -0.85), (0, 1, 0.04), 0.45, 0.08, 0.06).scale((1, 1, 1.32), about=(0, 79.5, -0.85)).cut(sweep([(0, 79.1, -0.75), (0, 79.9, -0.75)], [0.25, 0.25], [0.36, 0.36])).cut(vault.grow(0.02)), **hers, voxel=0.03)
     organ('Left greater vestibular gland', ellipsoid((0.98, 79.95, -1.95), (0.27, 0.33, 0.36)).join(tube([(0.95, 79.8, -1.7), (0.8, 79.55, -1.2)], [0.1, 0.07]), k=0.1).rough(0.02, 0.3, 55).cut(bulb.grow(0.03), vault.grow(0.03)), **hers, voxel=0.03)
     organ('Left paraurethral gland', ellipsoid((0.38, 80.1, 0.95), (0.13, 0.62, 0.2)).cut(pipe_hers.grow(0.02), bulb.grow(0.03)), **hers, voxel=0.03)
     breast(body, organ)

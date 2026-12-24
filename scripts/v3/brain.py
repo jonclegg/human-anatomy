@@ -464,5 +464,5 @@ def add(body):
     b('Left cerebral white matter', in_skull(white([s for n, s in shown.items()])), voxel=0.08)
 
     # the spinal cord
-    b('Anterior horn of spinal cord', horn(True), 'spinal'); b('Posterior horn of spinal cord', horn(False), 'spinal'); thread = b('Central canal of spinal cord', tube(CORD_LINE[:-1], 0.045), 'spinal', voxel=0.035)
+    b('Anterior horn of spinal cord', horn(True), 'spinal'); b('Posterior horn of spinal cord', horn(False), 'spinal'); b('Central canal of spinal cord', tube(CORD_LINE[:-1], 0.045), 'spinal', voxel=0.035)
     b('White matter of spinal cord', cord_white().cut(horn(True).grow(0.012), horn(False).grow(0.012)), 'spinal', voxel=0.055); b('Spinal dura mater', dura(), 'spinal', voxel=0.055); b('Cauda equina', cauda(), 'spinal', voxel=0.045)

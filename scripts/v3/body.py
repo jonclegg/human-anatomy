@@ -1,6 +1,5 @@
 # The parts list: each module adds its parts here; build.py turns them into meshes.
 import re
-import shapes
 from shapes import fit
 
 VOXEL = {'skeleton': 0.07, 'muscles': 0.085, 'organs': 0.08, 'vessels': 0.05, 'nerves': 0.05, 'skin': 0.2}
@@ -9,9 +8,15 @@ VOXEL = {'skeleton': 0.07, 'muscles': 0.085, 'organs': 0.08, 'vessels': 0.05, 'n
 class Body:
     """add(name, shape, layer, ...): one structure. A name with Left or left in it and paired=True is modelled on the left and mirrored for the right."""
 
-    def __init__(self): self.parts, self.bones = {}, {}
+    def __init__(self, complete=True): self.parts, self.bones, self.complete = {}, {}, complete          # complete: no module is left out of this build
 
-    def add(self, name, shape, layer, group=None, voxel=None, paired=None, only=None, smooth=2, sheet=False):
+    def present(self, names):
+        """these names, without those of modules left out of this build; in a complete build a name that is not there is an error"""
+        gone = [n for n in names if n not in self.parts]
+        if gone and self.complete: raise KeyError(f'not in the body: {", ".join(gone)}')
+        return [n for n in names if n not in gone]
+
+    def add(self, name, shape, layer, group=None, voxel=None, paired=None, only=None, smooth=2):
         """shape: a Shape. voxel: the size of the smallest detail kept, cm / 2. paired: mirror it (default: when the name says left)
         only: 'male' or 'female'; smooth: rounds of smoothing (0 keeps edges sharp)"""
         if name in self.parts: raise ValueError(f'{name} is modelled twice')

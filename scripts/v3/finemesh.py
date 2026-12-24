@@ -5,6 +5,7 @@ from multiprocessing import get_context
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
+from skimage.measure import marching_cubes
 import shapes
 
 _asked = None
@@ -13,7 +14,6 @@ def _ask(points): return _asked.f(points).astype(numpy.float32)
 def mesh(shape, voxel, lo=None, hi=None, workers=8, limit=1_500_000_000):
     """shapes.mesh, asking the field in many processes at once; the surface is left open where it runs out of the box lo, hi"""
     global _asked
-    from skimage.measure import marching_cubes
     lo = shape.lo - 2.5 * voxel if lo is None else shapes.vec(lo); hi = shape.hi + 2.5 * voxel if hi is None else shapes.vec(hi); block = 6; n = numpy.maximum(numpy.ceil((hi - lo) / voxel / block).astype(int), 1); size = n * block + 1
     if numpy.prod(size.astype(float)) > limit: raise ValueError(f'{size} places are too many')
     middles = (numpy.stack(numpy.meshgrid(*[numpy.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3) + 0.5) * block * voxel + lo; reach = block * voxel * 0.8661; _asked = shape
@@ -48,7 +48,7 @@ def rims(faces):
         loops.append(numpy.array(loop))
     return loops
 
-def clean_rim(points, faces, least=30):
+def clean_rim(points, faces):
     """trim corners that hang on by one point, so that each open edge is one simple loop"""
     for _ in range(20):
         e = numpy.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]); top = faces.max() + 1; key = e[:, 0] * top + e[:, 1]; open_ = e[~numpy.isin(key, e[:, 1] * top + e[:, 0])]

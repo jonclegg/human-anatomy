@@ -1,4 +1,4 @@
-# Builds version 3's bodies: python scripts/v3/build.py <output folder> [--only regex] [--modules a,b] [--sex male|female] [--coarse]
+# Builds version 3's bodies: python scripts/v3/build.py <output folder> [--only regex] [--modules a,b] [--sex male|female] [--coarse 2]
 # Writes <folder>/<sex>.bin and .json (store.py's format). --only and --modules build a few parts for a quick look.
 import argparse, importlib, os, re, sys, time, traceback
 from multiprocessing import get_context
@@ -26,9 +26,8 @@ def _work(k):
 
 
 def load(modules=None):
-    body = Body()
+    body = Body(complete=not modules)
     for name in MODULES:
-        if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'{name}.py')): continue
         if modules and name not in modules: continue
         importlib.import_module(name).add(body)
     return body
@@ -55,7 +54,8 @@ if __name__ == '__main__':
     ask = argparse.ArgumentParser(); ask.add_argument('out'); ask.add_argument('--only'); ask.add_argument('--modules'); ask.add_argument('--sex', default='male'); ask.add_argument('--coarse', type=float, default=1.0); ask.add_argument('--workers', type=int)
     a = ask.parse_args(); _hers = a.sex == 'female'; start = time.time(); body = load(a.modules and a.modules.split(','))
     parts = [p for p in body.parts.values() if p['only'] in (None, a.sex) and (not a.only or re.search(a.only, p['name'], re.I))]; print(f'{len(parts)} of {len(body.parts)} parts, read in {time.time() - start:.0f} s')
-    built, failed = meshes(parts, a.coarse, a.workers); os.makedirs(a.out, exist_ok=True)
+    built, failed = meshes(parts, a.coarse, a.workers)
+    if failed: sys.exit(f'{len(failed)} parts failed: nothing is written')
+    os.makedirs(a.out, exist_ok=True)
     write(os.path.join(a.out, a.sex), [({**{k: p[k] for k in ('name', 'layer', 'group')}, 'own': p['only'] is not None}, points, faces, marks) for p, points, faces, marks in built])
-    print(f'{len(built)} parts, {sum(len(b[2]) for b in built)} triangles, {time.time() - start:.0f} s, {len(failed)} failed')
-    if failed: sys.exit(1)
+    print(f'{len(built)} parts, {sum(len(b[2]) for b in built)} triangles, {time.time() - start:.0f} s')

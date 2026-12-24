@@ -88,7 +88,7 @@ def forearm():
 
 # ---- the hand's own muscles
 def hand():
-    out = {}; group = lambda parts: parts[0].join(*parts[1:]); thumb_joint = vec(FINGER_JOINTS[0][0]); palmwise = (0.6, 0.75, 0)
+    out = {}; group = lambda parts: parts[0].join(*parts[1:]); palmwise = (0.6, 0.75, 0)
     small = dict(depth=0.0, lift=False, ragged=0.25, step=0.05)
     out['Left abductor pollicis brevis'] = belly([(27.4, 85.0, 3.9, 0.35, 0.22), (28.6, 84.6, 4.35, 0.85, 0.42), (30.0, 83.5, 4.95, 0.8, 0.45), (31.3, 82.1, 5.4, 0.32, 0.2)], (0.2, 0.4), side=palmwise, **small)
     out['Left opponens pollicis'] = belly([(27.8, 84.7, 3.45, 0.4, 0.25), (28.9, 84.1, 3.9, 0.95, 0.5), (30.2, 82.9, 4.6, 0.95, 0.45), (31.0, 81.9, 5.0, 0.5, 0.25)], (0.2, 0.1), side=palmwise, **small)

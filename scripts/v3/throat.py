@@ -8,7 +8,7 @@ THYROID_PROMINENCE = vec(0, 148.0, 3.15)      # Adam's apple
 CRICOID_CENTRE = vec(0, 146.1, 1.08); CRICOID_BOTTOM = 145.72    # the trachea hangs below it, half as wide as (1.05, 0.8)
 VOCAL_FOLD = [(0.3, 147.4, 1.02), (0.09, 147.42, 2.5)]
 PAROTID_DUCT = [(5.98, 155.65, 3.1), (5.9, 155.5, 4.3), (5.3, 155.15, 5.35), (4.2, 154.6, 5.55), (3.3, 154.15, 5.15)]
-TONGUE_LINE = [(0, 150.45, 3.3), (0, 151.6, 3.45), (0, 152.5, 4.35), (0, 152.75, 5.7), (0, 152.5, 6.95), (0, 152.35, 7.55)]
+TONGUE_LINE = [(0, 150.85, 3.25), (0, 151.6, 3.45), (0, 152.5, 4.35), (0, 152.75, 5.7), (0, 152.5, 6.95), (0, 152.35, 7.55)]
 
 
 # ---- the pharynx: one column of air with a wall behind and at the sides, open in front to nose, mouth and larynx
@@ -29,7 +29,7 @@ def top_of(shape, x, z, low, high):
     y = numpy.linspace(high, low, 400); inside = shape.f(numpy.stack([numpy.full(400, x), y, numpy.full(400, z)], 1)) < 0; return y[inside.argmax()]
 def tongue():
     body = sweep(TONGUE_LINE, [1.15, 1.5, 1.68, 1.6, 1.25, 0.8], [0.72, 1.05, 1.3, 1.12, 0.62, 0.3], power=2.3, cap=0.9)
-    base = join(ellipsoid((0, 150.75, 4.3), (0.95, 0.85, 1.5)), ellipsoid((0, 151.5, 5.6), (0.75, 0.8, 1.3)), k=0.7)                         # the root, over the floor of the mouth
+    base = join(ellipsoid((0, 151.45, 4.3), (0.95, 0.75, 1.4)), ellipsoid((0, 151.8, 5.6), (0.75, 0.65, 1.3)), k=0.7)                         # the root, high enough for genioglossus and geniohyoid to lie under it
     whole = body.join(base, k=0.7); at = lambda x, z, off=0.0: (x, top_of(whole, x, z, 150.5, 154.5) + off, z)
     groove = sweep([at(0, z, 0.03) for z in (3.7, 4.6, 5.6, 6.6, 7.4)], [0.05, 0.08, 0.08, 0.07, 0.03])
     terminal = both(sweep([at(0.02, 3.05, 0.02), at(0.5, 3.35, 0.02), at(1.0, 3.75, 0.02)], [0.07, 0.06, 0.04]))                              # the V between the body and the root

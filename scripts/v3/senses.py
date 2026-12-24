@@ -54,10 +54,10 @@ def tarsus(upper):
         return _smooth_max(numpy.abs(r - 1.33) - 0.045, _smooth_max(rim - y, numpy.where(d[:, 2] < 0, 1.0, round_), 0.12), 0.05)
     return Shape(f, EYE + (-1.45, -1.45, 0.2), EYE + (1.5, 1.6, 1.6))
 def lacrimal_gland():
-    """two lobes under the upper outer rim of the socket, of many small grains"""
-    out = unit((0.62, 0.66, 0.25)); round_ = unit(numpy.cross(out, (0, 0, 1))); forth = numpy.cross(round_, out); middle = EYE + 1.66 * out
-    upper = ellipsoid(middle + 0.02 * forth, (0.34, 0.85, 0.66), axes=[out, round_, forth]); lower = ellipsoid(EYE + 1.5 * unit((0.66, 0.42, 0.5)), (0.24, 0.5, 0.4), axes=[unit((0.66, 0.42, 0.5)), round_, numpy.cross(round_, unit((0.66, 0.42, 0.5)))])
-    whole = upper.join(lower, k=0.2); return Shape(lambda p: whole.f(p) + 0.045 * noise(p / 0.34, 3) + 0.02 * noise(p / 0.19, 5), whole.lo - 0.06, whole.hi + 0.06).cut(ball(EYE, GLOBE + 0.1))
+    """two lobes behind the upper outer rim of the socket, bent round the eyeball between it and the wall, of many small grains"""
+    def bent(radius, degrees, forward, size): e = ellipsoid((0, 0, 0), size); return lambda p: e.f(numpy.stack([numpy.hypot(p[:, 0] - EYE[0], p[:, 1] - EYE[1]) - radius, (numpy.arctan2(p[:, 1] - EYE[1], p[:, 0] - EYE[0]) - numpy.radians(degrees)) * radius, p[:, 2] - EYE[2] - forward], 1))
+    upper, lower = bent(1.74, 44, -0.08, (0.19, 0.78, 0.56)), bent(1.52, 30, 0.22, (0.13, 0.42, 0.3))
+    return Shape(lambda p: _smooth_min(upper(p), lower(p), 0.15) + 0.035 * noise(p / 0.34, 3) + 0.016 * noise(p / 0.19, 5), EYE + (0.2, -0.3, -0.8), EYE + (2.1, 2.1, 0.75)).cut(ball(EYE, GLOBE + 0.1))
 def hammock():
     """the sling the eyeball lies in: a band under it, tied to the inner and outer walls of the socket by the two check ligaments"""
     def f(p):

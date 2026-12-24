@@ -42,10 +42,9 @@ Nobody with medical training has reviewed version 3. The checks below measure wh
 Use a large Linux machine. The Python steps start their workers by forking, so they do not run on Windows. Python needs `numpy`, `scipy`, `scikit-image` and `matplotlib`; the pictures (`look.py`) also need `vtk` and `pillow`.
 
 ```bash
-set -e
 for sex in male female; do
-  python scripts/v3/build.py build/v3 --sex $sex
-  python scripts/v3/skin.py build/v3 --sex $sex
+  python scripts/v3/build.py build/v3 --sex $sex &&
+  python scripts/v3/skin.py build/v3 --sex $sex &&
   node scripts/v3/pack.mjs build/v3 site/v3/data/ $sex
 done
 ```

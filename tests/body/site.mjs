@@ -1,7 +1,9 @@
-// The site the tests are run against: site/body, or the one BODY_SITE names (BODY_SITE=v2 for site/v2).
+// The site the tests are run against: site/body, or the one BODY_SITE names (BODY_SITE=v2 for site/v2, v3 for site/v3).
 import { readFileSync } from 'node:fs';
 
 export const SITE = new URL(`../../site/${process.env.BODY_SITE || 'body'}/`, import.meta.url);
+/* 1, 2 or 3: they show the same things, and differ in where the bodies come from */
+export const VERSION = Number(process.env.BODY_SITE?.slice(1) || 1);
 const load = file => import(new URL(file, SITE).href);
 export const { ENTRIES, TOUR, SHOWN_WHEN_CHOSEN } = await load('parts.mjs');
 export const { REGIONS, DETAILS } = await load('closeups.mjs');

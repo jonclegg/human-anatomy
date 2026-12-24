@@ -2,7 +2,7 @@
 // every control in the bar, the sheet and the strip, the search, the keyboard, and the phone layout.
 import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
-import { SITE, ENTRIES, TOUR, REGIONS, STORIES, MOTIONS } from './site.mjs';
+import { SITE, VERSION, ENTRIES, TOUR, REGIONS, STORIES, MOTIONS } from './site.mjs';
 
 /* the tests turn the sound on: it plays, but silently, so a test run is never heard on the machine it runs on */
 test.beforeEach(async ({ page }) => {
@@ -603,7 +603,7 @@ test.describe('Contents', () => {
     expect(Math.hypot(...after.map((value, axis) => value - before[axis]))).toBeLessThan(1);
     /* About and the credits */
     await contents();
-    for (const source of ['BodyParts3D', 'Visible Human', 'Z-Anatomy', 'MakeHuman', 'Not medical advice']) await expect(page.locator('#credits')).toContainText(source);
+    for (const source of ['BodyParts3D', 'Z-Anatomy', 'Not medical advice', ...(VERSION === 3 ? ['Every shape on this site is our own model'] : ['Visible Human', 'MakeHuman'])]) await expect(page.locator('#credits')).toContainText(source);
     for (const link of await page.locator('#contents a').evaluateAll(links => links.map(link => link.href))) expect(link).toMatch(/^https:\/\//);
     await page.locator('#contentsBtn').click();
     await expect(page.locator('#contents')).toBeHidden();

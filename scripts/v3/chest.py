@@ -9,12 +9,18 @@ import heart
 
 # ---- the diaphragm's upper surface: two domes, the right one higher, and the flat middle the heart rests on
 def DIAPHRAGM_DOME(x, z):
-    """how high the top of the diaphragm stands at these places (cm above the ground); the diaphragm's own thickness lies below it"""
+    """how high the top of the diaphragm stands at these places (cm above the ground); the diaphragm's own thickness lies below it.
+    Each dome is flat on top and falls away faster and faster to the ribs: little in front (to the 6th rib and its cartilage), far at the side and behind"""
     x, z = numpy.asarray(x, float), numpy.asarray(z, float)
-    dome = lambda top, cx, cz, rx, rz, drop, power: top - drop * numpy.hypot((x - cx) / rx, (z - cz) / rz) ** power
-    right, left, middle = dome(126.0, -6.1, -0.3, 5.9, 7.4, 8.7, 2.6), dome(124.5, 7.3, -0.7, 4.9, 7.1, 7.4, 2.6), dome(123.35, 1.0, 1.8, 5.6, 6.9, 6.0, 3.2)
-    def higher(a, b, k=1.2): h = numpy.maximum(k - numpy.abs(a - b), 0) / k; return numpy.maximum(a, b) + h * h * k / 4
+    def dome(top, middle, reach, drop, power):      # reach and drop: toward the midline, outward, forward, backward
+        out = (x - middle[0]) * numpy.sign(middle[0] + 1e-9); a = (out / numpy.where(out < 0, reach[0], reach[1])) ** 2; b = ((z - middle[1]) / numpy.where(z > middle[1], reach[2], reach[3])) ** 2; far = a + b + 1e-9
+        return top - (numpy.where(out < 0, drop[0], drop[1]) * a + numpy.where(z > middle[1], drop[2], drop[3]) * b) / far * far ** (power / 2)
+    right, left, middle = dome(126.0, (-6.1, 1.0), (5.9, 6.7, 9.2, 8.5), (6.0, 9.5, 4.4, 9.5), 3.0), dome(124.6, (7.2, 1.0), (6.4, 5.4, 8.8, 8.3), (5.0, 8.5, 3.6, 8.5), 3.0), dome(123.3, (0.7, 1.8), (9.0, 9.0, 8.4, 6.9), (3.0, 3.0, 2.3, 6.0), 3.0)
+    def higher(a, b, k=2.8): h = numpy.maximum(k - numpy.abs(a - b), 0) / k; return numpy.maximum(a, b) + h * h * k / 4
     return higher(higher(right, middle), left)
+def below_diaphragm(gap):
+    """everything at least this far below the top of the diaphragm: the room for the liver and the stomach"""
+    over = above_diaphragm(-gap); return Shape(lambda p: -over.f(p), over.lo, over.hi)
 def above_diaphragm(gap):
     """everything more than this far above the diaphragm"""
     def f(p):
@@ -57,9 +63,9 @@ def hollow_at_the_root(side):
     return ellipsoid((3.3, 132.0, -1.5), (1.9, 3.4, 2.1)) if side > 0 else ellipsoid((-2.8, 132.0, -1.4), (1.8, 3.5, 2.1))
 def lung(side):
     s = numpy.array([side, 1, 1.0]); peak = sweep([vec(4.3, 141.0, -1.9) * s, vec(5.2, 138.3, -0.9) * s, vec(6.5, 134, 0.5) * s, vec(7, 126, 0.9) * s, vec(7, 110, 0.9) * s], [2.25, 3.9, 6.8, 9.5, 9.5], [2.6, 4.9, 8.7, 12, 12], cap=0.95)
-    lower_edge = Shape(lambda p: (116.8 + 0.78 * numpy.logaddexp(0, (p[:, 2] - 4.0) * 2) / 2 - p[:, 1]) * 0.85, [-FAR] * 3, [FAR] * 3)      # its lower edge climbs toward the front
+    lower_edge = Shape(lambda p: (116.8 + 1.05 * numpy.logaddexp(0, (p[:, 2] - 4.2) * 2) / 2 - p[:, 1]) * 0.72, [-FAR] * 3, [FAR] * 3)      # its lower edge climbs toward the front
     own_side = half((0.75 * side, 0, 0), (-side, 0, 0))
-    out = chest_room().keep(peak, k=1.4).keep(own_side, k=0.9).keep(above_diaphragm(0.35), k=0.9).keep(lower_edge, k=0.7).cut(between_the_lungs(side), k=0.8).cut(hollow_at_the_root(side), k=0.7)
+    out = chest_room().keep(peak, k=1.4).keep(own_side, k=0.9).keep(above_diaphragm(0.05), k=0.35).keep(lower_edge, k=0.7).cut(between_the_lungs(side), k=0.8).cut(hollow_at_the_root(side), k=0.7)
     if side > 0: out = out.cut(ellipsoid((2.0, 126.2, 9.4), (3.9, 4.4, 5.5)).join(ellipsoid((0.6, 121.5, 8.5), (3.5, 3.6, 5)), k=1.0), k=1.0)                                                        # the cardiac notch; the tongue below it is the lingula
     return out
 LUNGS = {1: lung(1), -1: lung(-1)}

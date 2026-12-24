@@ -1,7 +1,10 @@
-# The brain and the spinal cord. The hemisphere is one field: a smooth outer form, folded by a groove wherever the crests of
-# two neighbouring gyri are equally far. The crests are drawn by hand below, gyrus by gyrus; the same grooves then divide the cortex into its named parts.
+# The brain and the spinal cord. The hemisphere is one field: a smooth outer form with furrows cut straight down into it. The deep furrows
+# run where the crests of two neighbouring gyri, drawn by hand below, are equally far; they also divide the cortex into its named parts.
+# The shallower ones between them are grown by a rule that keeps every fold about a centimetre wide, as the real ones are.
+import functools
 import numpy
-from scipy import ndimage
+from scipy import ndimage, sparse
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from shapes import *
 from shapes import _ellipsoid_distance, _smooth_max, _smooth_min
@@ -13,15 +16,15 @@ MIDLINE = 0.13           # the flat inner face stands this far from the midline,
 # ---- the outer form of the left hemisphere, before it is folded
 def tent_height(x, z): return 161.2 - 0.42 * numpy.abs(x) + 0.25 * numpy.minimum(z + 4.5, 0)      # the tentorium, which the occipital lobe rests on
 def _outer_form():
-    dome = join(ellipsoid((0, 163.45, -0.9), (6.6, 6.55, 9.1)), ellipsoid((1.6, 164.2, -2.5), (4.85, 4.75, 4.9)), k=1.5)
+    dome = join(ellipsoid((0, 163.2, -0.85), (6.6, 6.75, 9.07), axes=[(1, 0, 0), (0, 1, 0.03), (0, -0.03, 1)]), ellipsoid((1.6, 164.2, -2.5), (4.85, 4.75, 4.9)), ellipsoid((1.1, 161.8, -7.35), (2.1, 1.95, 2.25)), ellipsoid((1.1, 162.3, 5.65), (2.2, 1.7, 2.25)), k=1.2)      # the egg, its widest part behind, and the two poles
     temple = join(ellipsoid((3.85, 160.6, 0.55), (2.15, 2.2, 2.85)), ellipsoid((4.4, 161.35, -2.6), (2.3, 2.55, 4.5)), ellipsoid((2.5, 160.55, -0.8), (1.4, 1.2, 2.8)), k=1.0)
     def f(p):
         x, y, z = p.T; back = numpy.clip((0.8 - z) / 3.0, 0, 1); back = back * back * (3 - 2 * back)
         orbit = 160.75 + numpy.tanh(x / 3.2) + 0.03 * z; tent = tent_height(x, z) + 0.33                         # what the frontal lobe and the occipital lobe lie on
-        top = _smooth_max(dome.f(p), (orbit * (1 - back) + tent * back - y) * 0.93, 1.1)
-        low = _smooth_max(temple.f(p), (tent - 2.6 * numpy.maximum(z + 1.2, 0) - y) * 0.9, 0.6)
+        top = _smooth_max(dome.f(p), (orbit * (1 - back) + tent * back - y) * 0.93, 0.75)
+        low = _smooth_max(temple.f(p), (tent - 1.3 * (z + 1.2 + numpy.sqrt((z + 1.2) ** 2 + 0.08)) - y) * 0.9, 0.6)
         rock = 159.65 - 1.0 * (0.85 * (z - 0.65 + 0.61 * (x - 1.25))) ** 2                             # the petrous ridge, which dents the temporal lobe from below
-        return _smooth_max(_smooth_min(top, _smooth_max(low, (rock - y) * 0.7, 0.4), 0.5), MIDLINE - x, 1.0)
+        return _smooth_max(_smooth_min(top, _smooth_max(low, (rock - y) * 0.7, 0.4), 0.5), MIDLINE - x, 0.7)
     return Shape(f, (0.05, 157.9, -10.1), (7.1, 170.2, 8.4))
 FORM = _outer_form()
 def form_slope(p, h=0.03):
@@ -90,13 +93,8 @@ CRESTS = [
 ]
 GYRI = list(dict.fromkeys(name for name, _ in CRESTS))
 def _crest_samples():
-    points, fold, name = [], [], []
-    for k, (label, line) in enumerate(CRESTS):
-        q = onto_form(curve(line, step=0.1)[0], 3); way = numpy.gradient(q, axis=0); aside = numpy.cross(form_slope(q)[1], way); aside /= numpy.linalg.norm(aside, axis=1, keepdims=True).clip(1e-9)
-        spurs = [q[at] + aside[at] * hand * numpy.arange(0.1, 0.31, 0.1)[:, None] for hand, at in zip([1, -1] * 20, range(4 + 2 * (k % 3), len(q) - 3, 7)) if q[at, 0] > 0.5]     # knuckles to the left and right by turns, so that the grooves wind between them
-        q = numpy.vstack([q, *[onto_form(spur) for spur in spurs]]); points.append(q); fold += [k] * len(q); name += [GYRI.index(label)] * len(q)
-    return numpy.vstack(points), numpy.array(fold), numpy.array(name)
-_SAMPLES, _FOLD, _NAME = _crest_samples(); _TREE = cKDTree(_SAMPLES); _MANY = 90
+    lines = [onto_form(curve(line, step=0.1)[0], 3) for _, line in CRESTS]; return numpy.vstack(lines), numpy.concatenate([[GYRI.index(name)] * len(q) for (name, _), q in zip(CRESTS, lines)])
+_SAMPLES, _NAME = _crest_samples()
 
 
 # ---- the Sylvian fissure: a cleft in from the side that opens over the insula, buried at its floor
@@ -109,30 +107,76 @@ def fissure(p):
     over = numpy.maximum(numpy.abs(INSULA.f(p) - 0.06) - 0.06, 3.0 - x); return numpy.minimum(cleft, over)
 
 
-def folds(p):
-    """at each point: the depth under the outer form, half the way from the nearest crest to the next one, whether that one is another gyrus, and how far each neighbour is"""
+# ---- which gyrus a point belongs to
+BELOW = [GYRI.index(name) for name in (SUPERIOR_TEMPORAL, MIDDLE_TEMPORAL, INFERIOR_TEMPORAL, TEMPORAL_POLE, FUSIFORM, PARAHIPPOCAMPAL)]      # the gyri under the fissure
+_PLACES = numpy.column_stack([_SAMPLES, numpy.where(numpy.isin(_NAME, BELOW), -1.5, 1.5)]); _TREE = cKDTree(_PLACES)                             # a fourth coordinate holds those above and below it apart
+def surface_place(p):
+    """at each point: the depth under the outer form, the point of the form over it, and where that lies among the crests"""
     d, n = form_slope(p); q = p - d[:, None] * n; d2, n2 = form_slope(q); q = q - d2[:, None] * n2
-    wave = lambda size, seed: numpy.stack([noise(q / size, seed + c) for c in range(3)], 1)
-    q = q + 0.28 * wave(2.5, 30) + 0.1 * wave(1.1, 40)                                                 # no gyrus runs straight
-    far, i = _TREE.query(q, k=_MANY); return d, q, far, _FOLD[i], _NAME[i], i
-def _first(mask, far): k = mask.argmax(1); found = mask[numpy.arange(len(k)), k]; return numpy.where(found, far[numpy.arange(len(k)), k], far[:, -1]), k, found
-def _between(q, far, i, other):
-    """distance to the line midway between the nearest crest and the first one in `other`"""
-    two, k, _ = _first(other, far); row = numpy.arange(len(k)); a, b = (q - _SAMPLES[i[:, 0]]) / far[:, :1].clip(1e-6), (q - _SAMPLES[i[row, k]]) / far[row, k][:, None].clip(1e-6)
-    steep = numpy.linalg.norm(b - a, axis=1).clip(0.9) / 2; near = numpy.clip(far[:, 0] / two.clip(1e-6) * 3 - 1.4, 0, 1)      # 1 close to the line, 0 on the crest
-    return (two - far[:, 0]) / 2 / (1 + near * (steep - 1))
+    wave = lambda size, seed: numpy.stack([noise(q / size, seed + c) for c in range(3)], 1); x, y, z = p.T
+    side_of_fissure = numpy.tanh((y - sylvian_height(p)) / 0.12) * numpy.clip(x - 2.5, 0, 1) * numpy.clip((z + 5.4) / 0.6, 0, 1)
+    return d, q, numpy.column_stack([q + 0.55 * wave(3.0, 30) + 0.2 * wave(1.3, 40), 1.5 * side_of_fissure])          # no gyrus runs straight
+def nearest_gyrus(place): return _NAME[_TREE.query(place)[1]]
+def edge_of(g):
+    """a field over places: negative within gyrus g, the distance to its border"""
+    own, rest = _PLACES[_NAME == g], _PLACES[_NAME != g]; own_tree, rest_tree = cKDTree(own), cKDTree(rest)
+    def f(place): (a, i), (b, j) = own_tree.query(place), rest_tree.query(place); return (a * a - b * b) / 2 / numpy.linalg.norm(own[i, :3] - rest[j, :3], axis=1).clip(0.5)
+    return f
+
+
+# ---- the furrows, as lines of points on the outer form
+ONE_GROUP = {name: CINGULATE[0] for name in CINGULATE} | {ORBITAL: ORBITAL_PART}                            # divided by a hairline only: no furrow runs between these
+_GROUP = numpy.array([GYRI.index(ONE_GROUP.get(name, name)) for name in GYRI])
+PLAIN = [GYRI.index(name) for name in (PRECENTRAL, POSTCENTRAL, SUPERIOR_TEMPORAL, *CINGULATE)]               # one unbroken fold each
+class Furrow:
+    """a cloud of points along lines: how far a point of the form is from them, and what the nearest one carries"""
+    def __init__(self, points, carried):
+        self.points, self.carried, self.tree = points, carried, cKDTree(points); near = points[self.tree.query(points, k=min(10, len(points)))[1]]; near = near - near.mean(1, keepdims=True)
+        self.along = numpy.linalg.eigh(numpy.einsum('nki,nkj->nij', near, near))[1][:, :, 2]
+    def settled(self):
+        """the points moved onto the line through their neighbours"""
+        near = self.points[self.tree.query(self.points, k=8)[1]].mean(1) - self.points; return self.points + near - (near * self.along).sum(1)[:, None] * self.along
+    def __call__(self, q):
+        i = self.tree.query(q, k=4)[1]; away = q[:, None] - self.points[i]; along = numpy.abs((away * self.along[i]).sum(2))
+        far = numpy.sqrt(numpy.maximum((away ** 2).sum(2) - along ** 2, 0) + numpy.maximum(along - 0.07, 0) ** 2); best = far.argmin(1); row = numpy.arange(len(q)); return far[row, best], self.carried[i[row, best]]
+def _borders(points, edges):
+    """where the group changes along an edge of the mesh, found by halving; carries the two gyri"""
+    name = nearest_gyrus(surface_place(points)[2]); a, b = edges[_GROUP[name[edges[:, 0]]] != _GROUP[name[edges[:, 1]]]].T; from_, to, first, second = points[a], points[b], name[a], name[b]
+    for _ in range(8): middle = (from_ + to) / 2; m = nearest_gyrus(surface_place(middle)[2]); same = m == first; from_ = numpy.where(same[:, None], middle, from_); to = numpy.where(same[:, None], to, middle); second = numpy.where(same, second, m)
+    good = _GROUP[first] != _GROUP[second]; q = onto_form((from_ + to) / 2)[good]; pair = numpy.sort(numpy.column_stack([first, second])[good], 1)
+    cleft = (numpy.abs(q[:, 1] - sylvian_height(q)) < 0.2) & (q[:, 0] > 3.2) & (q[:, 2] > -5.2); return Furrow(q[~cleft], pair[~cleft])      # there the fissure itself divides them
+def _grown(points, faces, borders):
+    """the lesser furrows. Like the stripes of a zebra: each point is drawn to what its near neighbours are, crown or furrow, and away from what those farther off are, until the pattern settles"""
+    corners = points[faces]; area = numpy.linalg.norm(numpy.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1) / 6; share = numpy.bincount(faces.ravel(), numpy.repeat(area, 3), minlength=len(points))
+    tree = cKDTree(points); pairs = tree.query_pairs(1.15, output_type='ndarray'); r2 = ((points[pairs[:, 0]] - points[pairs[:, 1]]) ** 2).sum(1); near, wide = FOLD_WIDTH / 4.05, 1.6 * FOLD_WIDTH / 4.05
+    def spread_(size): w = numpy.exp(-r2 / size ** 2); m = sparse.coo_matrix((numpy.r_[w, w, numpy.ones(len(points))], (numpy.r_[pairs[:, 0], pairs[:, 1], range(len(points))], numpy.r_[pairs[:, 1], pairs[:, 0], range(len(points))])), shape=(len(points),) * 2).tocsr() @ sparse.diags(share); return sparse.diags(1 / numpy.asarray(m.sum(1)).ravel()) @ m
+    pull = (spread_(near) - spread_(wide)).tocsr(); furrow = borders(points)[0] < 0.13; plain = numpy.isin(_NAME[cKDTree(_SAMPLES).query(points)[1]], PLAIN) & (cKDTree(_SAMPLES).query(points)[0] < 0.2)
+    state = noise(points / 1.1, 91); unrest = 0.3 * noise(points / 1.9, 17)                          # the unrest keeps the folds from falling into straight ranks
+    for _ in range(90): state = pull @ state; state = numpy.tanh(1.7 * (state / state.std() + unrest)); state[plain] = 1; state[furrow] = -1
+    level = pull @ state; level /= level.std()
+    # the floor of each valley of the pattern: a curved patch fitted round every point, and the point moved to its lowest line
+    d, n = form_slope(points); across = numpy.cross(n, numpy.where(numpy.abs(n[:, :1]) < 0.7, [[1.0, 0, 0]], [[0, 1.0, 0]])); across /= numpy.linalg.norm(across, axis=1, keepdims=True); up = numpy.cross(n, across)
+    i = tree.query(points, k=30)[1]; away = points[i] - points[:, None]; u, v = (away * across[:, None]).sum(2), (away * up[:, None]).sum(2)
+    c = numpy.einsum('nij,nj->ni', numpy.linalg.pinv(numpy.stack([numpy.ones_like(u), u, v, u * u / 2, u * v, v * v / 2], 2)), level[i]); bend, way = numpy.linalg.eigh(numpy.stack([c[:, [3, 4]], c[:, [4, 5]]], 1))
+    e = way[:, :, 1]; move = -(c[:, 1:3] * e).sum(1) / bend[:, 1].clip(1e-6); q = onto_form(points + move[:, None] * (e[:, :1] * across + e[:, 1:] * up)); keep = (bend[:, 1] > 17) & (numpy.abs(move) < 0.14) & (c[:, 0] < -0.4); q = q[keep]
+    for _ in range(2): q = Furrow(q, q).settled()
+    q = q[borders(q)[0] > 0.12]; link = cKDTree(q).query_pairs(0.16, output_type='ndarray'); piece = connected_components(sparse.coo_matrix((numpy.ones(len(link)), link.T), shape=(len(q),) * 2), directed=False)[1]
+    q = q[numpy.bincount(piece)[piece] > 14]; name = nearest_gyrus(surface_place(q)[2]); return Furrow(q, numpy.column_stack([name, name]))
+FOLD_WIDTH = 1.0        # from furrow to furrow, cm
+@functools.cache
+def furrows():
+    points, faces = mesh(FORM, 0.12); edges = numpy.unique(numpy.sort(numpy.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), 1), axis=0); borders = _borders(points, edges); return borders, _grown(points, faces, borders)
+
+
 def rounded(a, b, r):
     """both, with the edge where they meet rounded to radius r"""
     u, v = a + r, b + r; return numpy.hypot(numpy.maximum(u, 0), numpy.maximum(v, 0)) + numpy.minimum(numpy.maximum(u, v), 0) - r
 def cortex(p):
-    """(the folded surface as a field, folds()): everything the brain's outside needs"""
-    d, q, far, fold, name, i = known = folds(p); vary = noise(q / 1.7, 9)
-    big = _between(q, far, i, name != name[:, :1]); small = _between(q, far, i, fold != fold[:, :1])
-    groove = numpy.maximum(big - 0.05, -(d + 1.1 + 0.15 * vary)); lesser = numpy.maximum(small - 0.075, -(d + 0.6 + 0.2 * vary))
-    run = noise(q / 2.3, 77); there = numpy.clip(0.9 * noise(q / 1.9, 12) + 0.15, 0, 1)                 # short creases that belong to no named groove, and fade out
-    crease = numpy.maximum(numpy.abs(run) * 0.42 - 0.07, -(d + 0.42 * there))
-    surface = rounded(d, -groove, 0.72); surface = rounded(surface, -lesser, 0.55); surface = rounded(surface, -crease, 0.3)
-    return rounded(surface, -fissure(p), 0.3), known
+    """(the folded surface as a field, the depth, the point of the outer form over it, its place): everything the brain's outside needs"""
+    d, q, place = surface_place(p); (big, _), (small, _) = [furrow(q) for furrow in furrows()]; vary = 0.12 * noise(q / 2.5, 9)
+    full = d + 0.2 * (1 - numpy.clip(numpy.minimum(big, small) / 0.58, 0, 1)) ** 2                                                   # each fold is full in the middle
+    surface = rounded(full, -numpy.maximum(small - 0.055, -(d + 0.65 + vary)), 0.24); surface = rounded(surface, -numpy.maximum(big - 0.04, -(d + 1.15 + vary)), 0.26)
+    return rounded(surface, -fissure(p), 0.26), d, q, place
 
 
 # ---- the grooves with names: strips lying in the floor of the groove between two gyri (or two folds of one), within a stretch (low and high z, low and high y)
@@ -151,50 +195,45 @@ SULCI = {
     'Intermediate sulcus of Jensen, left parietal lobe': [(SUPRAMARGINAL, ANGULAR)], 'Left transverse occipital sulcus': [(SUPERIOR_OCCIPITAL, MIDDLE_OCCIPITAL), (ANGULAR, MIDDLE_OCCIPITAL), (ANGULAR, SUPERIOR_OCCIPITAL)],
 }
 STRIP = 0.095     # half-width of a strip
-def _strip_field(pairs, d, far, name, fold):
-    out = numpy.full(len(d), 9.0)
-    for pair in pairs:
-        if isinstance(pair, str):                                                                    # between two folds of one gyrus
-            own = name == GYRI.index(pair); one, k, found = _first(own, far); first = fold[numpy.arange(len(k)), k]; two, _, found2 = _first(own & (fold != first[:, None]), far); other, _, _ = _first(~own, far)
-        else: (one, _, found), (two, _, found2) = [_first(name == GYRI.index(g), far) for g in pair]; other, _, _ = _first((name != GYRI.index(pair[0])) & (name != GYRI.index(pair[1])), far)
-        field = numpy.maximum(numpy.abs(one - two) / 2 - STRIP, numpy.maximum(one, two) - other + 0.06); out = numpy.minimum(out, numpy.where(found & found2, field, 0.5))
-    return numpy.maximum(out, numpy.maximum(d + 0.68, -(d + 1.3)))
-def _strip_box(pairs):
-    names = [GYRI.index(g) for pair in pairs for g in ([pair] if isinstance(pair, str) else pair)]; q = _SAMPLES[numpy.isin(_NAME, names)]; return q.min(0) - 0.8, q.max(0) + 0.8
+def _strips(pairs):
+    """[(the furrow's points, its strip's top and bottom)]"""
+    out = []
+    for furrow, spans, (high, low) in zip(furrows(), (tuple, str), ((0.68, 1.3), (0.3, 0.7))):
+        wanted = [sorted(GYRI.index(g) for g in ((pair, pair) if isinstance(pair, str) else pair)) for pair in pairs if isinstance(pair, spans)]; mine = numpy.any([(furrow.carried == w).all(1) for w in wanted], axis=0) if wanted else numpy.zeros(1, bool)
+        if mine.any(): out.append((Furrow(furrow.points[mine], furrow.carried[mine]), high, low))
+    return out
+def _strip_field(strips, d, q): return numpy.minimum.reduce([numpy.maximum(furrow(q)[0] - STRIP, numpy.maximum(d + high, -(d + low))) for furrow, high, low in strips])
 def _where(near, p, away, inside):
     """inside(points) where near, away elsewhere: the folds are costly to ask for"""
     out = away.copy()
     if near.any(): out[near] = inside(p[near])
     return out
-def one_piece(shape, cell=0.1, least=0.12):
-    """the shape without its crumbs: pieces smaller than this share of the largest are dropped. Found on first use"""
+def one_piece(shape, cell=0.1, least=0.12, bridge=0.01):
+    """the shape without its crumbs: pieces smaller than this share of the largest are dropped, a link thinner than twice the bridge counting as none. Found on first use"""
     known = {}
     def crumbs():
         n = numpy.ceil((shape.hi - shape.lo) / cell).astype(int) + 1; at = numpy.stack(numpy.meshgrid(*[numpy.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3) * cell + shape.lo
-        pieces, count = ndimage.label(numpy.concatenate([shape.f(part) for part in numpy.array_split(at, len(at) // 200000 + 1)]).reshape(n) < 0.01, numpy.ones((3, 3, 3)))
-        sizes = numpy.bincount(pieces.ravel(), minlength=count + 1); sizes[0] = 0; good = sizes >= least * sizes.max(); good[0] = False
-        return ndimage.distance_transform_edt(~good[pieces]) * cell
+        pieces, count = ndimage.label(numpy.concatenate([shape.f(part) for part in numpy.array_split(at, len(at) // 200000 + 1)]).reshape(n) < -bridge)
+        sizes = numpy.bincount(pieces.ravel(), minlength=count + 1); sizes[0] = 0; good = sizes >= least * sizes.max(); good[0] = False; bad = ~good; bad[0] = False
+        way = lambda these: ndimage.distance_transform_edt(~these[pieces]) * cell; return (way(good) - way(bad)) / 2 if bad.any() else numpy.full(n, -9.0)      # above 0 nearer to a crumb than to what stays
     def f(p):
         if not known: known[0] = crumbs()
-        d = shape.f(p); away = ndimage.map_coordinates(known[0], ((p - shape.lo) / cell).T, order=1, mode='nearest'); return numpy.maximum(d, away - 1.8 * cell)
+        return numpy.maximum(shape.f(p), ndimage.map_coordinates(known[0], ((p - shape.lo) / cell).T, order=1, mode='nearest'))
     return Shape(f, shape.lo, shape.hi, shape.tone)
 def sulcus(name):
-    pairs = SULCI[name]; lo, hi = _strip_box(pairs); trees = [[cKDTree(_SAMPLES[_NAME == GYRI.index(g)]) for g in ([pair] if isinstance(pair, str) else pair)] for pair in pairs]
-    beside = lambda p: numpy.any([numpy.all([tree.query(p, distance_upper_bound=2.0)[0] < 2.0 for tree in pair], axis=0) for pair in trees], axis=0)
-    def strip(p):
-        d, q, far, fold, label, i = folds(p); return numpy.maximum(_strip_field(pairs, d, far, label, fold), numpy.maximum(0.05 - fissure(p), -MIDDLE.f(p)))
+    strips = _strips(SULCI[name]); points = numpy.vstack([furrow.points for furrow, _, _ in strips]); tree = cKDTree(points)
+    def strip(p): d, q, _ = surface_place(p); return numpy.maximum(_strip_field(strips, d, q), numpy.maximum(0.05 - fissure(p), -MIDDLE.f(p)))
     def f(p):
-        d = FORM.f(p); near = (d < 0) & (d > -1.8); near[near] = beside(p[near]); return _where(near, p, numpy.maximum(numpy.abs(d + 0.9) - 0.4, 0.3), strip)
-    return one_piece(Shape(f, numpy.maximum(lo, FORM.lo), numpy.minimum(hi, FORM.hi)), 0.08)
+        d = FORM.f(p); near = (d < 0) & (d > -1.8); near[near] = tree.query(p[near], distance_upper_bound=2.0)[0] < 2.0; return _where(near, p, numpy.maximum(numpy.abs(d + 0.9) - 0.4, 0.3), strip)
+    return one_piece(Shape(f, numpy.maximum(points.min(0) - 1.0, FORM.lo), numpy.minimum(points.max(0) + 1.0, FORM.hi)), 0.08, 0.25)
 def gyrus(name):
-    g = GYRI.index(name); q = _SAMPLES[_NAME == g]; mine = [pairs for pairs in SULCI.values() if any(name in ([pair] if isinstance(pair, str) else pair) for pair in pairs)]
+    g = GYRI.index(name); q = _SAMPLES[_NAME == g]; edge = edge_of(g); mine = [_strips(pairs) for pairs in SULCI.values() if any(name in ([pair] if isinstance(pair, str) else pair) for pair in pairs)]
     def leaf(p):
-        surface, (d, q, far, fold, label, i) = cortex(p); own = label == g; one, _, _ = _first(own, far); two, _, _ = _first(~own, far)
-        out = numpy.maximum(numpy.maximum((one - two) / 2 + 0.012, surface), -(surface + RIBBON))
-        for pairs in mine: out = numpy.maximum(out, 0.015 - _strip_field(pairs, d, far, label, fold))
+        surface, d, q, place = cortex(p); out = numpy.maximum(numpy.maximum(edge(place) + 0.012, surface), -(surface + RIBBON))
+        for strips in mine: out = numpy.maximum(out, 0.015 - _strip_field(strips, d, q))
         return numpy.maximum(out, numpy.maximum(-MIDDLE.f(p), 0.16 - INSULA.f(p)))
     def f(p): d = FORM.f(p); floor = numpy.where(p[:, 0] > 3.6, 2.7, 1.55); return _where((d < 0.3) & (d > -floor), p, numpy.where(d > 0, d, -d - floor + 0.02), lambda q: numpy.maximum(leaf(q), -(FORM.f(q) + numpy.where(q[:, 0] > 3.6, 2.7, 1.55))))
-    return Shape(f, numpy.maximum(q.min(0) - 1.7, FORM.lo), numpy.minimum(q.max(0) + 1.7, FORM.hi))
+    return Shape(f, numpy.maximum(q.min(0) - 2.0, FORM.lo), numpy.minimum(q.max(0) + 2.0, FORM.hi))
 def insula():
     """five gyri fanning up from its front lower corner, under the lips of the fissure"""
     def f(p):
@@ -207,7 +246,7 @@ def heschl():
     def f(p): x, y, z = p.T; d = lower_lip(p); return _smooth_max(numpy.maximum(d + 0.09 * numpy.abs(numpy.sin((z + 0.55 * x) * 3.0)), -(d + 5)), numpy.maximum(numpy.maximum(numpy.abs(x - 4.85) - 0.8, numpy.abs(z + 1.15 + 0.35 * (x - 4.8)) - 1.0), 0.1 - INSULA.f(p)), 0.15)
     return Shape(f, (4.0, 161.9, -2.8), (5.8, 164.6, 0.6))
 def temporal_plane():
-    def f(p): x, y, z = p.T; return _smooth_max(lower_lip(p), numpy.maximum(numpy.maximum(numpy.abs(x - 5.3) - 0.95, numpy.abs(z + 3.7 + 0.35 * (x - 4.8)) - 1.45), numpy.maximum(0.1 - INSULA.f(p), FORM.f(p) + 0.3)), 0.15)
+    def f(p): x, y, z = p.T; return _smooth_max(lower_lip(p), numpy.maximum(numpy.maximum(numpy.abs(x - 5.3) - 0.95, numpy.abs(z + 3.7 + 0.35 * (x - 4.8)) - 1.45), numpy.maximum(0.1 - INSULA.f(p), FORM.f(p) + 0.5)), 0.15)
     return Shape(f, (4.2, 162.6, -5.6), (6.4, 165.6, -1.6))
 HIDDEN = {'Left transverse temporal gyri': heschl(), 'Left planum temporale': temporal_plane()}
 
@@ -224,7 +263,7 @@ def white(deep):
     """what is left inside the cortex: a blade of it runs up into every gyrus"""
     def f(p):
         d = FORM.f(p); hidden = INSULA.grow(0.6).f(p) < 0
-        return _where((d < 0.1) & ((d > -1.95) | hidden), p, d + RIBBON, lambda q: numpy.maximum(cortex(q)[0] + RIBBON + 0.02, numpy.where(q[:, 0] > 3.0, 0.44 - numpy.abs(INSULA.f(q) + 0.02), -9)))
+        return _where((d < 0.1) & ((d > -1.95) | hidden), p, d + RIBBON, lambda q: numpy.maximum(_smooth_max(cortex(q)[0] + RIBBON + 0.02, FORM.f(q) + 0.5, 0.25), numpy.where(q[:, 0] > 3.0, 0.44 - numpy.abs(INSULA.f(q) + 0.02), -9)))
     return one_piece(fit(Shape(f, FORM.lo, FORM.hi).cut(MIDDLE), deep, 0.03), 0.12)
 
 def caudate():
@@ -259,7 +298,7 @@ def fourth_ventricle():
 
 # ---- the brainstem: each half with a flat inner face, so that the two meet at the midline
 HALF = half((0.006, 0, 0), (-1, 0, 0))
-STEM = [(0, 161.6, -0.6), (0, 160.2, -0.75), (0, 159, -1.0), (0, 157.7, -1.45), (0, 156.6, -1.8), (0, 155.4, -2.25), (0, 154.4, -2.65)]
+STEM = [(0, 161.6, -0.6), (0, 160.2, -0.75), (0, 159, -1.0), (0, 157.7, -1.45), (0, 156.6, -1.78), (0, 155.4, -2.1), (0, 154.4, -2.3), (0, 153.8, -2.35)]
 def midbrain(): return join(ellipsoid((0, 160.95, -0.85), (1.3, 1.6, 0.95)), sweep([(0.5, 160.2, 0.1), (0.55, 161.6, 0.1)], 0.45, 0.4), k=0.4).keep(half((0, 161.72, 0), (0, 1, 0)), k=0.1).keep(half((0, 160.15, 0), (0, -1, 0)), k=0.1)
 def foot():
     """the cerebral peduncle: a ribbed column spreading upward into the hemisphere"""
@@ -269,8 +308,8 @@ def pons():
     ribs = lambda p: 0.022 * numpy.sin(p[:, 1] * 24 + 2.0 * numpy.abs(p[:, 0])) * (p[:, 2] > -0.9); all3 = belly.join(back, arm, k=0.6).cut(sweep([(0, 160.4, 0.8), (0, 159, 0.78), (0, 157.5, 0.55)], 0.16, 0.3), k=0.2)       # the groove the basilar artery lies in
     return Shape(lambda p: all3.f(p) + ribs(p), all3.lo, all3.hi).keep(half((0, 160.26, 0), (0, 1, 0)), k=0.1)
 def medulla():
-    trunk = sweep(STEM[3:], [1.12, 1.0, 0.76, 0.6], [0.92, 0.86, 0.68, 0.55], cap=0.1); tubers = join(*[sweep([(x, 157.2, -2.35), (x * 0.8, 156.2, -2.55), (x * 0.7, 154.8, -3.15)], [0.1, 0.17, 0.1]) for x in (0.22, 0.58)], k=0.05)
-    return trunk.join(tubers, k=0.2).cut(sweep([(0, 157.7, -0.45), (0, 156, -1.0), (0, 154.4, -2.1)], 0.05, 0.16), k=0.08).keep(half((0, 154.42, -2.65), (0, -1, 0.15)))
+    trunk = sweep(STEM[3:], [1.12, 1.0, 0.82, 0.74, 0.74], [0.92, 0.86, 0.72, 0.63, 0.63], cap=0.1); tubers = join(*[sweep([(x, 157.2, -2.35), (x * 0.8, 156.2, -2.55), (x * 0.7, 154.8, -2.75)], [0.1, 0.17, 0.1]) for x in (0.22, 0.58)], k=0.05)
+    return trunk.join(tubers, k=0.2).cut(sweep([(0, 157.7, -0.45), (0, 156, -1.0), (0, 154.4, -1.72)], 0.05, 0.16), k=0.08).keep(half((0, 154.405, -2.3), (0, -1, -0.1)))
 OLIVE = ellipsoid((0.86, 157.05, -1.3), (0.3, 0.68, 0.36), axes=[(1, 0.1, 0), (-0.1, 1, 0.12), (0, -0.12, 1)])
 PYRAMID = sweep([(0.4, 157.6, -0.72), (0.34, 156.9, -0.95), (0.22, 156.3, -1.22)], [0.3, 0.27, 0.16], [0.2, 0.2, 0.13])
 
@@ -302,11 +341,11 @@ HEMISPHERE = [('Left wing of central lobule of cerebellum', 335, 372), ('Left an
               ('Left inferior semilunar lobule of cerebellum', 93, 121), ('Left gracile lobule of cerebellum', 121, 137), ('Left biventral lobule of cerebellum', 137, 232)]
 
 # ---- the spinal cord, down the canal
-CORD_LINE = [(0, 154.4, -2.65), (0, 152.7, -2.35), (0, 151.0, -2.25), (0, 149.5, -2.2), (0, 148.0, -2.3), (0, 146.6, -2.6), (0, 145.4, -3.0), (0, 143.8, -3.55), (0, 141.9, -4.25), (0, 139.9, -5.0), (0, 137.6, -5.8), (0, 135.0, -6.4), (0, 132.2, -6.72), (0, 129.3, -6.75), (0, 126.4, -6.45), (0, 123.5, -5.9), (0, 120.6, -5.3), (0, 117.5, -4.6), (0, 114.3, -3.88), (0, 111.8, -3.35), (0, 109.6, -2.9)]
-CORD_WIDE = [0.6, 0.6, 0.63, 0.68, 0.74, 0.74, 0.7, 0.62, 0.54, 0.5, 0.49, 0.48, 0.48, 0.48, 0.48, 0.49, 0.53, 0.6, 0.56, 0.36, 0.1]          # the swellings for the arms (C5 to T1) and the legs (T11 to L1), then the cone, ending at the top of L2
+CORD_LINE = [(0, 154.4, -2.3), (0, 152.7, -2.36), (0, 151.0, -2.28), (0, 149.5, -2.2), (0, 148.0, -2.3), (0, 146.6, -2.6), (0, 145.4, -3.0), (0, 143.8, -3.55), (0, 141.9, -4.25), (0, 139.9, -5.0), (0, 137.6, -5.8), (0, 135.0, -6.4), (0, 132.2, -6.72), (0, 129.3, -6.75), (0, 126.4, -6.45), (0, 123.5, -5.9), (0, 120.6, -5.3), (0, 117.5, -4.6), (0, 114.3, -3.88), (0, 111.8, -3.35), (0, 109.6, -2.9)]
+CORD_WIDE = [0.59, 0.6, 0.63, 0.68, 0.74, 0.74, 0.7, 0.62, 0.54, 0.5, 0.49, 0.48, 0.48, 0.48, 0.48, 0.49, 0.53, 0.6, 0.56, 0.36, 0.1]          # the swellings for the arms (C5 to T1) and the legs (T11 to L1), then the cone, ending at the top of L2
 CORD_DEEP = [0.48, 0.46, 0.45, 0.46, 0.47, 0.46, 0.45, 0.43, 0.41, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.41, 0.43, 0.46, 0.42, 0.3, 0.1]
 CANAL_BELOW = [(0, 109.6, -2.9), (0, 108.0, -2.65), (0, 104.8, -2.45), (0, 101.7, -2.65), (0, 98.8, -3.35), (0, 95.6, -4.75), (0, 93.3, -6.3), (0, 91.0, -7.7), (0, 89.2, -8.45), (0, 88.0, -8.95)]
-CORD_TOP = half((0, 154.4, -2.65), (0, 1, -0.17))            # the clean cut where the cord meets the medulla
+CORD_TOP = half((0, 154.4, -2.3), (0, 1, 0.1))            # the clean cut where the cord meets the medulla
 def along_cord(line, *widths):
     """places points beside a line down the middle: (sideways, forward, off the end, how far along 0..1, the given widths there)"""
     points, s, way = curve(line, step=0.1); own = stations(line); tree = cKDTree(points); given = [spread(w, own, s) for w in widths]
@@ -332,7 +371,7 @@ ROOT_HEIGHTS = [152.0, 150.4, 148.75, 147.15, 145.7, 144.35, 142.65, 140.7, 138.
 def dura():
     """the sac round the cord, cut open at its lower end, with the sleeve of each spinal nerve"""
     line = CORD_LINE[:-2] + CANAL_BELOW[:2] + [(0, 106.5, -2.5), (0, 105.5, -2.45)]
-    wide = [0.9, 0.88, 0.86, 0.88, 0.92, 0.92, 0.88, 0.8, 0.74, 0.7, 0.68, 0.68, 0.68, 0.68, 0.68, 0.7, 0.74, 0.8, 0.84, 0.86, 0.86, 0.86, 0.86]; deep = [0.7, 0.62, 0.6, 0.6, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.64, 0.66, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68]
+    wide = [0.74, 0.8, 0.86, 0.88, 0.92, 0.92, 0.88, 0.8, 0.74, 0.7, 0.68, 0.68, 0.68, 0.68, 0.68, 0.7, 0.74, 0.8, 0.84, 0.86, 0.86, 0.86, 0.86]; deep = [0.63, 0.61, 0.6, 0.6, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.64, 0.66, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68]
     place, low, high = along_cord(line, wide, deep); points = curve(line)[0]; roots = numpy.stack([points[numpy.abs(points[:, 1] - y).argmin()] for y in ROOT_HEIGHTS]); tree = cKDTree(roots)
     sleeves = join(*[cone(q + (0.45, 0.35, 0.15), q + (1.05, 0.05, 0.45), 0.17, 0.12) for q in roots])
     def f(p):
@@ -399,7 +438,7 @@ def add(body):
     tonsil = b('Left tonsil of cerebellum', fit(Shape(lambda p: (lambda e, a: e.f(p) + 0.05 * numpy.abs(numpy.sin((p[:, 0] * 0.5 + p[:, 2]) * 13)))(ellipsoid((1.1, 157.0, -3.3), (0.72, 0.95, 1.05)), 0), (0.3, 155.95, -4.45), (1.95, 158.05, -2.1)), [fourth, stalk, medulla()], 0.03), voxel=0.05)
     around = [tent, arm, stalk, tuft, tonsil, fourth, pons(), medulla(), midbrain(), *hills]; clear = [*around, tent.mirror(), arm.mirror(), stalk.mirror(), tonsil.mirror(), pons().mirror()]
     for name, first, last in VERMIS: b(name, fit(lobule(first, last, True, 0.4, low=(-0.8, 156.0, -7.9), high=(0.8, 161.6, -1.2)), clear, 0.03), voxel=0.05)
-    for name, first, last in HEMISPHERE: b(name, fit(lobule(first, last, False), around, 0.03) if last < 360 else fit(wing(), around, 0.03), voxel=0.055)
+    for name, first, last in HEMISPHERE: b(name, one_piece(fit(lobule(first, last, False) if last < 360 else wing(), around, 0.03), 0.06, 0.5), voxel=0.055)
 
     # the cortex and what fills it
     b('Left insula', insula(), voxel=0.06)
@@ -407,9 +446,9 @@ def add(body):
     b('Left circular sulcus of insula', Shape(lambda p: _smooth_max(numpy.abs(INSULA.f(p) - 0.06) - 0.1, numpy.maximum(numpy.abs(p[:, 0] - 3.5) - 0.3, FORM.f(p) + 0.2), 0.06), INSULA.lo - 0.3, INSULA.hi + 0.3), voxel=0.055)
     b('Posterior ramus of left lateral sulcus', Shape(lambda p: numpy.maximum(numpy.maximum(numpy.abs(p[:, 1] - sylvian_height(p)) - 0.12, FORM.f(p) + 0.6), numpy.maximum(numpy.maximum(4.3 - p[:, 0], numpy.abs(p[:, 2] + 3.1) - 1.6), 0.15 - INSULA.f(p))), (4.0, 162.4, -5.0), (7.0, 165.8, -1.2)), voxel=0.06)
     tucked = list(HIDDEN.values()) + [tent]
-    for name in GYRI: b(name, one_piece(fit(gyrus(name), tucked if name in (SUPERIOR_TEMPORAL, SUPRAMARGINAL, MIDDLE_TEMPORAL, ANGULAR) else [tent], 0.02), 0.09, 0.3), voxel=0.085)
+    for name in GYRI: b(name, one_piece(fit(gyrus(name), tucked if name in (SUPERIOR_TEMPORAL, SUPRAMARGINAL, MIDDLE_TEMPORAL, ANGULAR) else [tent], 0.02), 0.07, 0.5, 0.045), voxel=0.06)
     for name in SULCI: b(name, sulcus(name), voxel=0.06)
-    b('Left cerebral white matter', white([s for n, s in shown.items()]), voxel=0.1)
+    b('Left cerebral white matter', white([s for n, s in shown.items()]), voxel=0.08)
 
     # the spinal cord
     b('Anterior horn of spinal cord', horn(True), 'spinal'); b('Posterior horn of spinal cord', horn(False), 'spinal'); thread = b('Central canal of spinal cord', tube(CORD_LINE[:-1], 0.045), 'spinal', voxel=0.035)

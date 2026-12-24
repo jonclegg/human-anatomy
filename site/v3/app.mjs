@@ -520,6 +520,7 @@ function applyVisibility() {
     let opacity = state.blend ? state.blend[part.layer] : mode === 'solid' ? 1 : mode === 'ghost' ? GHOST : 0;
     if (part.layer === 'skin') opacity = mode === 'off' || (state.clothed && !revealed() && !state.region && /pubic hair/i.test(part.name)) ? 0 : state.body * (live?.skin ?? 1);
     else if (around) opacity = around.own.has(index) ? 1 : around.context.has(index) ? GHOST * (live?.context ?? 1) : 0;   // a close-up: its parts, and its context faint
+    if (part.name === 'Hair') opacity = Math.max(0, 2 * opacity - 1);   // gone before the skin is a faint outline: its locks would show as grey streaks on the brain
     if (mode === 'solid' && !state.blend && view.xray.includes(part.layer)) opacity = 1 - (1 - GHOST) * state.xray;
     if (SHOWN_WHEN_CHOSEN.test(part.name) && !chosen.has(index)) opacity = 0;
     if (NEVER_DRAWN.test(part.name)) opacity = 0;

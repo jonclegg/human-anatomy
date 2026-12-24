@@ -16,7 +16,8 @@ export const GROUP_INFO = {
   pelvis: { name: 'Pelvis' }, leg: { name: 'Leg' }, foot: { name: 'Foot' }, head: { name: 'Head' }, neck: { name: 'Neck' }, trunk: { name: 'Trunk' },
   heart: { name: 'Heart' }, respiratory: { name: 'Respiratory system' }, digestive: { name: 'Digestive system' }, urinary: { name: 'Urinary system' },
   reproductive: { name: 'Reproductive system' }, endocrine: { name: 'Endocrine glands' }, lymphatic: { name: 'Lymphatic system' }, senses: { name: 'Eye and ear' },
-  breast: { name: 'Breast' }, arteries: { name: 'Arteries' }, veins: { name: 'Veins' }, brain: { name: 'Brain' }, spinal: { name: 'Spinal cord' }, nerves: { name: 'Nerves' }, skin: { name: 'Skin' },
+  breast: { name: 'Breast' }, teeth: { name: 'Teeth' }, mandible: { name: 'Lower jaw' }, hyoid: { name: 'Hyoid' }, mouth: { name: 'Mouth' }, tongue: { name: 'Tongue' }, salivaryGlands: { name: 'Salivary glands' },
+  pharynx: { name: 'Throat' }, larynx: { name: 'Larynx' }, jointCapsules: { name: 'Jaw joint' }, spinalLigaments: { name: 'Spine ligaments' }, ligaments: { name: 'Ligaments' }, arteries: { name: 'Arteries' }, veins: { name: 'Veins' }, brain: { name: 'Brain' }, spinal: { name: 'Spinal cord' }, nerves: { name: 'Nerves' }, skin: { name: 'Skin' },
 };
 
 /* colours: bone ivory, cartilage pale blue-grey, muscle red with pale tendons, each organ its own, arteries red, veins blue, nerves yellow */
@@ -100,9 +101,10 @@ export const TOUR = [
 
 /* Shown only when chosen (from the parts list or by search): the platysma is a paper-thin sheet in the skin of the neck
    that would cover the sternocleidomastoid and the muscles of the throat, as atlases draw the neck with it lifted away.
+   So is the fascia lata, the white sheet round the thigh: it would hide every muscle there but the one that tightens it.
    The cornea and the fluid behind it are clear: drawn solid they hid the iris and the pupil. The lens is drawn dark, as
    the eye's story draws it, so that it shows as the pupil through the hole in the iris. */
-export const SHOWN_WHEN_CHOSEN = /platysma$|cornea$|^anterior chamber of/i;
+export const SHOWN_WHEN_CHOSEN = /platysma$|fascia lata$|cornea$|^anterior chamber of/i;
 /* Never drawn: the eyelid lifter's tendon, which BodyParts3D has twice, once as part of the muscle and once on its own
    in the same place. Drawn together the two fight for the same surface and show as a patchwork. */
 export const NEVER_DRAWN = /^tendon of (left|right) levator palpebrae superioris/i;

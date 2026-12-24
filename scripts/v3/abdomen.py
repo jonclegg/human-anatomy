@@ -1,6 +1,7 @@
 # The organs of the abdomen: the gut from gullet to rectum, liver, bile ducts, pancreas, kidneys and ureters, and the hormone
 # glands wherever they lie. The bladder and the urethra are in pelvis.py, since they differ between the sexes.
-# The coils of the small bowel are laid by a rule (coil, below): python scripts/v3/abdomen.py <file> works them out again; the file is kept as abdomen_coil.txt.
+# The coils of the small bowel are laid by a rule (coil, below): python scripts/v3/abdomen.py <file> works out such a coil afresh; the one in use is kept as abdomen_coil.txt,
+# in which one long straight loop across the front was afterwards bent into waves.
 import os, sys
 import numpy
 from scipy.interpolate import RectBivariateSpline
@@ -91,18 +92,18 @@ PORTAL = tube([(-1.0, 113.2, 3.1), (-1.4, 115.2, 3.4), (-1.6, 117.2, 3.6)], 0.62
 # ---- the lines of the gut, in order
 STOMACH, STOMACH_RADIUS = [(4.95, 119.5, 1.45), (5.7, 118.2, 2.4), (6.35, 116.7, 3.6), (6.3, 115.1, 4.9), (5.3, 113.8, 5.95), (3.8, 113.1, 6.4), (2.0, 112.95, 6.4), (0.2, 113.15, 5.95), (-1.3, 113.65, 5.15), (-2.7, 114.05, 4.0), (-3.6, 114.3, 3.2)], [3.4, 3.5, 3.4, 3.1, 2.75, 2.4, 2.05, 1.72, 1.4, 1.12, 1.1]      # from the fundus to just past the pylorus
 DUODENUM = [(-2.75, 114.07, 3.95), (-3.9, 114.15, 3.15), (-5.2, 113.5, 2.55), (-5.7, 111.8, 2.4), (-5.75, 109.0, 2.35), (-5.35, 106.8, 2.4), (-4.0, 105.65, 2.9), (-2.0, 105.45, 4.0), (0.2, 105.55, 4.75), (1.8, 106.3, 4.5), (2.6, 107.5, 3.7), (3.2, 108.1, 3.5), (4.0, 107.9, 3.6)]
-COLON = [(-7.7, 95.7, 3.6), (-7.9, 97.3, 3.2), (-8.7, 99.9, 1.95), (-8.85, 103.5, 1.45), (-8.85, 106.4, 1.75), (-8.8, 107.9, 3.0), (-8.0, 108.4, 4.7), (-6.2, 108.3, 6.2), (-3.4, 107.95, 6.8), (0, 107.75, 7.2), (3.4, 108.1, 7.15), (6.0, 108.2, 6.6), (8.45, 109.2, 5.0), (9.8, 110.8, 2.75), (9.9, 109.3, 0.5), (9.6, 106.0, 0.5), (9.15, 102, 0.8), (8.95, 98, 2.15), (8.45, 95.9, 3.45), (7.7, 94.5, 3.9), (6.6, 93.4, 3.9), (4.95, 93.3, 3.9), (3.3, 93.7, 2.95), (1.9, 93.6, 0.8), (1.05, 92.0, -1.4), (0.6, 90.0, -3.7), (0.35, 88.6, -5.15)]
-COLON_RADIUS = [1.9, 2.15, 2.15, 2.1, 2.05, 1.9, 1.8, 1.8, 1.8, 1.8, 1.8, 1.75, 1.7, 1.7, 1.75, 1.7, 1.65, 1.6, 1.5, 1.42, 1.4, 1.42, 1.45, 1.45, 1.4, 1.4, 1.4]
+COLON = [(-7.6, 95.8, 3.75), (-7.85, 97.3, 3.3), (-8.55, 99.9, 2.2), (-8.4, 103.3, 2.0), (-8.7, 106.2, 1.95), (-8.75, 107.9, 3.0), (-8.0, 108.4, 4.7), (-6.2, 108.3, 6.2), (-3.4, 107.95, 6.8), (0, 107.75, 7.2), (3.4, 108.1, 7.15), (6.0, 108.2, 6.6), (8.4, 109.1, 5.1), (9.8, 110.9, 2.75), (9.85, 109.3, 0.5), (9.15, 106.0, 1.05), (8.85, 102, 1.15), (8.8, 98.1, 2.4), (8.35, 96.0, 3.6), (7.6, 94.7, 4.05), (6.55, 93.65, 4.1), (4.95, 93.4, 4.1), (3.3, 93.7, 3.1), (1.9, 93.6, 0.8), (1.05, 92.0, -1.4), (0.6, 90.0, -3.7), (0.35, 88.6, -5.15)]
+COLON_RADIUS = [1.9, 2.1, 2.1, 1.95, 2.0, 1.9, 1.8, 1.8, 1.8, 1.8, 1.8, 1.75, 1.7, 1.65, 1.6, 1.6, 1.6, 1.6, 1.5, 1.42, 1.4, 1.42, 1.45, 1.45, 1.4, 1.4, 1.4]
 APPENDIX = [(-6.5, 95.6, 2.7), (-5.8, 94.3, 2.85), (-4.8, 93.2, 3.05), (-3.6, 92.8, 3.1), (-2.5, 93.4, 3.1), (-2.0, 94.4, 3.2)]
 VALVE = (-6.5, 96.6, 2.75)      # where the ileum opens into the caecum
 KIDNEY_SIDE = unit((0.87, 0, -0.5))    # from the hilum outward and back
 KIDNEY_MIDDLE = vec(6.75, 111.0, -1.75)
-KIDNEY_SHIFT = (0.25, -1.8, 0.1)       # the right one, mirrored, lies this much lower
+KIDNEY_SHIFT = (0.05, -1.35, 0.25)      # the right one, mirrored, lies this much lower
 
-LEFT_URETER = [(4.55, 107.7, 0.3), (3.85, 105.8, 1.3), (3.75, 103, 1.6), (3.8, 99.5, 1.85), (3.65, 97.2, 1.75), (3.05, 94.6, 0.4), (3.7, 91.6, -1.6), (4.8, 89, -3.2), (3.6, 87.2, -3.7), (2.3, 85.6, -3.2)]
-RIGHT_URETER = [(4.4, 106.6, 0.5), (3.8, 104.9, 1.4), (3.75, 102, 1.65), (3.8, 99, 1.85), (3.65, 97.0, 1.75), (3.05, 94.6, 0.4), (3.7, 91.6, -1.6), (4.8, 89, -3.2), (3.6, 87.2, -3.7), (2.3, 85.6, -3.2)]      # laid out on the left, and mirrored
+LEFT_URETER = [(4.5, 107.7, 0.65), (3.85, 105.8, 1.4), (3.75, 103, 1.6), (3.8, 99.5, 1.85), (3.65, 97.2, 1.75), (3.15, 94.6, 0.15), (3.7, 91.6, -1.6), (4.8, 89, -3.2), (3.6, 87.2, -3.7), (2.3, 85.6, -3.2)]
+RIGHT_URETER = [(4.3, 106.4, 1.05), (3.85, 104.9, 1.5), (3.75, 102, 1.7), (3.8, 99, 1.85), (3.65, 97.0, 1.75), (3.15, 94.6, 0.15), (3.7, 91.6, -1.6), (4.8, 89, -3.2), (3.6, 87.2, -3.7), (2.3, 85.6, -3.2)]      # laid out on the left, and mirrored
 
-CRURA = join(sweep([(1.65, 111.5, -1.2), (1.65, 116, -1.5), (1.6, 121.5, -2.2)], 1.85, 2.2), sweep([(-1.65, 111.5, -1.3), (-1.65, 116, -2.0), (-1.6, 121.5, -3.2)], 1.85, 2.2), k=0.1)      # the two pillars of the diaphragm, beside the spine: nothing here may run into them
+CRURA = join(sweep([(1.65, 111.5, -1.2), (1.65, 116, -1.5), (1.6, 121.5, -2.2)], 1.85, 2.6), sweep([(-1.65, 111.5, -1.3), (-1.65, 116, -2.0), (-1.7, 121.5, -3.2)], 1.9, 2.2), k=0.1)      # the two pillars of the diaphragm, beside the spine: nothing here may run into them
 def stomach():
     """one bent bag from the dome of the fundus to the pylorus, with the gullet's end let in at the side"""
     cardia = tube([(1.35, 121.0, 0.35), (1.95, 119.9, 1.05), (3.7, 118.7, 2.2)], [0.72, 0.95, 1.35])      # the way in
@@ -115,8 +116,12 @@ def pancreas():
 def gallbladder(): return sweep([(-5.25, 112.55, 7.2), (-4.85, 113.4, 6.55), (-4.2, 114.5, 5.55), (-3.55, 115.35, 4.65), (-3.25, 115.75, 4.15)], [1.05, 1.2, 1.0, 0.55, 0.28], [1.0, 1.1, 0.9, 0.5, 0.26], cap=0.85)
 
 def kidney():
-    points = [(5.1, 114.9, -2.35), (6.25, 112.9, -2.0), KIDNEY_MIDDLE, (6.85, 109.1, -1.45), (6.4, 107.4, -1.05)]
-    bean = sweep(points, [1.95, 2.45, 2.55, 2.5, 2.05], [1.35, 1.6, 1.68, 1.62, 1.4], side=KIDNEY_SIDE, power=2.15, cap=0.85)
+    """one bean: a squarish ellipsoid whose two poles are bent toward the hilum"""
+    long = unit((-1.2, 6.4, -0.8)); out = unit(KIDNEY_SIDE - (KIDNEY_SIDE @ long) * long); front = numpy.cross(out, long); half_wide, half_long, half_deep, bent, n = 2.55, 5.25, 1.65, 0.034, 2.25; middle = KIDNEY_MIDDLE + 0.25 * out
+    def f(p):
+        q = p - middle; v = q @ long; u, v, w = (q @ out + bent * v ** 2) / half_wide, v / half_long, (q @ front) / half_deep; g = numpy.maximum((numpy.abs(u) ** n + numpy.abs(v) ** n + numpy.abs(w) ** n) ** (1 / n), 1e-3)
+        du, dv, dw = [numpy.sign(c) * (numpy.abs(c) / g) ** (n - 1) for c in (u, v, w)]; du = du / half_wide; return (g - 1) / numpy.sqrt(du ** 2 + (dv / half_long + 2 * bent * v * half_long * du) ** 2 + (dw / half_deep) ** 2)
+    bean = Shape(f, middle - vec(5, 6, 4), middle + vec(4.5, 6, 4))
     axes = [KIDNEY_SIDE, (0, 1, 0), numpy.cross(KIDNEY_SIDE, (0, 1, 0))]
     dent = ellipsoid(KIDNEY_MIDDLE - 3.3 * KIDNEY_SIDE, (1.3, 2.3, 1.7), axes=axes); sinus = ellipsoid(KIDNEY_MIDDLE - 1.75 * KIDNEY_SIDE, (1.75, 1.85, 0.62), axes=axes)
     return bean.cut(dent, k=1.2).cut(sinus, k=0.3)
@@ -124,8 +129,8 @@ def ureter(line, drop=(0, 0, 0)):
     """the renal pelvis with its three calyces, and the ureter down to the bladder"""
     m, s = KIDNEY_MIDDLE + vec(drop), KIDNEY_SIDE; gate = m - 1.9 * s
     calyces = [cone(gate, m + vec(0, dy, 0) - out * s, 0.3, 0.22).join(cone(m + vec(0, dy, 0) - out * s, m + vec(0, dy * 1.18, 0) - (out - 0.35) * s, 0.22, 0.4), k=0.15) for dy, out in ((1.15, 0.85), (0.0, 0.6), (-1.15, 0.85))]
-    funnel = sweep([gate + 0.35 * s, m - 2.6 * s + vec(0, -0.3, 0), m - 3.0 * s + vec(0, -1.0, 0.2), m - 2.95 * s + vec(0, -2.0, 0.5)], [0.42, 0.62, 0.45, 0.2], [0.3, 0.38, 0.32, 0.2], side=(0, 1, 0))
-    return funnel.join(*calyces, k=0.25).join(tube([m - 2.95 * s + vec(0, -1.85, 0.45), *line], [0.2, 0.19, 0.2] + [0.18] * (len(line) - 2)), k=0.12)
+    funnel = sweep([gate + 0.35 * s, m - 2.6 * s + vec(0, -0.3, 0), m - 2.9 * s + vec(0, -1.0, 0.55), m - 2.95 * s + vec(0, -2.0, 0.85)], [0.42, 0.62, 0.45, 0.2], [0.3, 0.38, 0.32, 0.2], side=(0, 1, 0))
+    return funnel.join(*calyces, k=0.25).join(tube([m - 2.95 * s + vec(0, -1.85, 0.8), *line], [0.2, 0.19, 0.2] + [0.18] * (len(line) - 2)), k=0.12)
 
 def liver():
     """the whole liver, before its neighbours press into it"""
@@ -143,7 +148,7 @@ def liver():
 SPINE_BAY = pillow((2.9, 119.0, -3.4), (5.2, 10.0, 5.2), 2.6)    # the hollow of the liver's back for the spine, crura and gullet
 BACK_BAY = pillow((-0.5, 120.5, -0.9), (2.35, 11.0, 3.1), 2.3)     # and the groove behind the vena cava
 ROUND_LIGAMENT = sweep([(0.35, 114.2, 10.3), (0.35, 115.6, 9.6), (0.35, 117.2, 7.6)], [0.6, 0.45, 0.25])      # the notch between the lobes in the lower edge
-def caudate(): return join(sweep([(-0.1, 123.0, 2.6), (0.15, 120.6, 2.75), (0.0, 118.5, 2.95)], [1.25, 1.5, 1.35], [0.95, 1.1, 1.05], power=2.4), ellipsoid((0.45, 117.4, 3.1), (0.75, 1.0, 0.8)), cone((-0.6, 117.6, 3.4), (-2.6, 117.6, 3.3), 0.65, 0.4), k=0.6)   # with its papillary and caudate processes
+def caudate(): return join(sweep([(-0.1, 123.0, 2.75), (0.15, 120.6, 2.95), (0.0, 118.5, 3.0)], [1.25, 1.5, 1.35], [0.9, 0.95, 1.0], power=2.4), ellipsoid((0.45, 117.4, 3.1), (0.75, 1.0, 0.8)), cone((-0.6, 117.6, 3.4), (-2.6, 117.6, 3.3), 0.65, 0.4), k=0.6)   # with its papillary and caudate processes
 
 BILE = {   # each branch: its stem, then its twigs; every line starts where it joins the one before
     'Anterior superior tributary of right hepatic biliary tree': [[(-2.6, 117.6, 4.3), (-4.0, 118.6, 4.4), (-5.4, 120.2, 4.3), (-6.6, 122.2, 4.0)], [(-5.4, 120.2, 4.3), (-6.9, 120.7, 5.0), (-8.0, 121.4, 5.2)], [(-4.6, 119.2, 4.35), (-5.0, 120.9, 5.0), (-5.0, 122.4, 5.6)]],
@@ -180,9 +185,9 @@ ROOMS = [(5.2, 105, 5.5), (5.6, 100.5, 5.5), (-2.5, 103.2, 6), (-1.0, 98.5, 6), 
 START = [(4.0, 107.9, 3.6), (4.42, 107.62, 3.7)]; FINISH = [(-6.05, 96.4, 2.92), VALVE]
 BOWEL_RADIUS = [1.34, 1.27, 1.19, 1.12, 1.05]      # wide in the jejunum, narrow in the ileum
 def bowel_radius(share): return numpy.interp(share, numpy.linspace(0, 1, 5), BOWEL_RADIUS)
-ACROSS, UP = [0, 1.5, 3, 4.5, 6, 7.5, 9], [88, 92, 96, 100, 104, 108]      # the walls of the room: z for some distances from the middle and some heights
-BACK_WALL = RectBivariateSpline(UP, ACROSS, [[0.3, 0.3, 0.5, 2.6, 4.2, 4.2, 4.7], [0.8, 0.8, 1.2, 2.5, 2.9, 3.2, 4.2], [2.4, 2.4, 2.4, 2.4, 1.9, 1.2, 1.0], [3.9, 3.8, 2.9, 2.2, 0.9, 0.2, 0.2], [4.5, 4.4, 3.2, 2.1, 0.6, 0.3, 0.3], [4.6, 4.5, 3.6, 2.0, 0.7, 0.4, 0.4]], kx=2, ky=2)
-FRONT_WALL = RectBivariateSpline(UP, ACROSS, [[5.75, 5.6, 5.45, 4.5, 3.4, 2.8, 2.2], [7.0, 6.75, 6.6, 6.25, 5.1, 4.6, 4.0], [7.9, 7.7, 7.65, 7.45, 6.65, 5.85, 5.0], [8.45, 8.3, 8.25, 8.05, 7.6, 6.3, 5.2], [8.95, 8.65, 8.65, 8.45, 8.1, 6.6, 5.3], [9.5, 9.25, 9.2, 9.1, 8.8, 7.4, 6.4]], kx=2, ky=2)
+ACROSS, UP = [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5], [88, 92, 96, 100, 104, 108]      # the walls of the room: z for some distances from the middle and some heights
+BACK_WALL = RectBivariateSpline(UP, ACROSS, [[0.3, 0.3, 0.5, 2.6, 4.2, 4.2, 4.7, 4.7], [0.8, 0.8, 1.2, 2.5, 2.9, 3.2, 4.2, 4.2], [2.4, 2.4, 2.4, 2.4, 1.9, 1.2, 1.0, 1.0], [3.9, 3.8, 2.9, 2.2, 0.9, 0.2, 0.2, 0.2], [4.5, 4.4, 3.2, 2.1, 0.6, 0.3, 0.3, 0.3], [4.6, 4.5, 3.6, 2.0, 0.7, 0.4, 0.4, 0.4]], kx=2, ky=2)
+FRONT_WALL = RectBivariateSpline(UP, ACROSS, [[5.75, 5.6, 5.45, 4.5, 3.4, 2.8, 2.2, 1.6], [7.0, 6.75, 6.6, 5.95, 5.0, 4.5, 4.0, 3.4], [7.9, 7.7, 7.65, 7.45, 6.65, 5.85, 5.0, 4.3], [8.45, 8.3, 8.25, 8.05, 7.6, 6.3, 5.1, 3.7], [8.95, 8.65, 8.65, 8.45, 8.1, 6.55, 5.0, 2.9], [9.5, 9.25, 9.2, 9.1, 8.8, 7.4, 6.4, 5.0]], kx=2, ky=2)
 def back_wall(x, y): return BACK_WALL.ev(y, numpy.abs(x))        # spine, great vessels, psoas and iliacus behind, with the mesentery on them
 def front_wall(x, y): return FRONT_WALL.ev(y, numpy.abs(x))      # the muscles of the belly
 LOIN, LOIN_RADIUS = [(3.35, 106, -0.35), (4.25, 100.5, -0.25), (5.05, 95.5, 0.1), (5.55, 91.5, 1.7), (5.95, 88, 3.05)], [1.45, 1.75, 1.8, 1.42, 1.1]      # the psoas, on the left; mirrored for the right
@@ -190,6 +195,7 @@ def loins(): return [tube_points([(s * x, y, z) for x, y, z in LOIN], LOIN_RADIU
 def half_width(y): return numpy.interp(y, [88, 92, 96, 100, 108], [5.2, 6.9, 8.8, 9.4, 9.2])      # the frame of the colon, which the loops half cover
 FLOOR, CEILING = 88.35, 109.0                                   # the bladder below, the stomach and pancreas above
 HER_ORGANS = [((0, 86.6, -3.0), 1.1), ((0, 87.6, -1.5), 1.3), ((0, 88.6, -0.2), 2.0), *[((1.6 * s, 88.8, 0.2), 1.3) for s in (1, -1)], *[((4.6 * s, 88.3, -1.0), 1.5) for s in (1, -1)], *[((4.6 * s, 90.2, -0.3), 0.9) for s in (1, -1)]]      # balls where the womb and the ovaries lie: one coil serves both sexes
+HER_WOMB = join(ellipsoid((0, 88.75, 0.2), (2.6, 1.9, 2.0)), *[tube([(s * x, y, z) for x, y, z in line], r) for s in (1, -1) for line, r in (([(2.0, 89.1, 0.5), (3.65, 89.5, 0.85), (4.4, 89.65, 0.85), (5.0, 89.9, 0.6)], [0.4, 0.42, 0.47, 0.5]), ([(2.25, 88.75, 1.0), (3.4, 88.2, 1.9), (4.35, 87.95, 3.0), (4.75, 87.95, 4.3)], 0.25))], k=0.2)      # the top of the womb with its tubes and round ligaments: the loops lie on it
 def coil(longest=400, seed=131, turns=7000, tight=0.84, pull=0.06):
     random = numpy.random.default_rng(seed)
     still = [tube_points(COLON, COLON_RADIUS), tube_points(DUODENUM[:-2], 1.15), tube_points(APPENDIX, 0.42), tube_points(STOMACH, STOMACH_RADIUS), *loins()]
@@ -253,9 +259,9 @@ def add(body):
     # ---- kidneys, their caps and ureters
     left = kidney().cut(CRURA.grow(0.05), k=0.4); right = left.mirror().move(KIDNEY_SHIFT); 
     # the adrenals: the right a low pyramid on the top of its kidney, the left a half-moon along the inner upper edge; both hollowed by the kidney, with a groove down the front
-    pyramid = sweep([(-5.1, 113.8, -1.95), (-4.85, 114.7, -1.8), (-4.5, 115.6, -1.65), (-4.25, 116.3, -1.6)], [1.55, 1.45, 1.05, 0.5], [0.95, 0.85, 0.65, 0.42], side=(1, 0.2, -0.35), power=2.2, cap=0.8)
+    pyramid = sweep([(-5.35, 113.8, -1.95), (-5.1, 114.7, -1.8), (-4.75, 115.6, -1.65), (-4.5, 116.3, -1.6)], [1.55, 1.45, 1.05, 0.5], [0.95, 0.85, 0.65, 0.42], side=(1, 0.2, -0.35), power=2.2, cap=0.8)
     crescent = sweep([(4.25, 113.2, -0.35), (4.05, 114.3, -0.45), (4.05, 115.6, -0.95), (4.4, 116.7, -1.6), (5.0, 117.35, -2.15), (6.1, 117.2, -2.4)], [0.4, 0.62, 0.72, 0.72, 0.62, 0.36], [0.45, 0.95, 1.15, 1.1, 0.85, 0.4], side=(0.45, 0.1, 0.88), power=2.2, cap=0.8)
-    hat = pyramid.cut(right.grow(0.05), CRURA.grow(0.05), k=0.35).cut(tube([(-5.4, 114.3, -0.9), (-5.0, 114.7, -0.85), (-4.45, 115.5, -0.95)], [0.1, 0.16, 0.08]), k=0.25).rough(0.025, 0.75, 32).rough(0.02, 0.42, 33)
+    hat = pyramid.cut(right.grow(0.05), CRURA.grow(0.05), k=0.35).cut(tube([(-5.65, 114.3, -0.9), (-5.25, 114.7, -0.85), (-4.7, 115.5, -0.95)], [0.1, 0.16, 0.08]), k=0.25).rough(0.025, 0.75, 32).rough(0.02, 0.42, 33)
     moon = crescent.cut(left.grow(0.05), tummy.grow(0.05), CRURA.grow(0.05), k=0.35).cut(tube([(4.05, 113.8, 0.2), (3.95, 115.1, 0.0), (4.2, 116.4, -0.7), (5.0, 117.0, -1.35)], [0.08, 0.16, 0.16, 0.08]), k=0.25).rough(0.025, 0.75, 31).rough(0.02, 0.42, 34)
     organ('Left adrenal gland', moon, 'endocrine', 0.06); organ('Right adrenal gland', hat.cut(CAVA.grow(0.05)), 'endocrine', 0.06)
     organ('Left ureter', ureter(LEFT_URETER), 'urinary', 0.05)
@@ -263,7 +269,7 @@ def add(body):
     organ('Left kidney', left.cut(body.parts['Left ureter']['shape'].grow(0.03)), 'urinary'); organ('Right kidney', right.cut(twin.grow(0.03)), 'urinary')
 
     # ---- liver, gallbladder, ducts, pancreas
-    bag, gland, lobe = gallbladder(), pancreas(), caudate().cut(CAVA.grow(0.06), PORTAL.grow(0.05), CRURA.grow(0.05), k=0.15)
+    bag, gland, lobe = gallbladder(), pancreas(), caudate().keep(chest.below_diaphragm(0.42), k=0.3).cut(CAVA.grow(0.06), PORTAL.grow(0.05), CRURA.grow(0.05), k=0.15)
     gland = gland.cut(first.grow(0.05), left.grow(0.05), right.grow(0.05), tummy.grow(0.05), CAVA.grow(0.05), AORTA.grow(0.05), k=0.15); organ('Pancreas', whole(gland), voxel=0.08); organ('Gallbladder', bag.cut(tummy.grow(0.04), first.grow(0.04)), voxel=0.08)
     bed = liver().keep(chest.below_diaphragm(0.42), k=1.0).cut(CAVA.grow(0.08), bag.grow(0.05), tummy.grow(0.06), gullet.grow(0.2), first.grow(0.06), right.grow(0.08), hat.grow(0.05), pouch.grow(0.1), large.piece(cut(2), cut(9), pouches).grow(0.08), PORTAL.grow(0.05), k=0.35).cut(cone((-2.35, 117.05, 4.3), (-2.4, 116.2, 3.75), 0.28, 0.28), cone((-3.35, 116.1, 3.6), (-2.75, 115.6, 3.2), 0.24, 0.24))
     organ('Caudate lobe of liver', whole(lobe), voxel=0.1); bed = bed.cut(caudate().grow(0.08), k=0.1)
@@ -285,7 +291,7 @@ def add(body):
     organ('Pancreatic duct, accessory', tube([(-1.7, 111.2, 3.7), (-2.8, 111.5, 3.6), (-3.8, 111.6, 3.2), (-4.7, 111.5, 2.75)], [0.1, 0.11, 0.1, 0.09]), voxel=0.035)
 
     # ---- the folds that sling the bowel
-    behind = [*loins(), tube_points(AORTA_LINE, 1.0), tube_points(CAVA_LINE, 1.0), *[tube_points([p * [s, 1, 1] for p in map(vec, points)], 0.19) for s, points in ((1, LEFT_URETER), (-1, RIGHT_URETER))]]
+    behind = [*loins(), tube_points(AORTA_LINE, 1.0), tube_points(CAVA_LINE, 1.0), *[tube_points([p * [s, 1, 1] for p in map(vec, points)], 0.3) for s, points in ((1, LEFT_URETER), (-1, RIGHT_URETER))]]
     def behind_the_bowel(place, depth):   # the sheet gives way where a loop lies against it, but stays in front of the great vessels and the ureters
         def face(points, wide, side): out = numpy.hypot(*(points[:, :2] - place).T); near = out < 0.93 * wide; return points[near, 2] + side * numpy.sqrt(wide[near] ** 2 - out[near] ** 2)
         loops = face(line, bowel_radius(numpy.linspace(0, 1, len(line))) + 0.2, -1).min(initial=99); return max(min(depth, loops), *[face(points, wide + 0.2, 1).max(initial=-99) for points, wide in behind])
@@ -294,7 +300,7 @@ def add(body):
         t = k / 36; a, b = numpy.array([3.0, 107.2]) * (1 - t) + numpy.array([-5.2, 96.9]) * t, numpy.array([x, y]); ruffle = numpy.sin(k * 1.5)
         rows.append([(*q, behind_the_bowel(q, back_wall(q[0], q[1]) - 0.16 - 0.15 * s ** 2 * (1 + ruffle))) for s, q in ((s, a + (b - a) * (s + 0.05 * s * ruffle)) for s in numpy.linspace(0, 1, 11))])
     organ('Mesentery of small intestine', whole(sheet(rows, 0.24, along=110, across=200).cut(AORTA.grow(0.05), CAVA.grow(0.05), first.grow(0.04), large.piece(cut(11), cut(24), pouches).grow(0.05), pouch.grow(0.05), appendix.grow(0.03), left.grow(0.05), right.grow(0.05))), voxel=0.08)
-    round_it = [s.grow(0.03) for s in (left, right, large.piece(0, large.long, pouches), first, appendix, tummy, *[tube([(s * x, y, z) for x, y, z in LOIN], LOIN_RADIUS) for s in (1, -1)], body.parts['Mesentery of small intestine']['shape'])]      # it is pressed flat against what lies round it
+    round_it = [s.grow(0.03) for s in (HER_WOMB, left, right, *[body.parts[f'{n} ureter']['shape'] for n in ('Left', 'Right')], *[body.parts[f'Taenia {n}']['shape'] for n in ('libera', 'mesocolica', 'omentalis')], large.piece(0, large.long, pouches), first, appendix, tummy, *[tube([(s * x, y, z) for x, y, z in LOIN], LOIN_RADIUS) for s in (1, -1)], body.parts['Mesentery of small intestine']['shape'])]      # it is pressed flat against what lies round it
     ends = [0, *(L - 3.2) * numpy.arange(1, 6) / 6, L - 3.2, L]
     for k, name in enumerate(['Proximal part of jejunum', 'Middle part of jejunum', 'Distal part of jejunum', 'Proximal part of ileum', 'Middle part of ileum', 'Distal part of ileum', 'Ileocaecal junction']): organ(name, small.piece(ends[k] + (0.01 if k else 0), ends[k + 1] - (0.01 if k < 6 else 0), wave, press=True).cut(*round_it, k=0.2).keep(belly, k=0.8), voxel=0.12)
     across = large.piece(cut(5), cut(14), pouches); shelf = [[(-4.6, 110.6, 5.1), (-4.7, 110.2, 5.3), (-5.0, 109.9, 5.4)], [(-2.7, 110.7, 5.15), (-2.9, 110.2, 5.4), (-3.3, 109.6, 5.9)], [(0.1, 111.0, 4.5), (0.0, 110.2, 5.1), (0, 109.3, 6.1)], [(2.4, 111.75, 3.8), (2.9, 110.4, 4.4), (3.4, 109.6, 5.8)], [(4.8, 112.65, 2.1), (5.4, 111.0, 3.0), (6.2, 109.8, 4.9)], [(6.0, 113.0, 1.0), (7.0, 111.3, 1.5), (8.1, 110.2, 2.9)]]

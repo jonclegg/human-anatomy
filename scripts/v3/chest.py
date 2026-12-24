@@ -15,7 +15,7 @@ def DIAPHRAGM_DOME(x, z):
     def dome(top, middle, reach, drop, power):      # reach and drop: toward the midline, outward, forward, backward
         out = (x - middle[0]) * numpy.sign(middle[0] + 1e-9); a = (out / numpy.where(out < 0, reach[0], reach[1])) ** 2; b = ((z - middle[1]) / numpy.where(z > middle[1], reach[2], reach[3])) ** 2; far = a + b + 1e-9
         return top - (numpy.where(out < 0, drop[0], drop[1]) * a + numpy.where(z > middle[1], drop[2], drop[3]) * b) / far * far ** (power / 2)
-    right, left, middle = dome(126.0, (-6.1, 1.0), (5.9, 6.7, 9.2, 8.5), (6.0, 9.5, 4.4, 9.5), 3.0), dome(124.6, (7.2, 1.0), (6.4, 5.4, 8.8, 8.3), (5.0, 8.5, 3.6, 8.5), 3.0), dome(123.3, (0.7, 1.8), (9.0, 9.0, 8.4, 6.9), (3.0, 3.0, 2.3, 6.0), 3.0)
+    right, left, middle = dome(126.0, (-6.1, 1.0), (5.9, 6.7, 9.2, 8.5), (6.0, 9.5, 4.4, 9.5), 3.0), dome(124.1, (8.3, 1.0), (5.5, 4.4, 8.8, 8.3), (6.0, 8.5, 2.7, 8.5), 3.0), dome(122.9, (0.7, 1.8), (9.0, 9.0, 8.4, 6.9), (3.0, 3.0, 2.3, 6.0), 3.0)
     def higher(a, b, k=2.8): h = numpy.maximum(k - numpy.abs(a - b), 0) / k; return numpy.maximum(a, b) + h * h * k / 4
     return higher(higher(right, middle), left)
 def below_diaphragm(gap):
@@ -29,7 +29,7 @@ def above_diaphragm(gap):
 
 
 # ---- the room inside the ribs, level by level: height, half its width, how far it reaches in front and behind
-ROOM = [(144, 4.8, -0.8, -3.2), (141.5, 6.3, 0.8, -4.9), (139.5, 7.5, 2.1, -5.8), (138, 8.3, 3.25, -6.4), (136.5, 9.25, 4.6, -6.9), (134.7, 10.1, 5.85, -7.35), (133, 10.85, 6.85, -7.7), (131.5, 11.45, 7.7, -7.95), (129.5, 12.1, 8.6, -8.2), (125.5, 12.7, 9.5, -8.2), (121, 13.0, 9.8, -7.6), (117, 12.9, 9.2, -6.9), (113, 12.6, 8.4, -6.5)]
+ROOM = [(144, 4.8, -0.8, -3.2), (141.5, 6.3, 0.8, -4.9), (139.5, 7.5, 2.1, -5.8), (138, 8.3, 3.25, -6.4), (136.5, 9.25, 4.6, -6.9), (134.7, 10.1, 5.6, -7.35), (133, 10.85, 6.45, -7.7), (131.5, 11.45, 7.15, -7.95), (129.5, 12.1, 8.0, -8.2), (125.5, 12.7, 9.5, -8.2), (121, 13.0, 9.8, -7.35), (117, 12.9, 9.2, -6.65), (113, 12.6, 8.4, -6.5)]
 def chest_room():
     levels = numpy.array(ROOM); middle = [(0, y, (front + back) / 2) for y, _, front, back in ROOM]
     return sweep(middle, levels[:, 1], (levels[:, 2] - levels[:, 3]) / 2, power=[2, 2, 2, 2, 2, 2, 2, 2.05, 2.15, 2.3, 2.3, 2.3, 2.3], cap=0.2)
@@ -66,7 +66,7 @@ def lung(side):
     lower_edge = Shape(lambda p: (116.8 + 1.05 * numpy.logaddexp(0, (p[:, 2] - 4.2) * 2) / 2 - p[:, 1]) * 0.72, [-FAR] * 3, [FAR] * 3)      # its lower edge climbs toward the front
     own_side = half((0.75 * side, 0, 0), (-side, 0, 0))
     out = chest_room().keep(peak, k=1.4).keep(own_side, k=0.9).keep(above_diaphragm(0.05), k=0.35).keep(lower_edge, k=0.7).cut(between_the_lungs(side), k=0.8).cut(hollow_at_the_root(side), k=0.7)
-    if side > 0: out = out.cut(ellipsoid((2.0, 126.2, 9.4), (3.9, 4.4, 5.5)).join(ellipsoid((0.6, 121.5, 8.5), (3.5, 3.6, 5)), k=1.0), k=1.0)                                                        # the cardiac notch; the tongue below it is the lingula
+    if side > 0: out = out.cut(ellipsoid((2.0, 126.2, 9.4), (3.9, 4.4, 5.5)).join(ellipsoid((0.6, 121.5, 8.5), (3.5, 3.6, 5)), ellipsoid((0.9, 131.0, 7.5), (2.1, 4.6, 3.5)), ellipsoid((4.6, 120.3, 9.2), (3.4, 2.3, 3.0)), k=1.0), k=1.0)                                                        # the cardiac notch; the tongue below it is the lingula
     return out
 LUNGS = {1: lung(1), -1: lung(-1)}
 def slit(height, slant):
@@ -154,4 +154,4 @@ def add(body):
         earlier = [solid[n].grow(0.03) for n in solid if (solid[n].lo <= shape.hi).all() and (solid[n].hi >= shape.lo).all()]; solid[name] = beaded; part(name, beaded.cut(TRACHEA_OUTER.keep(half((0, 135.95, 0), (0, -1, 0))), *earlier), 0.055)
     for name, branches in bronchial_lines().items():
         tree = join(*[sweep(points, numpy.linspace(first ** 0.5, last ** 0.5, len(points)) ** 2, cap=0.7) for points, first, last in branches], k=0.1); part(name, tree.cut(*[solid[n] for n in solid if n == SEGMENTS[name][0]]), 0.05)
-    for name, shape in LOBES.items(): part(name, shape, 0.1)
+    for name, shape in LOBES.items(): part(name, shape.cut(*[solid[n].grow(0.05) for n in solid], k=0.2), 0.1)          # hollowed round the large bronchi at its root

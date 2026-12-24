@@ -7,8 +7,8 @@ from abdomen import pillow, whole
 
 
 # ---- the bladder and the urethra: one shape for each sex
-def bladder_his(): return join(ellipsoid((0, 85.5, -1.0), (3.65, 2.5, 2.75)), ellipsoid((0, 85.75, 0.9), (2.75, 1.85, 2.1)), k=1.2).join(cone((0, 86.2, 1.8), (0, 86.75, 3.95), 1.1, 0.22), k=1.0).join(cone((0, 84.0, -1.4), (0, 83.2, -1.5), 0.9, 0.45), k=0.9)
-def bladder_hers(): return join(ellipsoid((0, 84.85, 0.0), (3.35, 2.0, 2.05)), ellipsoid((0, 85.1, 1.1), (2.6, 1.6, 1.5)), k=1.0).join(cone((0, 85.5, 1.6), (0, 86.3, 2.9), 0.9, 0.2), k=0.9).join(cone((0, 83.5, 0.1), (0, 82.95, 0.2), 0.8, 0.4), k=0.8)
+def bladder_his(): return join(ellipsoid((0, 85.5, -1.0), (3.35, 2.5, 2.75)), ellipsoid((0, 85.75, 0.9), (2.75, 1.85, 2.1)), k=1.2).join(cone((0, 86.2, 1.8), (0, 86.75, 3.95), 1.1, 0.22), k=1.0).join(cone((0, 84.0, -1.4), (0, 83.2, -1.5), 0.9, 0.45), k=0.9)
+def bladder_hers(): return join(ellipsoid((0, 84.85, 0.0), (2.85, 2.0, 2.05)), ellipsoid((0, 85.2, 1.1), (2.5, 1.55, 1.5)), k=1.0).join(cone((0, 85.5, 1.6), (0, 86.3, 2.9), 0.9, 0.2), k=0.9).join(cone((0, 83.5, 0.1), (0, 82.95, 0.2), 0.8, 0.4), k=0.8)
 URETHRA_HIS = [(0, 83.2, -1.5), (0, 82.1, -1.55), (0, 81.0, -1.15), (0, 80.05, -0.65), (0, 79.95, 0.6), (0, 80.75, 2.4), (0, 81.2, 4.0), (0, 80.95, 5.55), (0, 79.95, 6.9), (0, 78.3, 7.9), (0, 76.5, 8.7), (0, 75.5, 9.2), (0, 74.85, 9.38)]
 URETHRA_HERS = [(0, 82.95, 0.15), (0, 81.6, 0.6), (0, 80.4, 0.95), (0, 79.3, 1.15)]
 def urethra_his(): return tube(URETHRA_HIS, [0.24, 0.28, 0.17, 0.24, 0.24, 0.19, 0.19, 0.19, 0.19, 0.19, 0.2, 0.25, 0.16])
@@ -30,7 +30,7 @@ def seminal():
     line = curve([(0.75, 83.35, -3.65), (1.5, 84.3, -4.15), (2.4, 85.1, -4.05), (3.35, 85.75, -3.4)], count=9)[0]; across = unit((-0.65, 0.76, 0))
     return join(*[ellipsoid(p + across * 0.2 * (-1) ** k * min(1, k / 2), (0.34 + 0.02 * min(k, 6), 0.42, 0.34)) for k, p in enumerate(line)], k=0.16).join(tube(line, [0.16, 0.3, 0.32, 0.24]), k=0.15).rough(0.02, 0.4, 52)
 TESTIS = ellipsoid((2.08, 74.1, 5.6), (1.08, 1.56, 1.2), axes=[(1, 0.05, 0), (-0.05, 1, 0.2), (0, -0.2, 1)])
-DEFERENT = [(2.25, 72.85, 4.35), (1.95, 73.0, 4.05), (1.75, 74.2, 3.95), (1.85, 76.5, 4.3), (2.0, 79.0, 4.95), (2.0, 81.6, 5.75), (2.1, 83.9, 6.25), (2.75, 85.6, 6.15), (3.9, 87.0, 5.55), (5.0, 88.2, 4.75), (5.5, 88.95, 3.75), (5.45, 89.0, 2.4), (5.25, 88.75, 0.6), (4.8, 88.3, -1.2), (4.0, 87.75, -2.6), (3.0, 87.1, -3.4), (2.0, 86.2, -3.9), (1.15, 85.2, -3.98), (0.62, 84.2, -3.85), (0.45, 83.55, -3.55)]
+DEFERENT = [(2.25, 72.85, 4.35), (1.95, 73.0, 4.05), (1.75, 74.2, 3.95), (1.85, 76.5, 4.3), (2.0, 79.0, 4.95), (2.0, 81.6, 5.75), (2.1, 83.9, 6.25), (2.75, 85.6, 6.15), (3.9, 87.0, 5.55), (4.75, 88.0, 4.95), (4.6, 88.1, 4.2), (4.3, 88.0, 2.9), (4.35, 87.95, 0.9), (4.4, 88.0, -1.0), (4.0, 87.75, -2.6), (3.0, 87.1, -3.4), (2.0, 86.2, -3.9), (1.15, 85.2, -3.98), (0.62, 84.2, -3.85), (0.45, 83.55, -3.55)]
 
 
 # ---- hers
@@ -38,7 +38,7 @@ WOMB = [(0, 86.05, -3.75), (0, 86.8, -3.35), (0, 87.5, -2.8), (0, 88.05, -2.1), 
 def womb(): return sweep(WOMB, [1.0, 1.2, 1.08, 1.2, 1.95, 2.45, 2.1], [0.85, 0.95, 0.9, 1.05, 1.4, 1.5, 1.2], power=2.1, cap=0.5)
 def womb_cavity(): return sweep([WOMB[2], WOMB[3], WOMB[4], (0, 88.95, -0.1), (0, 89.15, 0.5)], [0.16, 0.3, 0.75, 1.35, 1.5], [0.13] * 5, cap=0.2).join(tube(WOMB[:3], [0.14, 0.2, 0.14]), k=0.1)
 TUBE = [(2.3, 89.2, 0.55), (3.0, 89.35, 0.75), (3.65, 89.5, 0.85), (4.4, 89.65, 0.85), (5.0, 89.9, 0.6), (5.25, 90.25, 0.05), (5.15, 90.5, -0.5), (4.95, 90.4, -0.95), (4.75, 90.05, -1.3)]
-OVARY = ellipsoid((4.45, 88.2, -1.2), (0.7, 1.45, 0.92), axes=[(1, -0.1, 0.15), (0.12, 1, -0.1), (-0.15, 0.1, 1)])
+OVARY = ellipsoid((4.25, 88.35, -1.2), (0.68, 1.38, 0.92), axes=[(1, -0.1, 0.15), (0.12, 1, -0.1), (-0.15, 0.1, 1)])
 def funnel(out): return sweep(TUBE[6:], [0.4 + out, 0.5 + out, 0.8 + out], cap=0.05)
 def fringe():
     """the fimbriae: soft fingers round the mouth of the tube, the longest reaching the ovary"""
@@ -66,7 +66,14 @@ def inner_lip():
 CHEST = RectBivariateSpline([119, 122, 125, 128, 131, 134, 137], [1, 4, 7, 10, 13, 16], [[11.2, 11.0, 10.3, 8.6, 5.8, 2.0], [11.8, 12.0, 11.7, 10.3, 7.4, 3.4], [12.1, 12.3, 12.0, 10.8, 8.2, 4.4], [11.6, 11.8, 11.4, 10.2, 8.3, 5.0], [10.5, 10.8, 10.5, 9.3, 7.3, 4.6], [9.7, 9.9, 9.6, 8.6, 6.9, 4.6], [8.6, 8.8, 8.5, 7.7, 6.3, 4.4]], kx=3, ky=3)     # the front of the chest muscle: z for some heights and distances from the middle
 OUTWARD = unit((0.33, -0.06, 0.94))
 def behind_breast(gap): return Shape(lambda p: (CHEST.ev(numpy.clip(p[:, 1], 119, 137), numpy.clip(p[:, 0], 1, 16)) + gap - p[:, 2]) * 0.8, [-FAR] * 3, [FAR] * 3)
-def mound(): return join(ellipsoid((8.75, 127.6, 10.6), (4.75, 4.7, 4.9), axes=[(0.94, 0, -0.33), (0, 1, 0), (0.33, 0, 0.94)]), ellipsoid((8.9, 129.9, 10.0), (4.2, 4.2, 3.4), axes=[(0.94, 0, -0.33), (0, 1, 0), (0.33, 0, 0.94)]), k=2.0).join(ellipsoid((11.9, 130.6, 8.6), (2.2, 2.2, 1.8)), k=3.2)     # with its tail toward the armpit
+def mound():
+    """a teardrop laid on the chest muscle: a long gentle slope from the second rib, fullest low and outward, a round fold beneath, its upper outer part running on toward the armpit"""
+    def front(x, y):
+        up = y - 126.2; out = x - 8.9 - 0.2 * numpy.clip(up, 0, 9); far = numpy.hypot(out / numpy.where(out > 0, 6.6, 6.1), up / numpy.where(up > 0, 12.0, 5.7)); t = numpy.clip((up + 3) / 9, 0, 1); share = t * t * (3 - 2 * t)
+        return CHEST.ev(numpy.clip(y, 119, 137), numpy.clip(x, 1, 16)) + numpy.where(far < 1, 4.4 * (1 - far.clip(0, 1) ** 2) ** (0.75 + 0.7 * share), -1.5 * (far - 1))
+    def f(p):
+        x, y, z = p.T; e = 0.1; at = front(x, y); steep = numpy.hypot(front(x + e, y) - front(x - e, y), front(x, y + e) - front(x, y - e)) / (2 * e); return numpy.maximum((z - at) / numpy.sqrt(1 + steep.clip(0, 2.5) ** 2), at - 7.5 - z)
+    return Shape(f, (1.5, 118.5, 0.0), (17.0, 139.5, 17.5))
 def onto(shape, start, way, far=9.0):
     """where a line leaves a shape"""
     steps = numpy.linspace(0, far, 600); d = shape.f(vec(start) + steps[:, None] * unit(way)); return vec(start) + steps[numpy.argmax(d > 0)] * unit(way)
@@ -119,13 +126,13 @@ def add(body):
     fold = dict(hers, voxel=0.045); clear = [solid.grow(0.04), pipe_wall.grow(0.03), horn.grow(0.03), OVARY.grow(0.06)]
     hem = [(2.9, 88.45, 0.3), (3.6, 88.25, 0.2), (4.3, 88.2, 0.12), (5.0, 88.4, 0.05)]
     organ('Left mesosalpinx', whole(sheet([[(2.8, 89.2, 0.65), (3.6, 89.35, 0.8), (4.4, 89.4, 0.8), (5.1, 89.75, 0.5)], [(2.85, 88.85, 0.5), (3.6, 88.8, 0.5), (4.35, 88.8, 0.45), (5.05, 89.05, 0.3)], hem], 0.16, along=110, across=50).cut(*clear), 0.08), **fold)
-    wing = sheet([[(1.9, 88.35, 0.1), *[vec(p) - vec(0, 0.12, 0.02) for p in hem]], [(1.55, 87.6, -1.3), (2.6, 87.35, -1.2), (3.6, 87.15, -1.0), (4.5, 87.1, -0.9), (5.4, 87.4, -0.9)], [(1.2, 86.7, -2.7), (2.3, 86.3, -2.6), (3.4, 86.1, -2.6), (4.3, 86.1, -2.5), (5.3, 86.4, -2.4)]], 0.18, along=150, across=130)
+    wing = sheet([[(1.9, 88.35, 0.1), *[vec(p) - vec(0, 0.12, 0.02) for p in hem]], [(1.55, 87.6, -1.3), (2.6, 87.35, -1.2), (3.6, 87.15, -1.0), (4.1, 87.2, -0.9), (4.65, 87.6, -0.9)], [(1.2, 86.7, -2.7), (2.3, 86.3, -2.6), (3.3, 86.15, -2.6), (4.0, 86.2, -2.5), (4.5, 86.55, -2.4)]], 0.18, along=150, across=130)
     both('Broad ligament', whole(fit(wing.cut(*clear, sac_hers.grow(0.05), *[u.grow(0.04) for u in ureters[:1]]), bones(wing)), 0.08), **fold)
-    organ('Left mesovarium', whole(sheet([[(4.35, y, 0.02 + 0.1 * (y - 88.2)), (4.4, y + 0.03, -0.2), (4.45, y + 0.06, -0.6)] for y in (87.7, 88.15, 88.6)], 0.15, along=40, across=50).cut(OVARY.grow(0.03), wing.grow(0.02)), 0.08), **fold)
+    organ('Left mesovarium', whole(sheet([[(4.25, y, 0.02 + 0.1 * (y - 88.2)), (4.25, y + 0.03, -0.2), (4.25, y + 0.06, -0.6)] for y in (87.7, 88.15, 88.6)], 0.15, along=40, across=50).cut(OVARY.grow(0.03), wing.grow(0.02)), 0.08), **fold)
     organ('Left ovarian ligament', whole(tube([(2.15, 88.5, 0.05), (3.0, 87.7, -0.4), (3.8, 87.15, -0.85), (4.35, 86.95, -1.15)], [0.15, 0.12, 0.12, 0.14]).cut(solid.grow(0.03), OVARY.grow(0.03)), 0.045), **fold)
-    organ('Left suspensory ligament of ovary', whole(sweep([(4.5, 89.3, -1.2), (4.3, 90.4, -0.6), (4.65, 91.8, -0.1), (5.1, 93.2, 0.15)], [0.16, 0.2, 0.2, 0.26], [0.1, 0.12, 0.12, 0.14], side=(0, 0, 1)).cut(OVARY.grow(0.03), fringe().grow(0.03), funnel(0.03)), 0.045), **fold)
-    organ('Left round ligament of uterus', tube([(2.25, 88.75, 1.0), (3.4, 88.2, 1.9), (4.7, 88.05, 3.0), (5.35, 88.1, 4.1), (4.75, 87.6, 5.0), (3.5, 86.5, 5.75), (2.45, 85.2, 6.15), (1.95, 83.6, 6.05), (1.75, 82.2, 5.5)], [0.2, 0.17, 0.16, 0.16, 0.16, 0.16, 0.16, 0.14, 0.09]).cut(solid.grow(0.03), horn.grow(0.03)), **fold)
-    strands = [sweep([(0.95, 87.2 - 0.15 * k, -3.05 - 0.08 * k), (2.4, 86.95 - 0.28 * k, -3.0 - 0.06 * k), (4.0, 87.05 - 0.42 * k, -2.85 - 0.05 * k), (5.6 - 0.12 * (k - 1.5) ** 2, 87.5 - 0.58 * k, -2.5 - 0.1 * k)], [0.2, 0.18, 0.23, 0.17], [0.13, 0.1, 0.1, 0.09], side=(0, 1, 0), cap=0.9) for k in range(5)]      # a fan of fibres to the side wall
+    organ('Left suspensory ligament of ovary', whole(sweep([(4.5, 89.3, -1.2), (4.15, 90.4, -0.7), (3.85, 91.8, -0.3), (3.65, 93.0, 0.25)], [0.16, 0.2, 0.2, 0.26], [0.1, 0.12, 0.12, 0.14], side=(0, 0, 1)).cut(OVARY.grow(0.03), fringe().grow(0.03), funnel(0.03)), 0.045), **fold)
+    organ('Left round ligament of uterus', tube([(2.25, 88.75, 1.0), (3.4, 88.2, 1.9), (4.35, 87.95, 3.0), (4.75, 87.95, 4.3), (4.5, 87.5, 5.05), (3.5, 86.5, 5.75), (2.45, 85.2, 6.15), (1.95, 83.6, 6.05), (1.75, 82.2, 5.5)], [0.2, 0.17, 0.16, 0.16, 0.16, 0.16, 0.16, 0.14, 0.09]).cut(solid.grow(0.03), horn.grow(0.03)), **fold)
+    strands = [sweep([(0.95, 87.2 - 0.15 * k, -3.05 - 0.08 * k), (2.4, 86.95 - 0.28 * k, -3.0 - 0.06 * k), (3.8 - 0.04 * k, 87.05 - 0.25 * k, -2.85 - 0.05 * k), (4.6 - 0.07 * (k - 1.5) ** 2, 87.5 - 0.35 * k, -2.5 - 0.1 * k)], [0.2, 0.18, 0.23, 0.17], [0.13, 0.1, 0.1, 0.09], side=(0, 1, 0), cap=0.9) for k in range(5)]      # a fan of fibres to the side wall
     organ('Left cardinal ligament of uterus', whole(fit(join(*strands, k=0.12).cut(solid.grow(0.03), collar.grow(0.03), vault.grow(0.03), *[u.grow(0.05) for u in ureters[:1]]), bones(wing)), 0.06), **fold)
     organ('Left uterosacral ligament', fit(sweep([(1.0, 87.25, -3.7), (2.15, 87.9, -4.6), (2.65, 88.9, -5.6), (2.5, 90.0, -6.3)], [0.3, 0.3, 0.32, 0.4], [0.12, 0.12, 0.12, 0.12], side=(0, 1, 0)).cut(solid.grow(0.03), collar.grow(0.03), *rectum), bones(solid.grow(3))), **fold)
     organ('Uterovesical pouch', whole(sheet([[(x, 87.55 - 0.02 * x * x, -1.75), (x, 86.95 - 0.03 * x * x, -1.45), (x, 87.05 - 0.05 * x * x, -0.4), (x, 87.05 - 0.06 * x * x, 1.0), (x * 0.8, 86.75 - 0.06 * x * x, 2.1)] for x in (-2.6, -1.3, 0, 1.3, 2.6)], 0.16, along=130, across=150).keep(ellipsoid((0, 87, 0.1), (2.75, 3, 2.15)), k=0.1).cut(solid.grow(0.03), sac_hers.grow(0.03)), 0.08), **fold)
@@ -147,9 +154,9 @@ def add(body):
 
 
 def breast(body, organ):
-    more = dict(only='female', group='breast'); flesh = mound(); a = unit(numpy.cross((0, 1, 0), OUTWARD)); b = numpy.cross(OUTWARD, a); heart = vec(8.75, 127.6, 10.6)
+    more = dict(only='female', group='breast'); flesh = mound(); a = unit(numpy.cross((0, 1, 0), OUTWARD)); b = numpy.cross(OUTWARD, a); heart = vec(8.6, 126.4, 10.8)
     peak = onto(flesh, heart, OUTWARD); at = lambda deep, out, turn: peak - deep * OUTWARD + out * (numpy.cos(turn) * a + numpy.sin(turn) * b)
-    teat = cone(peak - 0.4 * OUTWARD, peak + 0.62 * OUTWARD, 0.6, 0.47).cut(*[ball(peak + 1.12 * OUTWARD + 0.22 * (numpy.cos(t) * a + numpy.sin(t) * b), 0.1) for t in numpy.arange(6) * numpy.pi / 3], k=0.08)
+    teat = cone(peak - 0.4 * OUTWARD, peak + 0.41 * OUTWARD, 0.6, 0.47).cut(*[ball(peak + 0.91 * OUTWARD + 0.22 * (numpy.cos(t) * a + numpy.sin(t) * b), 0.1) for t in numpy.arange(6) * numpy.pi / 3], k=0.08)
     reach = Shape(lambda p: numpy.linalg.norm(numpy.cross(p - peak, OUTWARD), axis=1) - 1.95, peak - 2.6, peak + 2.6)
     organ('Left areola', flesh.grow(0.08).cut(flesh.grow(-0.09)).keep(reach, k=0.12).cut(teat.grow(0.02)), **more); organ('Left nipple', teat, **more, voxel=0.04)
     organ('Left areolar tubercles', join(*[ball(onto(flesh, heart, at(0, 1.35 + 0.12 * numpy.sin(5 * k), 2 * numpy.pi * k / 11) - heart) + 0.05 * OUTWARD, 0.115) for k in range(11)]).cut(flesh.grow(0.07)), **more, voxel=0.03)

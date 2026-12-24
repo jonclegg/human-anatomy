@@ -920,12 +920,12 @@ test.describe('anatomy', () => {
     test.skip(testInfo.project.name !== 'chromium', 'geometry, checked once');
     await open(page, { sex: 'female' });
     const waist = await model(page, () => {
-      const m = window.bodyModel, skin = m.findPart('Skin'), points = m.points(skin), height = m.size('skin').y;
+      const m = window.bodyModel, skin = m.findPart('Skin'), points = m.points(skin, Infinity), height = m.size('skin').y;
       /* the narrowest trunk width between the hips and the ribs, and the depth there. Her forearms hang beside her
          waist: the trunk is the run of points through the midline with no gap of 3 cm across. */
       let best = null;
       for (let y = 0.56 * height; y <= 0.66 * height; y += 0.5) {
-        const across = points.filter(p => Math.abs(p[1] - y) < 1.5).sort((a, b) => a[0] - b[0]);   // the hook samples about 2,000 of the skin's points
+        const across = points.filter(p => Math.abs(p[1] - y) < 1.5).sort((a, b) => a[0] - b[0]);   // versions 1 and 2 give about 2,000 of the skin's points, version 3 all of them: it has few where the skin is smooth
         const start = across.findIndex(p => p[0] >= 0);
         if (start < 1) continue;
         let low = start - 1, high = start;

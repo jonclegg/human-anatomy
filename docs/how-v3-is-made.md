@@ -24,7 +24,7 @@ The body is measured in centimetres, with the feet at height 0, his left toward 
 
 ## Her body
 
-Parts that are only hers (her pelvic organs, breasts, skin, face and hair) are modelled for her. Everything else is the same model as his, carried to her proportions by `female.py`: a table of widths, depths and heights for a woman 163 cm tall, with one smooth change of shape through the whole body, so parts that fit in him fit in her.
+Parts that are only hers (her pelvic organs, breasts, skin, face and hair) are modelled for her. Everything else is the same model as his, carried to her proportions by `female.py`: a table of widths, depths and heights for a woman about 160 cm tall, with one smooth change of shape through the whole body, so parts that fit in him fit in her.
 
 ## What the atlases were used for
 

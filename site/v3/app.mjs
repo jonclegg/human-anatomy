@@ -2180,13 +2180,13 @@ window.bodyModel = {
     const p = V(...(part.anchor || part.centre)).project(camera);
     return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height, inFront: p.z < 1 };
   },
-  /* up to ~2000 vertices of a part, in the model frame (cm) */
-  points(index) {
+  /* a part's vertices, in the model frame (cm): about `most` of them */
+  points(index, most = 2000) {
     const part = body.parts[index], record = body.layers[part.layer];
     if (!record?.group) return [];
     const geometry = record.pick.geometry, position = geometry.attributes.position, ids = geometry.attributes._part, out = [];
     for (let k = 0; k < position.count; k++) if (ids.getX(k) === index) out.push([position.getX(k), position.getY(k), position.getZ(k)]);
-    const stride = Math.max(1, Math.floor(out.length / 2000));
+    const stride = Math.max(1, Math.floor(out.length / most));
     return out.filter((_, k) => k % stride === 0);
   },
   /* the box (cm) around an entry's parts, all of them or one side's */

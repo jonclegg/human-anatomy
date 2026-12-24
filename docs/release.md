@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, PR, what changed for people using the site, and what an operator must do and what it costs.
 
+## 2026-12-24 · Version 3: bodies that are all our own models (PRLINK)
+
+- **For users:** nothing changes until it is deployed. Version 3 (`site/v3/`) is the same website with a new man and woman. Every bone, muscle, organ, vessel, nerve, the skin, hair and clothes is our own model, written in code. No scan or downloaded model is part of it, so every shape can be corrected here.
+- **Different from version 2:** there is no pubic hair part. The heart, eyes, face, hands and feet are new. Each part's notes say how its shape was made.
+- **Still open:** nobody with medical training has reviewed it. Small faults we know of: some vessels run up to 9 mm into the muscle or bowel beside them, his neck is about as wide as his jaw, and the skin over the hamstrings shows a soft edge. The narration that had no recording in version 2 still has none.
+- **For operators:** to publish it, deploy `site/v3/` in place of `site/v2/`; to roll back, deploy `site/v2/` again. Hosting cost does not change. [How version 3 is made](how-v3-is-made.md) has the build steps. A full build of one body takes about 35 minutes on a 32-core machine. Making it used two AWS spot instances (c7a.8xlarge, about $0.65 an hour) for about COST.
+
 ## 2026-12-22 · Version 2: new bodies built from one atlas ([#6](https://github.com/jonclegg/human-anatomy/pull/6))
 
 - **For users:** anatomy.wooten-labs.com now shows version 2 (`site/v2/`). It is the same website with new female and male bodies. His body comes from one atlas and is not stretched; hers is his body reshaped, with every bone kept whole and settled at its joints, plus scanned female organs. Tendon and cartilage are now drawn paler than the muscle and bone they belong to.

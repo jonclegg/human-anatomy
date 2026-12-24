@@ -470,7 +470,7 @@ controls.within = () => {
   if (!body) return null;
   const about = body.around || body;   // a region's parts, or the body's
   if (inView.for !== about) {
-    const parts = body.around ? [...body.around.own, ...body.around.context].map(index => body.parts[index]) : body.parts.filter(part => part.layer === 'skin');
+    const parts = body.around ? [...body.around.own, ...body.around.context].map(index => body.parts[index]) : body.parts.filter(part => part.name === 'Skin');   // not the hair, which stands above it
     if (!parts.length) return null;
     inView.box.makeEmpty();
     for (const part of parts) inView.box.expandByPoint(new THREE.Vector3(...part.min)).expandByPoint(new THREE.Vector3(...part.max));

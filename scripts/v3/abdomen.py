@@ -1,6 +1,6 @@
 # The organs of the abdomen: the gut from gullet to rectum, liver, bile ducts, pancreas, kidneys and ureters, and the hormone
 # glands wherever they lie. The bladder and the urethra are in pelvis.py, since they differ between the sexes.
-# The coils of the small bowel are laid by a rule (coil, below): python scripts/v3/abdomen.py <file> works out such a coil afresh; the one in use is kept as abdomen_coil.txt,
+# The coils of the small bowel are laid by a rule (coil, below): python scripts/v3/abdomen.py <file> works out such a coil afresh, and <file> clear moves the loops of the one in use off the iliac vessels; the one in use is kept as abdomen_coil.txt,
 # in which one long straight loop across the front was afterwards bent into waves.
 import os, sys
 import numpy
@@ -192,14 +192,19 @@ def back_wall(x, y): return BACK_WALL.ev(y, numpy.abs(x))        # spine, great 
 def front_wall(x, y): return FRONT_WALL.ev(y, numpy.abs(x))      # the muscles of the belly
 LOIN, LOIN_RADIUS = [(3.35, 106, -0.35), (4.25, 100.5, -0.25), (5.05, 95.5, 0.1), (5.55, 91.5, 1.7), (5.95, 88, 3.05)], [1.45, 1.75, 1.8, 1.42, 1.1]      # the psoas, on the left; mirrored for the right
 def loins(): return [tube_points([(s * x, y, z) for x, y, z in LOIN], LOIN_RADIUS) for s in (1, -1)]
+ILIAC_LINES = [([(3.0, 98.2, 1.2), (3.04, 95.4, 0.85), (3.28, 93.85, 1.1), (3.54, 92.7, 1.6), (3.87, 91.4, 2.45), (4.33, 90.25, 3.4), (4.76, 88.9, 4.1), (4.94, 87.5, 4.5)], 0.46), ([(2.87, 97.5, 0.5), (2.5, 96.4, 0.1), (2.8, 94.9, -0.2), (3.2, 93.4, -0.05), (3.45, 92.0, 0.5), (3.58, 90.8, 1.4), (3.75, 89.7, 2.5), (3.94, 88.5, 3.5), (3.93, 87.3, 4.3)], 0.5)]      # the external iliac artery and vein of the left, down to the groin
+def iliacs(): return [tube_points([(s * x, y, z) for x, y, z in points], wide) for s in (1, -1) for points, wide in ILIAC_LINES]
 def half_width(y): return numpy.interp(y, [88, 92, 96, 100, 108], [5.2, 6.9, 8.8, 9.4, 9.2])      # the frame of the colon, which the loops half cover
 FLOOR, CEILING = 88.35, 109.0                                   # the bladder below, the stomach and pancreas above
 HER_ORGANS = [((0, 86.6, -3.0), 1.1), ((0, 87.6, -1.5), 1.3), ((0, 88.6, -0.2), 2.0), *[((1.6 * s, 88.8, 0.2), 1.3) for s in (1, -1)], *[((4.6 * s, 88.3, -1.0), 1.5) for s in (1, -1)], *[((4.6 * s, 90.2, -0.3), 0.9) for s in (1, -1)]]      # balls where the womb and the ovaries lie: one coil serves both sexes
 HER_WOMB = join(ellipsoid((0, 88.75, 0.2), (2.6, 1.9, 2.0)), *[tube([(s * x, y, z) for x, y, z in line], r) for s in (1, -1) for line, r in (([(2.0, 89.1, 0.5), (3.65, 89.5, 0.85), (4.4, 89.65, 0.85), (5.0, 89.9, 0.6)], [0.4, 0.42, 0.47, 0.5]), ([(2.25, 88.75, 1.0), (3.4, 88.2, 1.9), (4.35, 87.95, 3.0), (4.75, 87.95, 4.3)], 0.25))], k=0.2)      # the top of the womb with its tubes and round ligaments: the loops lie on it
+def round_the_bowel():
+    """what the loops lie against, as balls: their middles and half-widths"""
+    still = [tube_points(COLON, COLON_RADIUS), tube_points(DUODENUM[:-2], 1.15), tube_points(APPENDIX, 0.42), tube_points(STOMACH, STOMACH_RADIUS), *loins(), *iliacs()]
+    return numpy.vstack([p for p, _ in still] + [numpy.array([p for p, _ in HER_ORGANS], float)]), numpy.concatenate([r for _, r in still] + [[r for _, r in HER_ORGANS]])
 def coil(longest=400, seed=131, turns=7000, tight=0.84, pull=0.06):
     random = numpy.random.default_rng(seed)
-    still = [tube_points(COLON, COLON_RADIUS), tube_points(DUODENUM[:-2], 1.15), tube_points(APPENDIX, 0.42), tube_points(STOMACH, STOMACH_RADIUS), *loins()]
-    others = numpy.vstack([p for p, _ in still] + [numpy.array([p for p, _ in HER_ORGANS], float)]); thick = numpy.concatenate([r for _, r in still] + [[r for _, r in HER_ORGANS]]); rest = cKDTree(others)
+    others, thick = round_the_bowel(); rest = cKDTree(others)
     def free(p, r): dist, near = rest.query(p, k=8); return ((dist - thick[near]).min(1) > r) & (p[:, 2] - back_wall(p[:, 0], p[:, 1]) > r) & (front_wall(p[:, 0], p[:, 1]) - p[:, 2] > r) & (half_width(p[:, 1]) - numpy.abs(p[:, 0]) > r) & (p[:, 1] - FLOOR > r) & (p[:, 1] < 107.6)
     grid = numpy.stack(numpy.meshgrid(numpy.arange(-9.5, 9.6, 0.45), numpy.arange(88, 108, 0.45), numpy.arange(0, 9.6, 0.45), indexing='ij'), -1).reshape(-1, 3); room, clear = grid[free(grid, 0.05)], grid[free(grid, 1.0)]
     # places spread evenly through the room, shared out among its six parts, and one path through them all, short and without sharp turns
@@ -217,26 +222,32 @@ def coil(longest=400, seed=131, turns=7000, tight=0.84, pull=0.06):
         else: trial.insert(j, trial.pop(i))
         worse = cost(trial, i, j) - cost(path, i, j)
         if worse < 0 or random.random() < numpy.exp(-worse / (1.5 * (1 - t / 45000) ** 2 + 1e-3)): path = trial
-    # then the line is let settle: it keeps its length, holds its loops apart, bends no tighter than a bowel can, and is drawn into the gaps
-    line = curve([START[0], *stops[path], FINISH[1]], count=int(longest / 0.5))[0]; n = len(line); step = longest / (n - 1); r = bowel_radius(numpy.linspace(0, 1, n)); row = numpy.arange(n); sample = room[random.choice(len(room), 3500, replace=False)]
+    line = curve([START[0], *stops[path], FINISH[1]], count=int(longest / 0.5))[0]; return settle(line, turns, tight, pull, room[random.choice(len(room), 3500, replace=False)], random)
+def settle(line, turns, tight=0.84, pull=0.0, sample=None, random=None, loose=1.0):
+    """the line let settle: it keeps its length, holds its loops apart and clear of what lies round them, and bends no tighter than a bowel can. sample: places in the room, into whose gaps it is drawn by pull. loose: how freely each point of it may move, 0 to 1"""
+    others, thick = round_the_bowel(); rest = cKDTree(others); n = len(line); step = numpy.linalg.norm(numpy.diff(line, axis=0), axis=1).mean(); r = bowel_radius(numpy.linspace(0, 1, n)); row = numpy.arange(n)
     for turn in range(turns):
-        apart = tight * min(1, 0.7 + 0.5 * turn / turns); push = numpy.zeros_like(line)
+        before = line; apart = tight * min(1, 0.7 + 0.5 * turn / turns); push = numpy.zeros_like(line)
         i, j = cKDTree(line).query_pairs(2.8 * apart, output_type='ndarray').T; far = (j - i) * step > 3.6; i, j = i[far], j[far]; d = line[i] - line[j]; g = numpy.linalg.norm(d, axis=1); short = (r[i] + r[j]) * apart - g; hit = short > 0; i, j = i[hit], j[hit]; by = (0.45 * short[hit] / numpy.maximum(g[hit], 1e-3))[:, None] * d[hit]
         for c in range(3): push[:, c] = numpy.bincount(i, by[:, c], n) - numpy.bincount(j, by[:, c], n)
         push /= numpy.maximum(numpy.bincount(i, minlength=n) + numpy.bincount(j, minlength=n), 1)[:, None] ** 0.6
         for k in (2, 3, 4, 5): chord = line[2 * k:] - line[:-2 * k]; g = numpy.linalg.norm(chord, axis=1); round_ = 1.18 * r[k:-k]; by = (0.25 * numpy.maximum(2 * round_ * numpy.sin(numpy.minimum(k * step / round_, numpy.pi / 2)) - g, 0) / numpy.maximum(g, 1e-3))[:, None] * chord; push[2 * k:] += by; push[:-2 * k] -= by
         dist, near = rest.query(line, k=6); lack = thick[near] + r[:, None] * 0.93 - dist; worst = lack.argmax(1); over = lack[row, worst]; push += numpy.where(over > 0, 1.0 * over / numpy.maximum(dist[row, worst], 1e-3), 0)[:, None] * (line - others[near[row, worst]])
         push[:, 2] += 0.5 * (numpy.maximum(back_wall(line[:, 0], line[:, 1]) + 0.9 * r - line[:, 2], 0) - numpy.maximum(line[:, 2] - front_wall(line[:, 0], line[:, 1]) + r, 0)); push[:, 1] += 0.5 * numpy.maximum(FLOOR + r - line[:, 1], 0) - 0.5 * numpy.maximum(line[:, 1] + r - CEILING, 0); push[:, 0] -= 0.5 * numpy.sign(line[:, 0]) * numpy.maximum(numpy.abs(line[:, 0]) + 0.95 * r - half_width(line[:, 1]), 0)
-        if turn < 0.8 * turns:
+        if sample is not None and turn < 0.8 * turns:
             if turn % 8 == 0:
                 dist, near = cKDTree(line).query(sample); gap = dist - r[near]; empty = gap > 0.25; near = near[empty]; by = numpy.minimum(gap[empty], 1.5)[:, None] * (sample[empty] - line[near]) / dist[empty][:, None]; draw = numpy.stack([numpy.bincount(near, by[:, c], n) for c in range(3)], 1) / numpy.maximum(numpy.bincount(near, minlength=n), 1)[:, None]
                 for _ in range(3): draw[1:-1] = (draw[:-2] + 2 * draw[1:-1] + draw[2:]) / 4
             push += pull * draw
-        if turn < 0.3 * turns: push += random.normal(0, 0.03, line.shape)
+        if random and turn < 0.3 * turns: push += random.normal(0, 0.03, line.shape)
         line = line + numpy.clip(push, -0.12, 0.12)
         for _ in range(4): seg = numpy.diff(line, axis=0); g = numpy.linalg.norm(seg, axis=1); by = (0.35 * (g - step) / numpy.maximum(g, 1e-3))[:, None] * seg; line[:-1] += by; line[1:] -= by; line[0], line[1], line[-1], line[-2] = *START, FINISH[1], FINISH[0]
-        line[2:-2] += 0.15 * (0.5 * (line[1:-3] + line[3:-1]) - line[2:-2])
+        line[2:-2] += 0.15 * (0.5 * (line[1:-3] + line[3:-1]) - line[2:-2]); line = before + loose * (line - before)
     return line
+def clear_of_iliacs(line, turns=300, reach=14):
+    """the line with only the loops that run into the iliac vessels moved off them: those points and their neighbours, up to reach away along it"""
+    middles, wide = (numpy.concatenate(part) for part in zip(*iliacs())); near, i = cKDTree(middles).query(line); hit = numpy.flatnonzero(near < wide[i] + bowel_radius(numpy.linspace(0, 1, len(line))))
+    away = numpy.abs(numpy.arange(len(line))[:, None] - hit).min(1); return settle(line, turns, loose=numpy.clip(1.5 * (1 - away / reach), 0, 1)[:, None])
 def tube_points(points, radius): line, s, _ = curve(points, step=0.4); return line, spread(radius, stations(points) if numpy.size(radius) == len(points) else None, s)
 
 
@@ -299,7 +310,7 @@ def add(body):
         t = k / 36; a, b = numpy.array([3.0, 107.2]) * (1 - t) + numpy.array([-5.2, 96.9]) * t, numpy.array([x, y]); ruffle = numpy.sin(k * 1.5)
         rows.append([(*q, behind_the_bowel(q, back_wall(q[0], q[1]) - 0.16 - 0.15 * s ** 2 * (1 + ruffle))) for s, q in ((s, a + (b - a) * (s + 0.05 * s * ruffle)) for s in numpy.linspace(0, 1, 11))])
     organ('Mesentery of small intestine', whole(sheet(rows, 0.24, along=110, across=200).cut(AORTA.grow(0.05), CAVA.grow(0.05), first.grow(0.04), large.piece(cut(11), cut(24), pouches).grow(0.05), pouch.grow(0.05), appendix.grow(0.03), left.grow(0.05), right.grow(0.05))), voxel=0.08)
-    round_it = [s.grow(0.03) for s in (HER_WOMB, left, right, *[body.parts[f'{n} ureter']['shape'] for n in ('Left', 'Right')], *[body.parts[f'Taenia {n}']['shape'] for n in ('libera', 'mesocolica', 'omentalis')], large.piece(0, large.long, pouches), first, appendix, tummy, *[tube([(s * x, y, z) for x, y, z in LOIN], LOIN_RADIUS) for s in (1, -1)], body.parts['Mesentery of small intestine']['shape'])]      # it is pressed flat against what lies round it
+    round_it = [s.grow(0.03) for s in (HER_WOMB, left, right, *[body.parts[f'{n} ureter']['shape'] for n in ('Left', 'Right')], *[body.parts[f'Taenia {n}']['shape'] for n in ('libera', 'mesocolica', 'omentalis')], large.piece(0, large.long, pouches), first, appendix, tummy, *[tube([(s * x, y, z) for x, y, z in points], wide) for s in (1, -1) for points, wide in ((LOIN, LOIN_RADIUS), *ILIAC_LINES)], body.parts['Mesentery of small intestine']['shape'])]      # it is pressed flat against what lies round it
     ends = [0, *(L - 3.2) * numpy.arange(1, 6) / 6, L - 3.2, L]
     for k, name in enumerate(['Proximal part of jejunum', 'Middle part of jejunum', 'Distal part of jejunum', 'Proximal part of ileum', 'Middle part of ileum', 'Distal part of ileum', 'Ileocaecal junction']): organ(name, small.piece(ends[k] + (0.01 if k else 0), ends[k + 1] - (0.01 if k < 6 else 0), wave, press=True).cut(*round_it, k=0.2).keep(belly, k=0.8), voxel=0.12)
     across = large.piece(cut(5), cut(14), pouches); shelf = [[(-4.6, 110.6, 5.1), (-4.7, 110.2, 5.3), (-5.0, 109.9, 5.4)], [(-2.7, 110.7, 5.15), (-2.9, 110.2, 5.4), (-3.3, 109.6, 5.9)], [(0.1, 111.0, 4.5), (0.0, 110.2, 5.1), (0, 109.3, 6.1)], [(2.4, 111.75, 3.8), (2.9, 110.4, 4.4), (3.4, 109.6, 5.8)], [(4.8, 112.65, 2.1), (5.4, 111.0, 3.0), (6.2, 109.8, 4.9)], [(6.0, 113.0, 1.0), (7.0, 111.3, 1.5), (8.1, 110.2, 2.9)]]
@@ -322,4 +333,4 @@ def glands(body, organ):
 
 
 if __name__ == '__main__':
-    numpy.savetxt(sys.argv[1], coil(), fmt='%.2f')
+    numpy.savetxt(sys.argv[1], clear_of_iliacs(numpy.loadtxt(COIL)) if 'clear' in sys.argv[2:] else coil(), fmt='%.2f')

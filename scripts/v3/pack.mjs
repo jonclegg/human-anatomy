@@ -27,7 +27,13 @@ function simplified({ entry, positions, indices, marks }, limit) {
   for (let t = 0; t < marks.length; t++) for (let c = 0; c < 3; c++) { pale[indices[3 * t + c]] += marks[t]; around[indices[3 * t + c]]++; }
   for (let v = 0; v < pale.length; v++) pale[v] /= around[v] || 1;
   const size = Math.hypot(...entry.max.map((value, c) => value - entry.min[c])), error = Math.min(limit ?? ERROR[entry.layer], SHARE * size + 0.0005);
-  const [kept] = MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, pale, 1, [0.12], null, Math.min(36, indices.length), error, ['ErrorAbsolute']);
+  /* the face keeps twice the detail of the rest of the skin: the simplifier is shown a body whose head, from 85 to 90 % of the height up, is twice as large */
+  let measured = positions;
+  if (entry.name === 'Skin') {
+    measured = positions.slice();
+    for (let v = 0; v < measured.length; v += 3) { const up = Math.min(1, Math.max(0, (positions[v + 1] / entry.max[1] - 0.85) / 0.05)), scale = 1 + up * up * (3 - 2 * up); for (let c = 0; c < 3; c++) measured[v + c] *= scale; }
+  }
+  const [kept] = MeshoptSimplifier.simplifyWithAttributes(indices, measured, 3, pale, 1, [0.12], null, Math.min(36, indices.length), error, ['ErrorAbsolute']);
   const triangles = kept.length ? kept : indices, normal = normals({ positions, indices });
   const slot = new Map(), points = [], pointNormals = [], tones = [], drawn = new Uint32Array(triangles.length);
   for (let t = 0; t < triangles.length; t += 3) {
@@ -60,7 +66,7 @@ for (const sex of only ? [only] : ['male', 'female']) {
     console.log(`${sex} ${layer}: ${pieces[layer].length} structures, ${triangles} triangles, ${(glb.byteLength / 1024).toFixed(0)} KB`);
   }));
   writeFileSync(new URL('parts.json', out), JSON.stringify({ sex, height, files: Object.fromEntries(LAYERS.map(layer => [layer, files[layer]])), parts }));
-  const garments = open(`${source}/${sex}-clothing`).map(structure => { const { positions, indices } = simplified(structure.read(), 0.03); return { name: structure.entry.name, positions, indices, colours: Array.from({ length: positions.length / 3 }, () => linear(structure.entry.colour)).flat() }; });
+  const garments = open(`${source}/${sex}-clothing`).map(structure => { const { positions, indices } = simplified(structure.read(), 0.018); return { name: structure.entry.name, positions, indices, colours: Array.from({ length: positions.length / 3 }, () => linear(structure.entry.colour)).flat() }; });
   console.log(`${sex} clothing: ${await writeClothing(garments, new URL('clothing.glb', out))}`);
   console.log(`${sex}: ${parts.length} structures, ${height} cm tall`);
 }

@@ -90,7 +90,8 @@ class Trees:
         self.lines, self.lumps, self.body, self.limb = {}, {}, body, False          # limb: from here on the nerves keep between the muscles
         soft = {'lung': chest.LUNGS[1], 'other lung': chest.LUNGS[-1], 'heart': heart.SOLID_HEART, 'arch': heart.ARCH_OUTER, 'aorta': heart.AORTA_OUTER, 'pulmonary': heart.TRUNK_OUTER, 'windpipe': chest.TRACHEA_OUTER, 'belly aorta': abdomen.AORTA, 'eyeball': ball(EYE, GLOBE + 0.03)}
         for name in body.present(('Left kidney', 'Right kidney', 'Oesophagus', 'Stomach', 'Hypothalamus', 'Left cerebral peduncle')): soft[name] = body.parts[name]['shape']
-        soft['Liver'] = join(*[body.parts[name]['shape'] for name in body.present(('Caudate lobe of liver', *[f'Hepatovenous segment {k}' for k in ('II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII')]))])
+        liver = [body.parts[name]['shape'] for name in body.present(('Caudate lobe of liver', *[f'Hepatovenous segment {k}' for k in ('II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII')]))]
+        if liver: soft['Liver'] = join(*liver)          # (none in a build without the abdomen)
         self.obstacles = {**body.bones, **soft}; self.muscles = {name: part['shape'] for name, part in body.parts.items() if part['layer'] == 'muscles' and not re.search('fascia|bursa|retinac|sheath|tract', name, re.I)}
 
     def around(self, points, free, reach=0.7, among=None):

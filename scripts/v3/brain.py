@@ -389,7 +389,7 @@ def dura():
         if near.any(): sleeve[near] = sleeves.f(numpy.stack([numpy.abs(p[near, 0]), p[near, 1], p[near, 2]], 1))
         d = _smooth_min(d, sleeve, 0.2); return numpy.maximum(numpy.maximum(d, -d - 0.12), numpy.abs(over) - 0.4)
     return Shape(f, low - (0.8, 0, 0), high + (0.8, 0, 0)).keep(CORD_TOP).keep(half((0, 105.5, -2.45), (0, -1, 0)))
-CAUDA = [(112.6, 110.35, (1.75, 109.9, -2.1)), (112.2, 106.95, (1.9, 106.4, -1.7)), (111.9, 103.3, (2.05, 102.7, -1.65)), (111.5, 99.95, (2.4, 99.2, -2.0)), (111.2, 96.55, (3.1, 95.6, -2.4)),
+CAUDA = [(112.6, 110.6, (1.7, 110.15, -2.1)), (112.2, 107.5, (1.7, 107.0, -2.1)), (111.9, 104.35, (1.8, 103.8, -2.15)), (111.5, 101.0, (1.85, 100.4, -2.1)), (111.2, 98.0, (2.1, 97.3, -2.5)),
          (110.9, 94.0, (2.25, 93.0, -3.9)), (110.6, 92.0, (1.85, 91.1, -5.6)), (110.4, 90.2, (1.55, 89.4, -6.95)), (110.2, 89.0, (1.3, 88.0, -7.75))]      # where each root (L1 to S4) leaves the cord, where it turns out of the canal, and its end in the gap
 def cauda():
     """the roots that run on down below the end of the cord, leaving in pairs, and the thread that ties the cord to the tail bone"""

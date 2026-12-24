@@ -315,11 +315,18 @@ def hyoid():
     small = sweep([(1.2, 150.2, 3.0), (1.33, 150.6, 2.75), (1.4, 150.95, 2.6)], [0.2, 0.14, 0.09])
     return both(join(body, great, k=0.2).join(small, k=0.12).cut(ellipsoid((0.45, 149.85, 3.05), (0.6, 0.4, 0.17)), k=0.15)).rough(0.01, 0.5, 43)
 def nose_cartilages():
-    side = BRIDGE.cut(BRIDGE.grow(-0.17)).keep(region(lambda p: p[:, 1] - 157.42, lambda p: 0.13 - p[:, 0], lambda p: 156.15 - 0.35 * (p[:, 2] - 9.5) - p[:, 1], lambda p: 8.45 + 0.4 * (157.4 - p[:, 1]) - p[:, 2], lo=(0, 155.2, 8.2), hi=(1.5, 157.6, 11.7)))
-    band = lambda p: numpy.max([p[:, 1] - 156.05 + 0.35 * (p[:, 2] - 9.5), 155.4 - 0.12 * (p[:, 2] - 9.0) - p[:, 1], 0.12 - p[:, 0], 8.75 - p[:, 2]], 0)
-    wing = BRIDGE.grow(0.03).cut(BRIDGE.grow(-0.15)).keep(Shape(true(band).f, (0, 154.8, 8.6), (1.6, 156.4, 11.8)), k=0.15)
-    wing = wing.join(sweep([(0.2, 155.75, 11.2), (0.19, 155.3, 11.05), (0.18, 155.05, 10.5), (0.2, 154.95, 9.9), (0.27, 154.95, 9.3)], [0.24, 0.22, 0.2, 0.18, 0.14], 0.075, side=[(0, 0.3, -1), (0, 0.6, -0.8), (0, 1, -0.2), (0, 1, 0), (0, 1, 0)], cap=0.6), k=0.12)
-    wall = upright([(8.05, 158.0), (8.7, 158.45), (9.7, 157.6), (10.6, 156.7), (11.2, 156.0), (11.05, 155.5), (10.0, 155.4), (8.6, 155.5), (8.05, 155.75), (7.55, 156.4)], 0.1)
+    """the gristle that carries the nose below its bones, more than 1 mm under the skin of both faces (face.py): the side plates, the wings and the wall between"""
+    # a side plate: from the lower edge of the nasal bone down to the wing, its inner edge along the septum, its outer edge at the opening in the skull
+    side = sheet([[(-0.12, 158.0, 9.74), (0.34, 157.92, 9.62), (0.66, 157.8, 9.22), (0.9, 157.68, 8.6), (1.0, 157.6, 8.1)], [(-0.1, 157.42, 10.24), (0.4, 157.34, 10.04), (0.78, 157.24, 9.55), (1.04, 157.14, 8.9), (1.16, 157.1, 8.3)],
+                  [(-0.1, 156.85, 10.7), (0.42, 156.78, 10.46), (0.86, 156.72, 9.9), (1.17, 156.68, 9.1), (1.28, 156.66, 8.4)], [(-0.08, 156.3, 11.12), (0.38, 156.24, 10.92), (0.86, 156.2, 10.25), (1.22, 156.2, 9.3), (1.36, 156.2, 8.5)], [(-0.08, 155.85, 11.36), (0.32, 155.8, 11.2), (0.8, 155.78, 10.5), (1.22, 155.78, 9.5), (1.4, 155.78, 8.6)]], 0.14, along=90, across=90)
+    side = side.keep(upright([(10.0, 158.0), (11.6, 156.6), (11.25, 156.15), (10.95, 156.3), (10.45, 156.54), (9.8, 156.62), (9.2, 156.46), (8.85, 156.42), (8.62, 156.75), (8.72, 157.2), (9.0, 157.5), (9.4, 157.8)], 1.6), k=0.09).keep(half((0.09, 0, 0), (-1, 0, 0)), k=0.05)
+    # a wing: one curled leaf. The inner limb runs up the pillar between the nostrils, turns over at the tip in a dome, and the broad outer limb arches back over the nostril
+    middle = [(0.18, 155.06, 9.6), (0.145, 155.25, 10.2), (0.15, 155.54, 10.8), (0.31, 155.93, 11.3), (0.66, 156.05, 11.08), (0.97, 156.08, 10.6), (1.24, 156.07, 10.05), (1.42, 156.06, 9.5), (1.5, 156.04, 9.15)]
+    across = [(0.3, 1, 0), (0, 1, -0.3), (0, 0.6, -0.8), (0, 0.9, -0.45), (-0.15, 1, -0.3), (-0.3, 1, -0.15), (-0.2, 1, 0), (-0.1, 1, 0), (0, 1, 0)]
+    wing = sweep(middle, [0.11, 0.14, 0.17, 0.23, 0.34, 0.38, 0.37, 0.31, 0.2], [0.06, 0.055, 0.06, 0.085, 0.085, 0.08, 0.075, 0.07, 0.06], side=across, power=2.3, step=0.04).join(ellipsoid((0.4, 155.95, 11.2), (0.25, 0.26, 0.15), axes=[(1, 0, -0.5), (0, 1, 0), (0.5, 0, 1)]), k=0.12)
+    for place, size, back in (((1.58, 155.9, 8.72), (0.06, 0.21, 0.19), middle[-1]), ((1.7, 155.62, 8.4), (0.055, 0.16, 0.15), (1.58, 155.9, 8.72))):      # the minor cartilages behind it, on a thread of tissue
+        wing = wing.join(ellipsoid(place, size, axes=[(1, 0, 0.3), (0, 1, 0), (-0.3, 0, 1)]), cone(back, place, 0.055, 0.055), k=0.12)
+    wall = upright([(8.05, 158.0), (8.7, 158.4), (9.6, 157.72), (10.12, 157.42), (10.52, 156.98), (10.95, 156.5), (11.16, 156.12), (11.0, 155.82), (10.5, 155.55), (9.6, 155.43), (8.6, 155.5), (8.05, 155.75), (7.55, 156.4)], 0.08)
     return side, wing, wall
 
 
@@ -335,7 +342,7 @@ def add(body):
         for name, shape in row.items():
             b(f'Left {jaw} {name} tooth', shape, 'teeth', voxel=0.04)
     side, wing, wall = nose_cartilages()
-    c('Left lateral nasal cartilage', side, voxel=0.045); c('Left major alar cartilage', wing.cut(wall.grow(0.02)), voxel=0.04); c('Septal nasal cartilage', wall.cut(NASAL_BONES.grow(0.03)), voxel=0.045)
+    c('Left lateral nasal cartilage', side.cut(wall.grow(0.01), join(NASAL_BONES, body.bones['Left maxilla'], k=0.25).grow(0.02)), voxel=0.035); c('Left major alar cartilage', wing.cut(wall.grow(0.02), side.grow(0.02), body.bones['Left maxilla'].grow(0.02)), voxel=0.03); c('Septal nasal cartilage', wall.cut(NASAL_BONES.grow(0.03), body.bones['Ethmoid'].grow(0.02)), voxel=0.045)
 
     temple, jaw = body.bones['Left temporal bone'], body.bones['Mandible']; joint = 'jointCapsules'
     disc_ = ellipsoid(JAW_JOINT + (0.05, 0.28, 0.02), (0.98, 0.5, 0.68), axes=[(1, 0, 0.25), (0, 1, 0), (-0.25, 0, 1)]).cut(CONDYLE.grow(0.06)).keep(JAW_SOCKET.grow(-0.04)).keep(half(JAW_JOINT + (0, 0.05, 0), (0, -1, 0)))

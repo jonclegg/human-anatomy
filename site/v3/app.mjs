@@ -1273,7 +1273,7 @@ function sheetContent() {
 }
 /* A new issue on GitHub about one part, with its name and the body it is in already written */
 const ISSUES = 'https://github.com/jonclegg/human-anatomy/issues/new';
-const fixLink = name => `${ISSUES}?${new URLSearchParams({ title: `Fix: ${name}`, body: `Part: ${name} (Human Anatomy, ${state.sex} body)\n\nWhat is wrong:\n\nWhat is right, with a source:\n` })}`;
+const fixLink = name => `${ISSUES}?${new URLSearchParams({ title: `Fix: ${name}`, body: `Part: ${name} (Opus 5.6 Anatomy, ${state.sex} body)\n\nWhat is wrong:\n\nWhat is right, with a source:\n` })}`;
 /* Next and Previous, each named for the part it leads to (the numbered parts, in order). The way back up (to the
    region, or on the whole body to the layer) is at the top of the sheet, where it is always in sight. */
 function partNav(at) {

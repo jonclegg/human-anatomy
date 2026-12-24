@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Human Anatomy · Wooten Labs</title>
+<title>Opus 5.6 Anatomy · Wooten Labs</title>
 <meta name="description" content="An interactive 3D guide to the whole human body, male and female: the skeleton, the muscles, the organs, the vessels and the nerves, from Wooten Labs.">
 <!-- what a shared link shows (Slack, iMessage, X, LinkedIn); the picture is taken by scripts/body/readme-shots.mjs -->
-<link rel="canonical" href="https://anatomy.wooten-labs.com/">
+<link rel="canonical" href="https://wooten-labs.com/opus56-anatomy/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Wooten Labs">
-<meta property="og:url" content="https://anatomy.wooten-labs.com/">
-<meta property="og:title" content="Human Anatomy: the whole body in 3D, male and female">
-<meta property="og:description" content="The whole human body in 3D, male and female, in your browser: peel it from skin to skeleton, open the heart, the eye or the knee, and watch them work. A first open-source draft, built with AI models.">
-<meta property="og:image" content="https://anatomy.wooten-labs.com/img/share.png">
+<meta property="og:url" content="https://wooten-labs.com/opus56-anatomy/">
+<meta property="og:title" content="Opus 5.6 Anatomy: a whole human body modelled by an AI">
+<meta property="og:description" content="The whole human body in 3D, male and female, in your browser: peel it from skin to skeleton, open the heart, the eye or the knee, and watch them work. Claude Opus 5.6 wrote every shape in code, as a test of what it can model. It has mistakes.">
+<meta property="og:image" content="https://wooten-labs.com/opus56-anatomy/img/share.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -313,7 +313,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 <section class="viewer" id="viewer" aria-label="Interactive 3D model">
   <header class="bar">
     <nav class="trail" aria-label="Where you are">
-      <h1><button type="button" class="home" id="homeBtn">Human Anatomy</button></h1>
+      <h1><button type="button" class="home" id="homeBtn">Opus 5.6 Anatomy</button></h1>
       <span id="crumbs"></span>
     </nav>
     <div class="finder" id="finder" role="search">
@@ -330,7 +330,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
     <button type="button" class="contents-btn" id="contentsBtn" aria-expanded="false" aria-controls="contents">Contents</button>
     <div class="about">
       <a class="github" href="https://github.com/jonclegg/human-anatomy" target="_blank" rel="noopener" aria-label="This project on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
-      <details class="draft" id="draft"><summary aria-label="About these models">*</summary><p>These models are a first open-source draft, built with AI, and they are not perfect: shapes, positions and names can be wrong. <a href="https://github.com/jonclegg/human-anatomy" target="_blank" rel="noopener">Report a mistake or reuse the work on GitHub</a>.</p></details>
+      <details class="draft" id="draft"><summary aria-label="About these models">*</summary><p>Claude Opus 5.6 modelled everything here in code, as a test of what it can do. The result is not perfect: shapes, positions and names can be wrong. <a href="https://github.com/jonclegg/human-anatomy" target="_blank" rel="noopener">Report a mistake or reuse the work on GitHub</a>.</p></details>
     </div>
   </header>
 
@@ -417,7 +417,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
         <p>Most names, places and sizes were checked against open models: Z-Anatomy (<a href="https://www.z-anatomy.com">z-anatomy.com</a>) and BodyParts3D (<a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">dbarchive.biosciencedbc.jp</a>), and for the female organs and skin the Human Reference Atlas (<a href="https://humanatlas.io/3d-reference-library">humanatlas.io</a>) and MakeHuman (<a href="https://github.com/makehumancommunity/makehuman">makehumancommunity/makehuman</a>).</p>
         <p>The female body has her own organs, skin and proportions. The parts she shares with the male body are the same models, shaped to a young adult woman's build.</p>
         <p>Measurements from Gray's Anatomy (42nd ed.), Standring 2020, Moore's Clinically Oriented Anatomy, and published studies (some named in a part's details).</p>
-        <p>A first draft, built largely with AI models. It will have mistakes. Bodies vary widely. Not medical advice.</p>
+        <p>Claude Opus 5.6 made the models, as a test of what it can do. They have mistakes, and nobody with medical training has checked them. Bodies vary widely. Not medical advice.</p>
         <p>Open source: the code, the text and the 3D models are MIT, so use them for anything. Source: <a href="https://github.com/jonclegg/human-anatomy">github.com/jonclegg/human-anatomy</a>. To report a mistake, use the link under any part, or open an issue. Pull requests are welcome.</p>
       </section>
     </div>

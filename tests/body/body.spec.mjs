@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { VERSION, ENTRIES, SHOWN_WHEN_CHOSEN, REGIONS, DETAILS, STORIES, MOTIONS, NARRATION, SILENT } from './site.mjs';
+import { VERSION, NAME, ENTRIES, SHOWN_WHEN_CHOSEN, REGIONS, DETAILS, STORIES, MOTIONS, NARRATION, SILENT } from './site.mjs';
 
 /* the tests turn the sound on: it plays, but silently, so a test run is never heard on the machine it runs on */
 test.beforeEach(async ({ page }) => {
@@ -756,7 +756,7 @@ test.describe('navigation', () => {
     await page.keyboard.press('Enter');
     await settle(page);
     expect(await place(page)).toMatchObject({ region: 'heart', entry: 'heartMitralValve' });
-    await expect(page.locator('.trail')).toHaveText(/^\s*Human Anatomy\s*›Heart›Mitral valve\s*$/);
+    await expect(page.locator('.trail')).toHaveText(new RegExp(`^\\s*${NAME}\\s*›Heart›Mitral valve\\s*$`));
     await page.locator('#homeBtn').click();
     await settle(page);
     expect(await place(page)).toEqual({ region: null, view: 'body', entry: null, story: null, contents: false });

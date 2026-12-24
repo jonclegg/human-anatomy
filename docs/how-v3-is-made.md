@@ -28,7 +28,7 @@ Parts that are only hers (her pelvic organs, breasts, skin, face and hair) are m
 
 ## What the atlases were used for
 
-Names, positions and sizes were checked against [Z-Anatomy](https://www.z-anatomy.com) and [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), and pictures of ours were laid beside pictures of theirs to see what was wrong. No shape was traced, sampled or fitted from their meshes, and nothing in `scripts/v3/` reads them except the checks (`compare.py`, `look.py`).
+Names, positions and sizes were checked against [Z-Anatomy](https://www.z-anatomy.com) and [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), and pictures and cross-sections of ours were laid beside theirs to see what was wrong. A distance between two bones was measured in theirs to check ours. No shape was traced, sampled or fitted from their meshes, and nothing in `scripts/v3/` reads them except the checks (`compare.py`, `look.py`).
 
 ## How accurate is it?
 

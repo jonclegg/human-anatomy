@@ -60,7 +60,7 @@ def face(sex, ear=None):
     muzzle = ellipsoid((0, 153.0, 6.6), (2.9, 2.6, 2.65)); head = head.join(muzzle, k=1.6).cut(groove, k=0.3).join(upper, lower, k=0.28).cut(line, k=0.1).cut(under, k=0.6)
     if ear is not None: head = head.join(ear.grow(0.05), k=0.25)
     if not man: head = head.scale((0.965, 1.0, 0.985), about=(0, 158, 0))
-    neck = sweep([(0, 154.5, -2.4), (0, 149, -1.9), (0, 144.5, -2.4), (0, 141.5, -3.0)], [5.7, 5.5, 5.8, 7.2] if man else [4.9, 4.7, 5.2, 6.8], [5.6, 5.5, 5.4, 5.0] if man else [5.0, 4.9, 5.0, 4.8], cap=0.2)
+    neck = sweep([(0, 157.5, -2.6), (0, 153, -2.3), (0, 149, -1.9), (0, 144.5, -2.4), (0, 141.5, -3.0)], [4.2, 5.4, 5.5, 5.8, 7.2] if man else [3.7, 4.7, 4.7, 5.2, 6.8], [4.2, 5.4, 5.5, 5.4, 5.0] if man else [3.8, 4.8, 4.9, 5.0, 4.8], cap=0.7)
     return head.join(neck, k=2.9)
 
 
@@ -92,13 +92,19 @@ def skin(store, sex, extra=None):
         if e['layer'] == 'skin' or e['group'] in ('senses',) and not re.search('eyeball|sclera', e['name'], re.I) or e['group'] == 'reproductive' and re.search('labi|clitor|vestib|prepuce|penis|testis|epididym|scrot|glans|cavernos|spongios', e['name'], re.I): continue
         points = store.mesh(e)[0]; points = points[::max(1, len(points) // 60000)]; arm = e['group'] in ('arm', 'hand') and not re.search('scapul|supraspin|infraspin|subscap|teres|latiss|clavic', e['name'], re.I); groups['arm' if arm else 'trunk'].append(points)
     cloud = numpy.vstack(groups['trunk']); arms = numpy.vstack(groups['arm']) if groups['arm'] else cloud[:0]; k = 1.0 if man else 0.935; crotch = 79.5 * k
+    # what lies inside the modelled fingers and toes is left out of the wrap, which would web them together
+    def free(points):
+        for digit in (extra or [])[1:]:
+            near = outside(points, digit.lo, digit.hi) <= 0; hit = near.copy(); hit[near] = digit.f(points[near]) < 0.1; points = points[~hit]
+        return points
+    cloud, arms = free(cloud), free(arms)
     outward = (numpy.abs(cloud[:, 0]) > (15.2 if man else 13.6)) & (cloud[:, 1] < 131 * k) & (cloud[:, 1] > 60 * k); arms = numpy.vstack([arms, cloud[outward]]); cloud = cloud[~outward]
     leg = cloud[(cloud[:, 1] < crotch + 4) & (cloud[:, 0] > 0.0)]; trunk = cloud[cloud[:, 1] > crotch - 3]; thick = fat_of(sex); fat = lambda x, y, z: thick(x, y / k, z)
     def piece(points, reach, margin=5): return grid_shape(*wrap(points, reach, fat, points.min(0) - margin, points.max(0) + margin))
     trunk = trunk[trunk[:, 1] < 152 * k]; arm = arms[arms[:, 0] > 0]; body = piece(trunk, 3.2); limb = piece(leg, 2.2)
     both = limb.keep(half((0.12, 0, 0), (-1, 0, 0)), k=0.3); body = body.join(both, k=1.6).join(both.mirror(), k=1.6)
     if len(arm): one = piece(arm, 1.6); body = body.join(one, k=1.8).join(one.mirror(), k=1.8)
-    if extra: body = body.join(*extra, k=1.2)
+    if extra: body = body.join(extra[0], k=1.2).join(*extra[1:], k=0.55)
     return body
 
 

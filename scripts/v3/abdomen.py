@@ -151,10 +151,11 @@ ROUND_LIGAMENT = sweep([(0.35, 114.2, 10.3), (0.35, 115.6, 9.6), (0.35, 117.2, 7
 def caudate(): return join(sweep([(-0.1, 123.0, 2.75), (0.15, 120.6, 2.95), (0.0, 118.5, 3.0)], [1.25, 1.5, 1.35], [0.9, 0.95, 1.0], power=2.4), ellipsoid((0.45, 117.4, 3.1), (0.75, 1.0, 0.8)), cone((-0.6, 117.6, 3.4), (-2.6, 117.6, 3.3), 0.65, 0.4), k=0.6)   # with its papillary and caudate processes
 
 BILE = {   # each branch: its stem, then its twigs; every line starts where it joins the one before
-    'Anterior superior tributary of right hepatic biliary tree': [[(-2.6, 117.6, 4.3), (-4.0, 118.6, 4.4), (-5.4, 120.2, 4.3), (-6.6, 122.2, 4.0)], [(-5.4, 120.2, 4.3), (-6.9, 120.7, 5.0), (-8.0, 121.4, 5.2)], [(-4.6, 119.2, 4.35), (-5.0, 120.9, 5.0), (-5.0, 122.4, 5.6)]],
+    'Anterior superior tributary of right hepatic biliary tree': [[(-2.95, 117.8, 4.3), (-4.0, 118.6, 4.4), (-5.4, 120.2, 4.3), (-6.6, 122.2, 4.0)], [(-5.4, 120.2, 4.3), (-6.9, 120.7, 5.0), (-8.0, 121.4, 5.2)], [(-4.6, 119.2, 4.35), (-5.0, 120.9, 5.0), (-5.0, 122.4, 5.6)]],
     'Anterior inferior tributary of right hepatic biliary tree': [[(-3.7, 118.35, 4.4), (-5.4, 117.8, 5.4), (-6.9, 116.7, 6.4), (-8.0, 115.2, 6.9)], [(-6.2, 117.3, 5.9), (-6.6, 118.4, 6.9), (-7.3, 119.3, 7.5)], [(-6.2, 117.3, 5.9), (-7.6, 117.3, 5.7), (-8.9, 116.9, 5.4)]],
-    'Posterior superior tributary of right hepatic biliary tree': [[(-3.1, 117.6, 3.9), (-4.8, 118.0, 2.6), (-6.2, 118.9, 0.6), (-7.2, 120.2, -1.6), (-7.7, 121.0, -3.4)], [(-6.2, 118.9, 0.6), (-8.0, 119.2, 0.2), (-9.4, 119.8, -0.4)], [(-6.9, 119.8, -0.9), (-6.0, 120.9, -2.4), (-5.4, 121.5, -3.4)]],
+    'Posterior superior tributary of right hepatic biliary tree': [[(-2.95, 117.8, 4.2), (-3.4, 117.7, 3.7), (-4.8, 118.0, 2.6), (-6.2, 118.9, 0.6), (-7.2, 120.2, -1.6), (-7.7, 121.0, -3.4)], [(-6.2, 118.9, 0.6), (-8.0, 119.2, 0.2), (-9.4, 119.8, -0.4)], [(-6.9, 119.8, -0.9), (-6.0, 120.9, -2.4), (-5.4, 121.5, -3.4)]],
     'Posterior inferior tributary of right hepatic biliary tree': [[(-4.5, 117.9, 2.85), (-6.3, 117.0, 2.4), (-8.0, 115.6, 2.3), (-9.5, 113.6, 2.7)], [(-7.4, 116.2, 2.35), (-8.9, 116.6, 1.0), (-10.0, 116.6, -0.4)], [(-8.0, 115.6, 2.3), (-8.9, 114.6, 1.2), (-9.8, 113.8, 0.4)]],
+    'Right hepatic duct': [[(-2.35, 117.0, 4.3), (-2.6, 117.5, 4.32), (-2.95, 117.8, 4.27)]],
     'Left hepatic duct': [[(-2.35, 117.0, 4.3), (-2.0, 117.9, 4.9), (-0.9, 118.8, 5.5), (0.7, 119.5, 5.9)]],
     'Medial inferior tributary of left hepatic biliary tree': [[(-0.4, 119.05, 5.65), (-0.9, 118.4, 7.0), (-1.4, 117.3, 8.2), (-1.8, 116.3, 8.9)], [(-0.9, 118.4, 7.0), (-2.1, 118.0, 7.8), (-3.0, 117.3, 8.2)]],
     'Medial superior tributary of left hepatic biliary tree': [[(-0.9, 118.8, 5.5), (-1.4, 120.1, 6.0), (-1.9, 121.5, 6.6), (-2.2, 122.8, 7.0)], [(-1.4, 120.1, 6.0), (-0.9, 121.2, 7.0), (-0.4, 122.0, 7.9)]],
@@ -283,7 +284,7 @@ def add(body):
         for h in sides: piece = piece.keep(h.grow(-0.03), k=0.12)
         organ(f'Hepatovenous segment {name}', whole(piece), voxel=0.1)
     within = chest.below_diaphragm(0.75)     # the finest twigs end under the surface
-    for name, lines in BILE.items(): organ(name, whole(branches(lines, 0.17 if name == 'Left hepatic duct' else 0.13).keep(within), 0.05), voxel=0.04)
+    for name, lines in BILE.items(): organ(name, whole(branches(lines, 0.17 if name.endswith('hepatic duct') else 0.13).keep(within), 0.05), voxel=0.04)
     organ('Common hepatic duct', tube([(-2.35, 117.05, 4.3), (-2.4, 116.2, 3.75), (-2.5, 115.3, 3.0)], [0.22, 0.24, 0.25]), voxel=0.04)
     organ('Cystic duct', tube([(-3.25, 115.8, 4.05), (-3.35, 116.1, 3.6), (-3.0, 115.95, 3.35), (-2.75, 115.6, 3.2), (-2.55, 115.3, 3.0)], [0.17, 0.14, 0.17, 0.14, 0.16]), voxel=0.04)
     organ('Common bile duct', tube([(-2.52, 115.25, 2.95), (-2.95, 114.0, 1.85), (-3.45, 112.4, 1.55), (-3.95, 110.8, 1.6), (-4.75, 109.6, 1.95)], [0.27, 0.27, 0.26, 0.24, 0.18]), voxel=0.05)

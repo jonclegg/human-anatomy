@@ -1,6 +1,6 @@
 // Packs the bodies built by build.py and skin.py into the files the page loads: one GLB a layer, parts.json and clothing.glb.
 // Usage: node scripts/v3/pack.mjs <build folder> site/v3/data/ [male|female]
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { LAYERS, regionOf } from '../body/systems.mjs';
@@ -12,12 +12,13 @@ const [source, target, only] = process.argv.slice(2);
 await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true;   // simplifying by a second quantity (the tendon marks) is one
 
 /* how far the drawn surface may lie from the full one, cm: at most this, and no more than a share of the structure's own size, so that a small part keeps its shape */
-const ERROR = { skeleton: 0.02, muscles: 0.03, organs: 0.02, vessels: 0.012, nerves: 0.02, skin: 0.026 }, SHARE = 0.0028;
+const ERROR = { skeleton: 0.02, muscles: 0.03, organs: 0.02, vessels: 0.02, nerves: 0.02, skin: 0.026 }, SHARE = 0.0028;
 
+/* a body's structures, each read from the file only when it is worked on: a whole body is over 2 GB */
 function open(stem) {
-  const index = JSON.parse(readFileSync(`${stem}.json`, 'utf8')), data = readFileSync(`${stem}.bin`);
-  const take = (Kind, start, count) => new Kind(data.buffer.slice(data.byteOffset + start, data.byteOffset + start + 4 * count));
-  return index.map(entry => ({ entry, positions: take(Float32Array, entry.offset, 3 * entry.vertices), indices: take(Uint32Array, entry.offset + 12 * entry.vertices, 3 * entry.triangles), marks: take(Uint32Array, entry.offset + 12 * (entry.vertices + entry.triangles), entry.triangles) }));
+  const index = JSON.parse(readFileSync(`${stem}.json`, 'utf8')), file = openSync(`${stem}.bin`);
+  const take = (Kind, start, count) => { const values = new Kind(count); if (readSync(file, values, 0, 4 * count, start) !== 4 * count) throw new Error(`${stem}.bin ends too soon`); return values; };
+  return index.map(entry => ({ entry, read: () => ({ entry, positions: take(Float32Array, entry.offset, 3 * entry.vertices), indices: take(Uint32Array, entry.offset + 12 * entry.vertices, 3 * entry.triangles), marks: take(Uint32Array, entry.offset + 12 * (entry.vertices + entry.triangles), entry.triangles) }) }));
 }
 
 /* fewer triangles, keeping the line between muscle and tendon and the full surface's shading; then the vertices on that line doubled, one of each colour, with one normal */
@@ -46,7 +47,7 @@ for (const sex of only ? [only] : ['male', 'female']) {
   const height = round(Math.max(...body.filter(({ entry }) => entry.name === 'Skin' || entry.name === 'Hair').map(({ entry }) => entry.max[1])));
   const parts = [], pieces = Object.fromEntries(LAYERS.map(layer => [layer, []]));
   for (const structure of body) {
-    const mesh = simplified(structure), { min, max } = bounds(mesh.positions), centre = min.map((value, axis) => (value + max[axis]) / 2), { name, layer, group, own } = structure.entry;
+    const mesh = simplified(structure.read()), { min, max } = bounds(mesh.positions), centre = min.map((value, axis) => (value + max[axis]) / 2), { name, layer, group, own } = structure.entry;
     pieces[layer].push({ ...mesh, part: parts.length });
     parts.push({ name, layer, group: group || regionOf(name, centre, height), side: /\bleft\b/i.test(name) ? 'left' : /\bright\b/i.test(name) ? 'right' : null, source: 'Wooten Labs', ...(own ? { own: true } : {}), centre: centre.map(round), min: min.map(round), max: max.map(round), volume: round(volume(mesh)) });
   }
@@ -59,7 +60,7 @@ for (const sex of only ? [only] : ['male', 'female']) {
     console.log(`${sex} ${layer}: ${pieces[layer].length} structures, ${triangles} triangles, ${(glb.byteLength / 1024).toFixed(0)} KB`);
   }));
   writeFileSync(new URL('parts.json', out), JSON.stringify({ sex, height, files: Object.fromEntries(LAYERS.map(layer => [layer, files[layer]])), parts }));
-  const garments = open(`${source}/${sex}-clothing`).map(structure => { const { positions, indices } = simplified(structure, 0.03); return { name: structure.entry.name, positions, indices, colours: Array.from({ length: positions.length / 3 }, () => linear(structure.entry.colour)).flat() }; });
+  const garments = open(`${source}/${sex}-clothing`).map(structure => { const { positions, indices } = simplified(structure.read(), 0.03); return { name: structure.entry.name, positions, indices, colours: Array.from({ length: positions.length / 3 }, () => linear(structure.entry.colour)).flat() }; });
   console.log(`${sex} clothing: ${await writeClothing(garments, new URL('clothing.glb', out))}`);
   console.log(`${sex}: ${parts.length} structures, ${height} cm tall`);
 }

@@ -464,12 +464,14 @@ test.describe('close-ups', () => {
       const m = window.bodyModel, parts = m.body().parts, named = name => { const part = parts.find(item => item.name === name); if (!part) throw new Error(`no ${name}`); return part; };
       const hips = [named('Left hip bone'), named('Right hip bone')], modelled = parts.filter(part => (version === 3 ? part.own && /clitor|labium|mons pubis|vestib|hymen|urethra|perineal|bulbospong|ischiocavern/i.test(part.name) : part.source === 'Wooten Labs') && part.group !== 'breast');   // the breast's small parts are modelled too, on her chest
       const box = { min: [0, 1, 2].map(c => Math.min(...hips.map(hip => hip.min[c]))), max: [0, 1, 2].map(c => Math.max(...hips.map(hip => hip.max[c]))) };
-      const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), anus = parts.find(part => /external anal sphincter$/i.test(part.name)), meatus = named('External urethral orifice');
+      const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), shaft = named('Body of clitoris'), hood = named('Prepuce of clitoris'), anus = parts.find(part => /external anal sphincter$/i.test(part.name)), meatus = named('External urethral orifice');
       return {
         modelled: modelled.length, sources: [...new Set(modelled.map(part => part.layer))].sort(),
         outsidePelvis: modelled.filter(part => part.centre[0] < box.min[0] || part.centre[0] > box.max[0] || part.centre[1] > box.max[1] || part.centre[1] < box.min[1] - 6).map(part => part.name),
         clitorisSpan: Math.max(...crura.map(crus => crus.max[0])) - Math.min(...crura.map(crus => crus.min[0])),
         glansWidth: glans.max[0] - glans.min[0],
+        bodyWidth: shaft.max[0] - shaft.min[0], bodyReach: Math.hypot(...shaft.max.map((value, c) => value - shaft.min[c])), hoodWidth: hood.max[0] - hood.min[0], hoodHeight: hood.max[1] - hood.min[1],
+        cruraBelowArch: named('Pubic symphysis').min[1] - Math.max(...crura.map(crus => crus.max[1])),
         urethraLength: Math.hypot(...urethra.max.map((value, c) => value - urethra.min[c])),
         urethraToBladder: bladder.min[1] - urethra.max[1],
         vaginaToOpening: Math.hypot(vagina.centre[0] - hymen.centre[0], vagina.min[1] - hymen.centre[1]),
@@ -482,6 +484,11 @@ test.describe('close-ups', () => {
     expect(seen.outsidePelvis).toEqual([]);
     expect(seen.clitorisSpan).toBeGreaterThan(6); expect(seen.clitorisSpan).toBeLessThan(12);   // across the two crura, along the pubic arch
     expect(seen.glansWidth).toBeGreaterThan(0.3); expect(seen.glansWidth).toBeLessThan(1);      // 3–10 mm (Lloyd 2005)
+    /* the body is about 25 mm long and 9 wide, the hood 23 mm measured over its curve (Longhurst 2024). Version 3's first ones were
+       nearly twice that and hung down like a penis, and its crura hung 2 cm below the pubic arch they are fixed to. */
+    expect(seen.bodyWidth).toBeLessThan(1.1); expect(seen.bodyReach).toBeGreaterThan(2); expect(seen.bodyReach).toBeLessThan(3.5);
+    expect(seen.hoodWidth).toBeLessThan(1.3); expect(seen.hoodHeight).toBeLessThan(1.6);
+    expect(seen.cruraBelowArch).toBeLessThan(1.3);
     expect(seen.urethraLength).toBeGreaterThan(3); expect(seen.urethraLength).toBeLessThan(6.5);
     expect(seen.urethraToBladder).toBeLessThan(0.3);   // it reaches the bladder
     expect(seen.vaginaToOpening).toBeLessThan(1.5);    // the vagina comes down to the opening

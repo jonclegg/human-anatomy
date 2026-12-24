@@ -427,7 +427,7 @@ def ligaments(body, made, holy, hip):
     soft('Left obturator membrane', fit(leaf([(*p, 0.07) for p in grown], [], *SEAT_PLANE), [hip], 0.0), 'pelvis', voxel=0.04)
     pubes = [hip, hip.mirror()]
     soft('Interpubic disc', fit(sweep([(0, 83.75, 3.45), (0, 84.5, 4.25), (0, 85.1, 4.75)], 0.6, [0.55, 0.64, 0.5], power=2.5, cap=0.6), pubes, 0.0), 'pelvis', voxel=0.04)
-    soft('Pubic symphysis', fit(sweep([(0, 83.7, 4.05), (0, 84.5, 4.95), (0, 85.15, 5.3)], [1.3, 1.6, 1.3], [0.16, 0.22, 0.16], power=2.4, cap=0.5), pubes + [body.bones['Interpubic disc']], 0.0), 'pelvis')
+    soft('Pubic symphysis', fit(sweep([(0, 83.7, 4.05), (0, 84.5, 4.95), (0, 85.15, 5.3)], [1.0, 1.25, 1.1], [0.3, 0.36, 0.3], power=2.4, cap=0.5), pubes + [body.bones['Interpubic disc']], 0.0, k=0.08), 'pelvis', voxel=0.045)
     soft('Superior pubic ligament', fit(sweep([(-1.5, 85.5, 4.95), (0, 85.45, 5.0), (1.5, 85.5, 4.95)], 0.15, 0.4, side=(0, 1, 0)), pubes, 0.0), 'pelvis'); soft('Inferior pubic ligament', fit(sweep([(-1.5, 83.3, 3.2), (-0.7, 83.45, 3.45), (0, 83.5, 3.55), (0.7, 83.45, 3.45), (1.5, 83.3, 3.2)], [0.12, 0.2, 0.22, 0.2, 0.12], 0.4, side=(0, 0.8, -0.6)), pubes + [body.bones['Interpubic disc']], 0.0), 'pelvis')
     soft('Left intercornual ligament', fit(strap([(1.0, 87.5, -8.85), (0.95, 86.7, -8.85), (0.72, 85.95, -8.55)], 0.16, 0.12), [holy, body.bones['Coccyx']], 0.0), 'pelvis', voxel=0.04)
     soft('Sacrococcygeal symphysis', fit(ellipsoid((0, 86.3, -8.05), (0.95, 0.4, 0.45)), [holy, body.bones['Coccyx']], 0.0), 'pelvis', voxel=0.04)

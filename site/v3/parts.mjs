@@ -22,7 +22,7 @@ export const GROUP_INFO = {
 
 /* colours: bone ivory, cartilage pale blue-grey, muscle red with pale tendons, each organ its own, arteries red, veins blue, nerves yellow */
 const ORGAN_COLOURS = [
-  [/clitoris|bulb of vestibule/i, '#b0647e'], [/labium minus|prepuce of clitoris|vestibule of vagina|hymen|urethral orifice/i, '#d88a92'], [/vestibular gland|paraurethral/i, '#e6c3a0'],
+  [/labium minus|prepuce of clitoris|vestibule of vagina|hymen|urethral orifice/i, '#d88a92'], [/clitoris|bulb of vestibule/i, '#b0647e'], [/vestibular gland|paraurethral/i, '#e6c3a0'],
   [/heart|ventric|atri|myocard|wall of/i, '#a8323a'], [/valve|cusp|leaflet|chorda/i, '#e8d4c0'], [/papillary/i, '#b5463f'],
   [/lung|bronchopulmonary|lobe of (left|right) lung/i, '#d9a3a0'], [/bronch|trachea/i, '#dcc8b8'], [/cartilage|larynx|epiglott|vocal|conus/i, '#c7d3d1'],
   [/liver|hepat/i, '#7c3328'], [/gallbladder|cystic duct|bile|biliary/i, '#5f7d3e'], [/pancrea/i, '#e2bf86'], [/spleen/i, '#6f2a3e'],

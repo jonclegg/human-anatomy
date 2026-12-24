@@ -28,6 +28,11 @@ class Body:
             self.parts[twin] = dict(self.parts[name], name=twin, shape=shape.mirror(), twin=name)
         return shape
 
+    def in_each(self, name, his, hers, layer, group=None, **more):
+        """one name, a shape for each sex: hers is listed under a key of its own, since the parts list holds one part a name"""
+        before = set(self.parts); self.add(name, his, layer, group, only='male', **more)
+        for key in [key for key in self.parts if key not in before]: self.parts[f'{key} (hers)'] = dict(self.parts[key], shape=hers if key == name else hers.mirror(), only='female')
+
     def bone(self, name, shape, group=None, **more):
         """a bone or cartilage: other parts can be fitted against it (near)"""
         self.add(name, shape, 'skeleton', group, **more); self.bones[name] = shape

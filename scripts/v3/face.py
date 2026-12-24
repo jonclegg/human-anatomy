@@ -9,7 +9,7 @@ from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 from shapes import *
 from shapes import _smooth_min, _smooth_max
-from senses import EYE, GLOBE, AURICLE, UP, BACK
+from senses import EYE, GLOBE
 
 AXIS = -1.5                             # z of the upright axis the table is measured from
 CENTRE = vec(0, 159.0, -1.0)            # the head is asked by direction from here
@@ -116,12 +116,6 @@ def nose(sex, head):
     hole = sweep([(0.62 * slim, 154.55 + rise, 10.45), (0.66 * slim, 155.2 + rise, 10.3), (0.6 * slim, 155.9, 10.1)], [0.27, 0.25, 0.17], [0.42, 0.38, 0.28], side=(1, 0, 0.4)).cut(bare.grow(0.1), k=0.15); return head, hole      # the nostrils go into the nose only, never into the lip under it
 
 
-FLARE, TALL = 17.0, 5.75                 # how far the ears stand off the head, in degrees, and how tall they are
-def laid_back(ear):
-    """the auricle turned back toward the head about its front edge, and made no taller than TALL"""
-    turn = numpy.radians(FLARE) - numpy.arctan2(BACK[0], -BACK[2]); size = min(1.0, TALL / (ear.hi - ear.lo)[1]); c, s = numpy.cos(turn), numpy.sin(turn); K = numpy.array([[0, -UP[2], UP[1]], [UP[2], 0, -UP[0]], [-UP[1], UP[0], 0]]); spin = numpy.eye(3) - s * K + (1 - c) * K @ K
-    return Shape(lambda p: size * ear.f((p - AURICLE) @ spin / size + AURICLE), ear.lo - 0.8, ear.hi + 0.5)
-
 def face(sex, ear=None):
     man = sex == 'male'; head, hole = nose(sex, form(sex)); lids = lump(EYE, (1.52, 1.52, 1.52)); head = head.join(lids, k=0.55).join(lump(EYE + [1.2, 0.72, 0.55], (0.7, 0.5, 0.72)), k=0.5)
     lift = drawn(sex); plain = head
@@ -135,7 +129,7 @@ def face(sex, ear=None):
     slit = Shape(lambda p: _smooth_max(numpy.maximum(outline.f(p), -ball_.f(p)), floor(p), 0.1), EYE + [-1.7, -0.8, 0.2], EYE + [1.6, 0.8, 2.4]); mound = lump(EYE + [-1.12, -0.09, 1.2], (0.2, 0.13, 0.17))
     head = head.cut(slit, k=0.13).join(mound, k=0.12)
     head = head.join(sweep([EYE + v for v in ((-0.95, -0.2, 1.08), (-0.5, -0.46, 1.36), (-0.1, -0.5, 1.4), (0.33, -0.5, 1.4), (0.7, -0.44, 1.28), (1.05, -0.31, 1.06), (1.38, -0.2, 0.8), (1.56, -0.17, 0.64))], numpy.array([0.03, 0.06, 0.075, 0.075, 0.075, 0.08, 0.08, 0.02]) * (1 if man else 1.45), cap=0.5), k=0.12)      # the edge of the lower lid, thick enough to hold its muscle
-    if ear is not None: head = head.join(laid_back(ear).grow(0.05), k=0.3)
+    if ear is not None: head = head.join(ear.grow(0.05), k=0.3)
     whole = head; head = Shape(lambda p: whole.f(numpy.column_stack([numpy.abs(p[:, 0]), p[:, 1:]])), (-9.6, 148.2, -11.5), (9.6, 171.8, 12.4))
     return head.join(neck(sex), k=1.7)
 

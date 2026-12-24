@@ -37,7 +37,7 @@ def head(a):
     vault = lambda points, height=0.42: heart.lay(points, skull.VAULT, height, rounds=8)[::4]; soft = dict(muscles=False)
     a.add('Left common facial vein', 'Left internal jugular vein', [(3.75, 151.4, -0.8), (3.95, 151.9, 0.3), (3.75, 152.2, 1.1)], [0.17, 0.16, 0.16], **soft)
     a.add('Left facial vein', 'Left common facial vein', [(3.75, 152.2, 1.1), (3.6, 151.2, 2.5), (3.85, 150.8, 3.7), (4.25, 151.4, 4.4), (4.4, 152.6, 4.8), (4.2, 153.9, 5.5), (3.7, 155.0, 6.5), (3.0, 155.8, 7.4)], [0.16, 0.15, 0.15, 0.14, 0.13, 0.12, 0.11, 0.1], **soft)
-    a.add('Left angular vein', 'Left facial vein', [(3.0, 155.8, 7.4), (2.4, 157.1, 8.0), (1.9, 158.6, 8.3), (1.5, 160.1, 8.3), (1.3, 161.3, 8.75), (1.4, 162.4, 9.0)], [0.1, 0.09, 0.08, 0.06], **soft)
+    a.add('Left angular vein', 'Left facial vein', [(3.0, 155.8, 7.4), (2.2, 157.1, 8.3), (1.5, 158.6, 8.75), (1.1, 160.1, 8.75), (1.1, 161.3, 8.85), (1.4, 162.4, 9.0)], [0.1, 0.09, 0.08, 0.06], **soft)
     a.add('Left posterior division of retromandibular vein', 'Left external jugular vein', [(4.95, 153.6, 0.15), (4.95, 154.3, 0.25), (4.95, 155.0, 0.35)], [0.16, 0.16, 0.16], **soft)
     a.add('Left retromandibular vein', 'Left posterior division of retromandibular vein', [(4.95, 155.0, 0.35), (5.0, 155.7, 0.35), (5.1, 156.5, 0.3)], [0.18, 0.17, 0.16], **soft)
     a.add('Left anterior division of retromandibular vein', 'Left retromandibular vein', [(4.95, 155.0, 0.35), (4.7, 154.0, 0.75), (4.2, 153.0, 1.05), (3.75, 152.2, 1.1)], [0.14, 0.13, 0.13], **soft)

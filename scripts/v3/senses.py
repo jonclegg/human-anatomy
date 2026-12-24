@@ -88,8 +88,13 @@ def auricle():
     tragus = join(ellipsoid(at(0.02, -0.18, 0.02), (0.36, 0.5, 0.17), axes=[unit(BACK + 0.45 * OUT), UP, unit(OUT - 0.45 * BACK)]), ellipsoid(at(-0.16, -0.2, -0.25), (0.17, 0.62, 0.4), axes=[BACK, UP, OUT]), k=0.35); antitragus = ellipsoid(at(0.95, -1.05, 0.08), (0.36, 0.2, 0.2), axes=[unit(BACK + 0.4 * UP), unit(UP - 0.4 * BACK), OUT]); lobe = ellipsoid(at(1.05, -1.85, 0.05), (0.72, 0.68, 0.2), axes=[BACK, UP, OUT])
     notch = cone(at(0.45, -0.98, 0.0), at(0.45, -0.98, 0.6), 0.1, 0.2)                              # between the tragus and the antitragus
     passage = sweep([(6.3, 157.6, -0.5), (6.9, 157.6, -0.55), (7.25, 157.65, -0.6)], [0.25, 0.27, 0.27])
-    return leaf.join(lobe, k=0.35).join(roll, k=0.18).join(antitragus, k=0.2).join(tragus, k=0.35).cut(notch, k=0.12).cut(passage, k=0.12), lift
-EAR, _lift = auricle()                # the left auricle: the skin takes it from here
+    return leaf.join(lobe, k=0.35).join(roll, k=0.18).join(antitragus, k=0.2).join(tragus, k=0.35).cut(notch, k=0.12).cut(passage, k=0.12)
+FLARE, TALL = 17.0, 5.75                 # how far the ears stand off the head, in degrees, and how tall they are
+def laid_back(ear):
+    """the auricle turned back toward the head about its front edge, and made no taller than TALL"""
+    turn = numpy.radians(FLARE) - numpy.arctan2(BACK[0], -BACK[2]); size = min(1.0, TALL / (ear.hi - ear.lo)[1]); c, s = numpy.cos(turn), numpy.sin(turn); K = numpy.array([[0, -UP[2], UP[1]], [UP[2], 0, -UP[0]], [-UP[1], UP[0], 0]]); spin = numpy.eye(3) - s * K + (1 - c) * K @ K
+    return Shape(lambda p: size * ear.f((p - AURICLE) @ spin / size + AURICLE), ear.lo - 0.8, ear.hi + 0.5)
+EAR = laid_back(auricle())            # the left auricle: the skin takes it from here
 def auricle_cartilage(): return EAR.grow(-0.025).keep(half(AURICLE - 1.35 * UP + 1.0 * BACK, unit(-UP + 0.35 * BACK)), k=0.15)      # there is none in the lobe
 
 

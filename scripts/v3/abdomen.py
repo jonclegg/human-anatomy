@@ -1,0 +1,294 @@
+# The organs of the abdomen: the gut from gullet to rectum, liver, bile ducts, pancreas, kidneys and ureters, and the hormone
+# glands wherever they lie. The bladder and the urethra are in pelvis.py, since they differ between the sexes.
+# The coils of the small bowel are laid by a rule (coil, below): python scripts/v3/abdomen.py <file> works them out again; the file is kept as abdomen_coil.txt.
+import os, sys
+import numpy
+from scipy.interpolate import RectBivariateSpline, RegularGridInterpolator
+from scipy.ndimage import label
+from scipy.spatial import cKDTree
+from shapes import *
+from shapes import _near
+import chest
+
+COIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'abdomen_coil.txt')
+
+
+# ---- a few solids of our own
+def pillow(centre, radii, power=2.6, axes=None):
+    """an ellipsoid with squarer shoulders"""
+    c, r = vec(centre), vec(radii); m = numpy.eye(3) if axes is None else numpy.array([unit(a) for a in axes])
+    def f(p):
+        q = numpy.abs((p - c) @ m.T) / r + 1e-6; k = (q ** power).sum(1) ** (1 / power)
+        return (k - 1) / numpy.linalg.norm(q ** (power - 1) * (k ** (1 - power))[:, None] / r, axis=1)
+    reach = numpy.sqrt(((m * r[:, None]) ** 2).sum(0)) * 1.15 if axes is not None else r; return Shape(f, c - reach, c + reach)
+def floor(across, deep, heights):
+    """all that lies above a bent floor: its height typed in for some places across (x) and deep (z), smooth between"""
+    table = RectBivariateSpline(deep, across, numpy.asarray(heights, float), kx=3, ky=3, s=0.0); x0, x1, z0, z1 = across[0], across[-1], deep[0], deep[-1]
+    def f(p):
+        x, z = numpy.clip(p[:, 0], x0, x1), numpy.clip(p[:, 2], z0, z1); steep = numpy.sqrt(1 + table.ev(z, x, dx=1) ** 2 + table.ev(z, x, dy=1) ** 2)
+        return (table.ev(z, x) - p[:, 1]) / steep
+    return Shape(f, [-FAR] * 3, [FAR] * 3)
+def sampled(shape, low, high, step):
+    """a slow shape read once on a lattice between two corners, for cutting others with; outside the corners it is far away"""
+    low, high = vec(low), vec(high); state = {}
+    def f(p):
+        if 'at' not in state: axes = [numpy.arange(low[c], high[c] + step, step) for c in range(3)]; grid = numpy.stack(numpy.meshgrid(*axes, indexing='ij'), -1); state['at'] = RegularGridInterpolator(axes, numpy.concatenate([shape.f(part) for part in numpy.array_split(grid.reshape(-1, 3), 20)]).reshape(grid.shape[:3]), bounds_error=False, fill_value=None)
+        inside = p.clip(low, high); return state['at'](inside) + numpy.linalg.norm(p - inside, axis=1)
+    return Shape(f, shape.lo.clip(low, high), shape.hi.clip(low, high))
+def whole(shape, grain=0.12):
+    """only the largest piece of a shape: crumbs left over by cutting are dropped"""
+    state = {}
+    def pieces():
+        lo = shape.lo - 2 * grain; n = numpy.ceil((shape.hi - lo) / grain).astype(int) + 3; axes = [numpy.arange(k) * grain + lo[c] for c, k in enumerate(n)]
+        grid = numpy.stack(numpy.meshgrid(*axes, indexing='ij'), -1).reshape(-1, 3); inside = numpy.concatenate([shape.f(part) for part in numpy.array_split(grid, max(1, len(grid) // 100000))]) < 0.3 * grain
+        names, count = label(inside.reshape(n)); sizes = numpy.bincount(names.ravel()); sizes[0] = 0; big = grid[(names == sizes.argmax()).ravel()]; small = grid[((names > 0) & (names != sizes.argmax())).ravel()]
+        return count, cKDTree(big), cKDTree(small) if len(small) else None
+    def f(p):
+        if 'at' not in state: state['at'] = pieces()
+        d = shape.f(p); _, big, small = state['at']
+        if small is None: return d
+        near = d < 2 * grain
+        if near.any(): q = p[near]; stray = small.query(q, distance_upper_bound=4 * grain)[0] < big.query(q)[0]; e = d[near]; e[stray] = numpy.abs(e[stray]) + 0.5 * grain; d = d.copy(); d[near] = e
+        return d
+    return Shape(f, shape.lo, shape.hi, shape.tone)
+
+
+class Pipe:
+    """A length of bowel: one line with its own frame, from which pieces are cut that join flush. The frame starts at `side` and turns with
+    the line without twisting; roll adds degrees at some places (share of the length, degrees)."""
+    def __init__(self, points, radius, at=None, side=(0, 0, 1), roll=None, step=0.15):
+        own = stations(points) if at is None else at; self.line, s, self.way = curve(points, count=int(numpy.linalg.norm(numpy.diff(curve(points, count=1500)[0], axis=0), axis=1).sum() / step)); n = len(self.line)
+        self.cm = numpy.concatenate([[0], numpy.cumsum(numpy.linalg.norm(numpy.diff(self.line, axis=0), axis=1))]); self.long = self.cm[-1]; self.radius = spread(radius, own if numpy.size(radius) == len(own) else None, s); self.own = own * self.long
+        u = numpy.empty((n, 3)); u[0] = side
+        for i in range(n): v = u[max(i - 1, 0)] if i else u[0]; v = v - (v @ self.way[i]) * self.way[i]; u[i] = v / numpy.linalg.norm(v)
+        if roll is not None: turn = numpy.radians(numpy.interp(s, *zip(*roll)))[:, None]; u = u * numpy.cos(turn) + numpy.cross(self.way, u) * numpy.sin(turn)
+        self.u, self.v = u, numpy.cross(self.way, u)
+    def place(self, p, tree, first):
+        """how far along (cm), how far out, the angle round the line from the frame's front, and how far past an end"""
+        i = tree.query(p)[1] + first; d = p - self.line[i]; t = (d * self.way[i]).sum(1); d = d - t[:, None] * self.way[i]
+        past = numpy.where(i == 0, numpy.minimum(t, 0), numpy.where(i == len(self.line) - 1, numpy.maximum(t, 0), 0)); return self.cm[i] + t, numpy.linalg.norm(d, axis=1), numpy.arctan2((d * self.v[i]).sum(1), (d * self.u[i]).sum(1)), past, numpy.interp(self.cm[i] + t, self.cm, self.radius)
+    def piece(self, start, end, form=None, side=None):
+        """the bowel from start to end (cm). form(cm, angle, radius) -> its radius there. side: instead, a field from (cm, out, angle, radius)"""
+        a, b = numpy.searchsorted(self.cm, [start - 1.5, end + 1.5]); part = self.line[a:b]; tree = cKDTree(part)
+        def f(p):
+            cm, out, angle, past, r = self.place(p, tree, a)
+            if side: return numpy.maximum.reduce([side(cm, out, angle, r), start - cm, cm - end])
+            d = numpy.hypot(out, past) - (form(cm, angle, r) if form else r)
+            if start > 0: d = numpy.maximum(d, start - cm)
+            if end < self.long: d = numpy.maximum(d, cm - end)
+            return d
+        within = self.line[(self.cm >= start) & (self.cm <= end)]; big = self.radius[a:b].max() * 1.12 + 0.2; return Shape(f, within.min(0) - big, within.max(0) + big)
+
+
+# ---- room kept for the great vessels, which are modelled later
+CAVA = tube([(-1.15, 103, 1.9), (-1.15, 110, 2.0), (-1.2, 115, 1.75), (-1.35, 119, 1.55), (-1.4, 122.5, 1.6), (-1.35, 126.5, 1.9)], [0.95, 1.0, 1.05, 1.15, 1.2, 1.2])
+AORTA = tube([(0.75, 102.8, 3.1), (0.8, 107, 2.7), (0.85, 112, 1.9), (0.9, 117, 0.75), (0.8, 121, -0.8)], [0.95, 0.98, 1.0, 1.0, 1.05])
+PORTAL = tube([(-1.0, 113.2, 3.1), (-1.4, 115.2, 3.4), (-1.6, 117.2, 3.6)], 0.62)
+
+LUNG_BASES = sampled(join(*chest.LUNGS.values()), (-13, 112, -9), (13, 128, 11), 0.35).grow(0.12)      # the lungs, with the diaphragm, press down on the liver and the stomach
+FRONT_SLOPE = half((-4, 123.8, 5.8), (0, 0.6, 0.8))      # the liver's front falls away under the edge of the lungs
+
+# ---- the lines of the gut, in order
+STOMACH = [(4.7, 120.7, 1.7), (6.1, 118.3, 2.7), (6.5, 115.8, 4.5), (5.5, 113.7, 6.0), (3.5, 112.75, 6.6), (1.3, 112.8, 6.65), (-0.6, 113.4, 5.75), (-2.0, 113.9, 4.6), (-2.7, 114.05, 4.0)]
+DUODENUM = [(-2.75, 114.07, 3.95), (-3.9, 114.15, 3.15), (-5.2, 113.5, 2.55), (-5.7, 111.8, 2.4), (-5.75, 109.0, 2.35), (-5.35, 106.8, 2.4), (-4.0, 105.65, 2.9), (-2.0, 105.45, 4.0), (0.2, 105.55, 4.75), (1.8, 106.3, 4.5), (2.6, 107.5, 3.7), (3.2, 108.1, 3.5), (4.0, 107.9, 3.6)]
+COLON = [(-8.0, 94.3, 3.1), (-8.2, 96.5, 2.7), (-8.7, 99.7, 1.8), (-9.0, 103.5, 1.45), (-9.0, 106.4, 1.75), (-8.8, 107.9, 3.0), (-8.0, 108.4, 4.7), (-6.2, 108.3, 6.2), (-3.4, 107.95, 6.8), (0, 107.75, 7.2), (3.4, 108.1, 7.15), (6.0, 108.7, 6.4), (8.25, 109.9, 4.75), (9.45, 111.35, 2.75), (10.0, 109.9, 0.6), (9.75, 106.0, 0.8), (9.3, 102, 0.8), (9.1, 98, 1.4), (8.6, 95.6, 2.3), (7.9, 93.8, 2.7), (6.7, 92.6, 2.85), (5.0, 92.5, 2.6), (3.3, 93.3, 1.9), (1.9, 93.6, 0.8), (1.05, 92.0, -1.4), (0.6, 90.0, -3.7), (0.35, 88.6, -5.15)]
+COLON_RADIUS = [1.9, 2.15, 2.15, 2.1, 2.05, 1.9, 1.8, 1.8, 1.8, 1.8, 1.8, 1.75, 1.7, 1.7, 1.75, 1.7, 1.65, 1.6, 1.6, 1.55, 1.55, 1.5, 1.45, 1.45, 1.4, 1.4, 1.4]
+APPENDIX = [(-6.8, 95.0, 2.4), (-5.9, 93.8, 2.4), (-4.8, 92.8, 2.6), (-3.6, 92.6, 2.8), (-2.5, 93.4, 3.0), (-2.0, 94.4, 3.2)]
+VALVE = (-6.5, 96.6, 2.75)      # where the ileum opens into the caecum
+KIDNEY_SIDE = unit((0.87, 0, -0.5))    # from the hilum outward and back
+KIDNEY_MIDDLE = vec(6.75, 111.0, -1.75)
+KIDNEY_SHIFT = (0.25, -1.8, 0.1)       # the right one, mirrored, lies this much lower
+
+
+def stomach():
+    fundus = ellipsoid((5.15, 119.35, 1.7), (3.45, 3.55, 3.25)); body = ellipsoid((6.75, 116.2, 3.9), (3.55, 4.3, 3.3), axes=[(1, 0.05, -0.1), (0, 1, -0.5), (0.1, 0.5, 1)])
+    low = ellipsoid((4.9, 113.4, 6.1), (3.5, 2.75, 2.65), axes=[(1, 0.12, -0.15), (-0.12, 1, 0), (0.15, 0, 1)]); antrum = sweep([(4.2, 113.0, 6.4), (2.0, 112.75, 6.7), (0.2, 113.1, 6.2), (-1.3, 113.65, 5.15), (-2.7, 114.05, 4.0)], [2.3, 2.0, 1.7, 1.3, 1.0], [2.2, 1.95, 1.65, 1.3, 1.0], cap=0.3)
+    cardia = sweep([(1.35, 121.0, 0.35), (1.95, 119.9, 1.05), (3.2, 118.9, 1.9)], [0.75, 0.95, 1.7], cap=0.2); ring = sweep(STOMACH[-2:], [1.05, 1.2], cap=0.15)      # the way in, and the pyloric muscle
+    notch = ellipsoid((2.0, 122.6, 1.0), (0.5, 0.9, 1.6)); angle = ellipsoid((1.9, 115.9, 5.9), (0.9, 0.8, 2.6))   # cardiac notch and angular notch
+    return fundus.join(body, k=2.4).join(low, k=2.2).join(antrum, k=1.6).join(cardia, k=1.0).join(ring, k=0.3).cut(notch, angle, k=1.6).rough(0.03, 2.6, 3)
+def pancreas():
+    axis = [(7.6, 115.0, 0.75), (6.0, 114.45, 1.35), (4.1, 113.75, 2.75), (2.0, 113.05, 3.75), (0.2, 112.35, 4.2), (-1.0, 111.5, 4.3), (-2.2, 110.7, 4.0)]
+    body = sweep(axis, [0.75, 0.95, 1.05, 1.1, 0.95, 1.05, 1.4], [0.6, 0.72, 0.8, 0.8, 0.62, 0.72, 0.9], side=(0, 1, 0), power=2.3, cap=0.8)
+    head = pillow((-2.7, 110.0, 3.85), (1.95, 2.5, 1.12), 2.4); hook = sweep([(-2.2, 108.6, 3.7), (-0.9, 108.1, 3.75), (0.05, 108.6, 3.95)], [0.95, 0.75, 0.4], [0.7, 0.5, 0.32], side=(0, 1, 0))
+    return body.join(head, hook, k=0.9).rough(0.05, 0.95, 21).rough(0.022, 0.5, 22)
+def gallbladder(): return sweep([(-5.25, 112.55, 7.2), (-4.85, 113.4, 6.55), (-4.2, 114.5, 5.55), (-3.55, 115.35, 4.65), (-3.25, 115.75, 4.15)], [1.05, 1.2, 1.0, 0.55, 0.28], [1.0, 1.1, 0.9, 0.5, 0.26], cap=0.85)
+
+def kidney():
+    points = [(5.1, 114.9, -2.35), (6.25, 112.9, -2.0), KIDNEY_MIDDLE, (6.85, 109.1, -1.45), (6.4, 107.4, -1.05)]
+    bean = sweep(points, [1.95, 2.45, 2.55, 2.5, 2.05], [1.35, 1.6, 1.68, 1.62, 1.4], side=KIDNEY_SIDE, power=2.15, cap=0.85)
+    axes = [KIDNEY_SIDE, (0, 1, 0), numpy.cross(KIDNEY_SIDE, (0, 1, 0))]
+    dent = ellipsoid(KIDNEY_MIDDLE - 3.3 * KIDNEY_SIDE, (1.3, 2.3, 1.7), axes=axes); sinus = ellipsoid(KIDNEY_MIDDLE - 1.75 * KIDNEY_SIDE, (1.75, 1.85, 0.62), axes=axes)
+    return bean.cut(dent, k=1.2).cut(sinus, k=0.3)
+def ureter(line, drop=(0, 0, 0)):
+    """the renal pelvis with its three calyces, and the ureter down to the bladder"""
+    m, s = KIDNEY_MIDDLE + vec(drop), KIDNEY_SIDE; gate = m - 1.9 * s
+    calyces = [cone(gate, m + vec(0, dy, 0) - out * s, 0.3, 0.22).join(cone(m + vec(0, dy, 0) - out * s, m + vec(0, dy * 1.18, 0) - (out - 0.35) * s, 0.22, 0.4), k=0.15) for dy, out in ((1.15, 0.85), (0.0, 0.6), (-1.15, 0.85))]
+    funnel = sweep([gate + 0.35 * s, m - 2.6 * s + vec(0, -0.3, 0), m - 3.25 * s + vec(0, -1.0, 0), m - 3.6 * s + vec(0, -2.0, 0.1)], [0.42, 0.62, 0.45, 0.2], [0.3, 0.38, 0.32, 0.2], side=(0, 1, 0))
+    return funnel.join(*calyces, k=0.25).join(tube([m - 3.55 * s + vec(0, -1.85, 0.05), *line], [0.2, 0.19, 0.2, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18][:len(line) + 1]), k=0.12)
+
+def liver():
+    """the whole liver, before its neighbours press into it"""
+    right = pillow((-3.7, 117.3, 2.2), (7.7, 8.4, 7.55), 2.7); left = pillow((3.6, 119.8, 4.9), (5.6, 5.0, 4.9), 2.4)
+    under = floor([-12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10], [-6, -2, 1, 4, 7, 10], [
+        [116.0, 116.3, 117.2, 118.2, 118.8, 119.6, 120.6, 121.6, 122.8, 123.6, 124.5, 125.5],
+        [111.5, 112.2, 114.2, 116.4, 117.8, 118.4, 119.4, 120.6, 121.8, 122.7, 123.6, 124.6],
+        [109.9, 110.6, 112.5, 115.2, 117.0, 117.7, 118.3, 119.4, 120.6, 121.6, 122.6, 123.6],
+        [109.2, 110.0, 111.8, 114.2, 115.9, 116.7, 117.0, 118.0, 119.3, 120.4, 121.7, 122.9],
+        [108.9, 109.8, 111.4, 113.1, 114.3, 115.0, 115.5, 116.4, 117.7, 119.0, 120.5, 122.0],
+        [108.8, 109.7, 111.0, 112.4, 113.4, 114.3, 115.2, 115.6, 116.5, 117.9, 119.7, 121.4]])
+    dip = ellipsoid((1.2, 127.6, 4.5), (4.2, 2.6, 4.5))                                                                 # where the heart rests on it
+    return right.join(left, k=2.2).cut(dip, k=1.2).cut(SPINE_BAY, BACK_BAY, k=2.0).keep(under, k=0.9).cut(ROUND_LIGAMENT, k=0.6)
+SPINE_BAY = pillow((2.9, 119.0, -3.4), (5.2, 10.0, 5.2), 2.6)    # the hollow of the liver's back for the spine, crura and gullet
+BACK_BAY = pillow((-0.5, 120.5, -0.9), (2.35, 11.0, 3.1), 2.3)     # and the groove behind the vena cava
+ROUND_LIGAMENT = sweep([(0.35, 114.2, 10.3), (0.35, 115.6, 9.6), (0.35, 117.2, 7.6)], [0.6, 0.45, 0.25])      # the notch between the lobes in the lower edge
+def caudate(): return join(sweep([(-0.1, 123.0, 2.6), (0.15, 120.6, 2.75), (0.0, 118.5, 2.95)], [1.25, 1.5, 1.35], [0.95, 1.1, 1.05], power=2.4), ellipsoid((0.45, 117.4, 3.1), (0.75, 1.0, 0.8)), cone((-0.6, 117.6, 3.4), (-2.6, 117.6, 3.3), 0.65, 0.4), k=0.6)   # with its papillary and caudate processes
+
+BILE = {   # each branch: its stem, then its twigs; every line starts where it joins the one before
+    'Anterior superior tributary of right hepatic biliary tree': [[(-2.6, 117.6, 4.3), (-4.0, 118.6, 4.4), (-5.4, 120.2, 4.3), (-6.6, 122.2, 4.0)], [(-5.4, 120.2, 4.3), (-6.9, 120.7, 5.0), (-8.0, 121.4, 5.2)], [(-4.6, 119.2, 4.35), (-5.0, 120.9, 5.0), (-5.0, 122.4, 5.6)]],
+    'Anterior inferior tributary of right hepatic biliary tree': [[(-3.7, 118.35, 4.4), (-5.4, 117.8, 5.4), (-6.9, 116.7, 6.4), (-8.0, 115.2, 6.9)], [(-6.2, 117.3, 5.9), (-6.6, 118.4, 6.9), (-7.3, 119.3, 7.5)], [(-6.2, 117.3, 5.9), (-7.6, 117.3, 5.7), (-8.9, 116.9, 5.4)]],
+    'Posterior superior tributary of right hepatic biliary tree': [[(-3.1, 117.6, 3.9), (-4.8, 118.0, 2.6), (-6.2, 118.9, 0.6), (-7.2, 120.2, -1.6), (-7.7, 121.0, -3.4)], [(-6.2, 118.9, 0.6), (-8.0, 119.2, 0.2), (-9.4, 119.8, -0.4)], [(-6.9, 119.8, -0.9), (-6.0, 120.9, -2.4), (-5.4, 121.5, -3.4)]],
+    'Posterior inferior tributary of right hepatic biliary tree': [[(-4.5, 117.9, 2.85), (-6.3, 117.0, 2.4), (-8.0, 115.6, 2.3), (-9.5, 113.6, 2.7)], [(-7.4, 116.2, 2.35), (-8.9, 116.6, 1.0), (-10.0, 116.6, -0.4)], [(-8.0, 115.6, 2.3), (-8.9, 114.6, 1.2), (-9.8, 113.8, 0.4)]],
+    'Left hepatic duct': [[(-2.35, 117.0, 4.3), (-2.0, 117.9, 4.9), (-0.9, 118.8, 5.5), (0.7, 119.5, 5.9)]],
+    'Medial inferior tributary of left hepatic biliary tree': [[(-0.4, 119.05, 5.65), (-0.9, 118.4, 7.0), (-1.4, 117.3, 8.2), (-1.8, 116.3, 8.9)], [(-0.9, 118.4, 7.0), (-2.1, 118.0, 7.8), (-3.0, 117.3, 8.2)]],
+    'Medial superior tributary of left hepatic biliary tree': [[(-0.9, 118.8, 5.5), (-1.4, 120.1, 6.0), (-1.9, 121.5, 6.6), (-2.2, 122.8, 7.0)], [(-1.4, 120.1, 6.0), (-0.9, 121.2, 7.0), (-0.4, 122.0, 7.9)]],
+    'Lateral superior tributary of left hepatic biliary tree': [[(0.7, 119.5, 5.9), (2.0, 120.9, 5.9), (3.7, 122.1, 5.9), (5.5, 122.8, 5.9)], [(2.8, 121.5, 5.9), (3.8, 122.2, 7.2), (4.8, 122.5, 8.3)]],
+    'Lateral inferior tributary of left hepatic biliary tree': [[(0.7, 119.5, 5.9), (1.9, 119.7, 7.2), (3.2, 119.8, 8.1), (4.6, 120.2, 8.6)], [(1.9, 119.7, 7.2), (2.1, 118.6, 8.2), (2.4, 117.9, 8.7)]],
+    'Caudate lobe tributary of left hepatic biliary tree': [[(-1.6, 118.25, 5.15), (-1.0, 118.8, 4.3), (-0.7, 119.8, 3.7), (-0.6, 121.2, 3.5)], [(-0.85, 119.3, 3.95), (-0.1, 118.5, 3.7)]]}
+def branches(lines, thick):
+    return join(*[tube(line, [thick * (1 if k == 0 else 0.72), thick * (0.6 if k == 0 else 0.45)]) for k, line in enumerate(lines)], k=0.08)
+
+
+# ---- the colon: three bands along it, and the pouches between them
+BANDS = {'Taenia libera': 0.0, 'Taenia mesocolica': 126.0, 'Taenia omentalis': -126.0}     # degrees round from the front, on the ascending colon
+def off(angle, degrees): return numpy.abs((angle - numpy.radians(degrees) + numpy.pi) % (2 * numpy.pi) - numpy.pi)
+def pouches(cm, angle, radius):
+    """the radius of the colon's wall: drawn in along each band, and folded in between the bands by creases that take turns"""
+    band = sum(numpy.exp(-(off(angle, a) * radius / 0.5) ** 2) for a in BANDS.values()); sector = numpy.digitize((numpy.degrees(angle)) % 360, [0.01, 126, 234]); turn = (cm + 0.35 * numpy.sin(cm / 2.9)) / 2.75 + sector * 0.36
+    crease = numpy.exp(-((turn % 1 - 0.5) / 0.15) ** 2); calm = numpy.clip(cm / 2.2, 0, 1); return radius * (1.03 - (0.2 * crease * (1 - numpy.clip(band, 0, 1)) + 0.09 * numpy.clip(band, 0, 1)) * calm)
+def band(name):
+    def side(cm, out, angle, radius):
+        q = numpy.stack([off(angle, BANDS[name]) * out - 0.27, numpy.abs(out - (radius * 0.93 + 0.13)) - 0.05], 1); return numpy.linalg.norm(numpy.maximum(q, 0), axis=1) + numpy.minimum(q.max(1), 0) - 0.045
+    return side
+def colon():
+    share = stations(COLON); at = lambda k: float(share[k]); return Pipe(COLON, COLON_RADIUS, side=(0, 0, 1), roll=[(0, 0), (at(4), 0), (at(8), 90), (at(11), 90), (at(15), 0), (1, 0)])
+
+
+# ---- the small bowel: one line that grows in the room it has until it fills it
+ROOMS = [((5.0, 104.5, 6.0), (4.6, 4.2, 3)), ((5.4, 101.0, 6.0), (4.4, 4.2, 3)), ((-2.0, 102.2, 6.0), (6.2, 4.2, 3)), ((0.8, 97.6, 6.0), (8.6, 3.6, 3)), ((0.8, 93.6, 5.5), (7.6, 3.6, 3)), ((-1.5, 91.6, 5.0), (6.4, 3.6, 3))]   # where each sixth of it lies: middle, half-size
+START = [(4.0, 107.9, 3.6), (4.42, 107.62, 3.7)]; FINISH = [(-6.05, 96.4, 2.92), VALVE]
+def bowel_radius(share): return numpy.interp(share, [0, 0.3, 0.6, 1], [1.17, 1.13, 1.05, 0.98])
+def back_wall(x, y): return numpy.interp(numpy.abs(x), [0, 2.2, 3.6, 5, 7, 9], [4.3, 4.15, 2.6, 2.0, 1.8, 1.7]) - 0.18 * numpy.clip(94 - y, 0, 6)      # spine, great vessels and psoas behind, with the mesentery on them
+def front_wall(x, y): return 0.4 + 8.5 * numpy.clip(1 - (numpy.abs(x) / 12.6) ** 2.4, 0, 1) ** (1 / 2.4) - 0.10 * numpy.clip(93 - y, 0, 8)
+def coil(longest=240, turns=9000, seed=19, say=False):
+    random = numpy.random.default_rng(seed); gap, h = 0.15, 0.5
+    line = curve([*START, (7.5, 105.5, 6), (5, 102.5, 6.5), (7.5, 100, 6), (2, 101, 6), (-4, 104, 6), (-4.5, 99.5, 6), (2, 98.2, 6), (7.5, 96.5, 5.5), (3, 94, 6), (-3.5, 95, 6), (-3, 91.5, 5), (2, 90.5, 5), (-2.5, 90.0, 4), *FINISH], count=160)[0]
+    still = [tube_points(COLON, COLON_RADIUS), tube_points(DUODENUM[:-2], 1.15), tube_points(APPENDIX, 0.42), tube_points(STOMACH, [2.7, 3.7, 3.6, 3, 2.4, 1.9, 1.45, 1.2, 1.1])]
+    goal = numpy.linalg.norm(numpy.diff(line, axis=0), axis=1); others = numpy.vstack([p for p, _ in still]); thick = numpy.concatenate([r for _, r in still]); rest = cKDTree(others)
+    for turn in range(turns):
+        n = len(line); growing = turn < 0.6 * turns and goal.sum() < longest; share = numpy.linspace(0, 1, n); r = bowel_radius(share); cm = numpy.concatenate([[0], numpy.cumsum(goal)]); want = cm[-1] / (n - 1)
+        push = numpy.zeros_like(line); squeezed = numpy.zeros(n)
+        # any two places farther along than a hairpin bend keep a bowel's width between them
+        pairs = cKDTree(line).query_pairs(2.35, output_type='ndarray'); i, j = pairs[:, 0], pairs[:, 1]; far = cm[j] - cm[i] > 3.7; i, j = i[far], j[far]; d = line[i] - line[j]; g = numpy.linalg.norm(d, axis=1); short = r[i] + r[j] + gap - g; hit = short > 0; tight = short[(i > 3) & (j < n - 4)].max(initial=0)
+        i, j, short, g, d = i[hit], j[hit], short[hit], g[hit], d[hit]; step = (0.45 * short / numpy.maximum(g, 1e-3))[:, None] * d; load = numpy.bincount(i, minlength=n) + numpy.bincount(j, minlength=n); numpy.maximum.at(squeezed, i, short); numpy.maximum.at(squeezed, j, short)
+        for c in range(3): push[:, c] = numpy.bincount(i, step[:, c], n) - numpy.bincount(j, step[:, c], n)
+        push /= numpy.maximum(load, 1)[:, None] ** 0.6
+        # bends no tighter than the bowel can make
+        for k in (2, 3, 4):
+            chord = line[2 * k:] - line[:-2 * k]; c = numpy.linalg.norm(chord, axis=1); bend = 1.2 * r[k:-k]; lack = numpy.maximum(2 * bend * numpy.sin(numpy.minimum(k * want / bend, numpy.pi / 2)) - c, 0); by = (0.2 * lack / numpy.maximum(c, 1e-3))[:, None] * chord; push[2 * k:] += by; push[:-2 * k] -= by
+        # clear of the organs round it
+        dist, near = rest.query(line, k=6); lack = thick[near] + r[:, None] + gap - dist; worst = lack.argmax(1); row = numpy.arange(n); over = lack[row, worst]; away = line - others[near[row, worst]]; push += numpy.where(over > 0, 0.6 * over / numpy.maximum(dist[row, worst], 1e-3), 0)[:, None] * away
+        # inside the walls, and each part near its own place
+        back, front = back_wall(line[:, 0], line[:, 1]) + r, front_wall(line[:, 0], line[:, 1]) - r; push[:, 2] += 0.5 * (numpy.maximum(back - line[:, 2], 0) - numpy.maximum(line[:, 2] - front, 0)); push[:, 1] += 0.5 * numpy.maximum(88.35 + r - line[:, 1], 0)
+        room = numpy.minimum((share * 6).astype(int), 5); m, size6 = numpy.array([a for a, _ in ROOMS])[room], numpy.array([b for _, b in ROOMS])[room]; push -= 0.05 * numpy.sign(line - m) * numpy.maximum(numpy.abs(line - m) - size6 + r[:, None], 0)
+        if growing: push += random.normal(0, 0.012, line.shape)
+        line = line + numpy.clip(push, -0.12, 0.12); squeezed = numpy.maximum(squeezed, over); squeezed[:4] = squeezed[-4:] = 0
+        pace = numpy.where(squeezed > 0.25, -0.0005, numpy.where(squeezed > 0.05, 0.0, 0.0014 if growing else 0)); goal = goal * (1 + 0.5 * (pace[1:] + pace[:-1]))
+        for _ in range(6 if growing else 2): seg = numpy.diff(line, axis=0); g = numpy.linalg.norm(seg, axis=1); by = (0.35 * (g - goal) / numpy.maximum(g, 1e-3))[:, None] * seg; line[:-1] += by; line[1:] -= by; line[0], line[1], line[-1], line[-2] = *START, FINISH[1], FINISH[0]
+        line[2:-2] += 0.10 * (0.5 * (line[1:-3] + line[3:-1]) - line[2:-2])
+        if turn % 10 == 0:   # places spread evenly again, each stretch keeping the length it is due
+            total = goal.sum(); real = numpy.concatenate([[0], numpy.cumsum(numpy.linalg.norm(numpy.diff(line, axis=0), axis=1))]); due = numpy.concatenate([[0], numpy.cumsum(goal)]); line, s, _ = curve(line, count=int(total / h) + 2); goal = numpy.diff(numpy.interp(s * real[-1], real, due))
+        if say and turn % 500 == 499: print(turn + 1, n, round(cm[-1]), 'too near', tight.round(3), 'organs', over[4:-4].max().round(3))
+    return line
+def tube_points(points, radius): line, s, _ = curve(points, step=0.4); return line, spread(radius, stations(points) if numpy.size(radius) == len(points) else None, s)
+
+
+GUT = 'digestive'
+def add(body):
+    def organ(name, shape, group=GUT, voxel=0.1, **more): return body.add(name, shape, 'organs', group, voxel=voxel, **{'paired': False, **more})
+    fine = dict(voxel=0.05)
+
+    # ---- the gut
+    large = colon(); cut = lambda k: large.own[k]; tummy = stomach().cut(LUNG_BASES.grow(-0.3), k=0.8).cut(large.piece(cut(10), cut(14), pouches).grow(0.2), k=0.4); bend = Pipe(DUODENUM, [1.05, 1.15, 1.15, 1.15, 1.15, 1.15, 1.15, 1.08, 1.0, 1.05, 1.08, 1.08, 1.08])
+    gullet = sweep([(0, 147.4, 0.12), (0.15, 145.2, -0.22), (0.35, 142.5, -1.0), (0.45, 139, -1.95), (0.3, 135.5, -2.6), (0.2, 131, -2.75), (0.35, 127, -2.05), (0.8, 123.8, -0.85), (1.3, 121.6, 0.1), (1.5, 120.7, 0.55)], [0.85, 0.75, 0.72, 0.72, 0.75, 0.78, 0.78, 0.75, 0.72, 0.75], [0.4, 0.42, 0.45, 0.48, 0.5, 0.52, 0.55, 0.6, 0.66, 0.7], cap=0.2)
+    organ('Oesophagus', whole(gullet.cut(tummy.grow(0.02), chest.TRACHEA_OUTER.grow(0.08), *[body.parts[n]['shape'].grow(0.05) for n in ('Cricoid cartilage', 'Sixth cervical vertebra') if n in body.parts])), voxel=0.07); organ('Stomach', tummy, voxel=0.12)
+    first = bend.piece(0, bend.long, lambda cm, angle, r: r * (1 + 0.025 * numpy.sin(cm * 2.6 + angle))); organ('Duodenum', first.cut(tummy.grow(0.02)))
+    for name, a, b in (('Caecum', 0, cut(1) + 0.3), ('Ascending colon', cut(1) + 0.3, cut(5)), ('Transverse colon', cut(5), cut(13)), ('Descending colon', cut(13), cut(18)), ('Sigmoid colon', cut(18), cut(26) - 0.6)): organ(name, large.piece(a + 0.01, b - 0.01, pouches) if a else large.piece(0, b - 0.01, pouches), voxel=0.12)
+    for name in BANDS: organ(name, large.piece(1.2, cut(25), side=band(name)), voxel=0.06)
+    rectum = sweep([large.line[numpy.searchsorted(large.cm, cut(26) - 1.3)], (0.45, 87.7, -5.65), (-0.35, 86.2, -5.85), (0.2, 84.6, -5.45), (0, 83.0, -5.0), (0, 81.9, -5.25), (0, 80.5, -6.1)], [1.45, 1.6, 1.8, 1.75, 1.3, 0.95, 0.9], [1.4, 1.3, 1.25, 1.25, 1.05, 0.9, 0.85], cap=0.12)
+    seam = numpy.searchsorted(large.cm, cut(26) - 0.6); organ('Rectum', rectum.keep(half(large.line[seam] - 0.25 * large.way[seam], -large.way[seam])).cut(large.piece(cut(24), cut(26) - 0.6, pouches).grow(0.01)), voxel=0.1)
+    pouch = large.piece(0, cut(2), pouches); appendix = tube(APPENDIX, [0.42, 0.36, 0.34, 0.36, 0.36, 0.3]); organ('Appendix', appendix.cut(pouch.grow(0.01)), voxel=0.06)
+    line = numpy.loadtxt(COIL); small = Pipe(line, bowel_radius(numpy.linspace(0, 1, 9)), at=numpy.linspace(0, 1, 9)); L = small.long; bowel = [small.piece(0, L)]; wave = lambda cm, angle, r: r * (1 + 0.015 * numpy.sin(cm * 2.4 + angle) + 0.01 * numpy.sin(cm * 1.1)) - 0.085
+    ends = [0, *(L - 3.2) * numpy.arange(1, 6) / 6, L - 3.2, L]
+    for k, name in enumerate(['Proximal part of jejunum', 'Middle part of jejunum', 'Distal part of jejunum', 'Proximal part of ileum', 'Middle part of ileum', 'Distal part of ileum', 'Ileocaecal junction']): organ(name, small.piece(ends[k] + (0.01 if k else 0), ends[k + 1] - (0.01 if k < 6 else 0), wave).cut(*([pouch.grow(0.01)] if k == 6 else [first.grow(0.01)] if k == 0 else [])), voxel=0.12)
+
+    # ---- kidneys, their caps and ureters
+    left = kidney(); right = left.mirror().move(KIDNEY_SHIFT); 
+    leaf = lambda points, wide, thick, face: sweep(points, wide, thick, side=face, power=2.2, cap=0.9)     # each is a ridge with two thin wings that ride on the kidney's upper pole
+    moon = join(leaf([(2.95, 113.7, -0.45), (3.0, 115.1, -0.65), (3.45, 116.5, -1.15), (3.95, 117.4, -1.6)], [0.35, 0.72, 0.74, 0.35], [0.26, 0.34, 0.32, 0.22], (0.6, 0.2, 0.75)), leaf([(3.5, 116.4, -1.2), (4.6, 117.15, -1.75), (5.8, 117.25, -2.15), (6.9, 116.6, -2.4)], [0.6, 0.62, 0.55, 0.28], [0.3, 0.28, 0.24, 0.18], (0, 0.1, 1)), k=0.35).cut(left.grow(0.05), tummy.grow(0.05), k=0.1).rough(0.018, 0.45, 31)
+    hat = join(leaf([(-3.7, 117.0, -1.75), (-3.9, 115.8, -1.45), (-4.15, 114.5, -1.0), (-4.3, 113.8, -0.7)], [0.22, 0.55, 0.75, 0.4], [0.22, 0.32, 0.32, 0.2], (1, 0.3, 0)), leaf([(-3.85, 116.3, -1.65), (-4.7, 115.5, -2.0), (-5.6, 114.6, -2.3)], [0.4, 0.62, 0.3], [0.26, 0.26, 0.18], (0, 0.3, 1)), leaf([(-3.75, 116.2, -1.7), (-3.45, 115.1, -2.0), (-3.2, 113.9, -2.1)], [0.4, 0.58, 0.3], [0.26, 0.24, 0.18], (0, 0.2, 1)), k=0.3).cut(right.grow(0.05), k=0.1).rough(0.018, 0.45, 32)
+    organ('Left adrenal gland', moon, 'endocrine', 0.06); organ('Right adrenal gland', hat.cut(CAVA.grow(0.05)), 'endocrine', 0.06)
+    organ('Left ureter', ureter([(3.55, 106.5, 0.3), (3.7, 103, 1.1), (3.8, 99.5, 1.75), (3.75, 97.2, 1.7), (4.5, 94.2, 1.0), (4.85, 91.3, -1.8), (4.8, 89, -3.2), (3.6, 87.2, -3.7), (2.3, 85.6, -3.2)]), 'urinary', 0.05)
+    twin = ureter([(3.35, 105.3, 0.6), (3.5, 102, 1.2), (3.75, 99, 1.75), (3.75, 97.0, 1.7), (4.5, 94.2, 1.0), (4.85, 91.3, -1.8), (4.8, 89, -3.2), (3.6, 87.2, -3.7), (2.3, 85.6, -3.2)], (-KIDNEY_SHIFT[0], *KIDNEY_SHIFT[1:])).mirror(); organ('Right ureter', twin, 'urinary', 0.05)
+    organ('Left kidney', left.cut(body.parts['Left ureter']['shape'].grow(0.03)), 'urinary'); organ('Right kidney', right.cut(twin.grow(0.03)), 'urinary')
+
+    # ---- liver, gallbladder, ducts, pancreas
+    bag, gland, lobe = gallbladder(), pancreas(), caudate().cut(CAVA.grow(0.06), PORTAL.grow(0.05), k=0.15)
+    gland = gland.cut(first.grow(0.05), left.grow(0.05), right.grow(0.05), tummy.grow(0.05), CAVA.grow(0.05), AORTA.grow(0.05), k=0.15); organ('Pancreas', whole(gland), voxel=0.08); organ('Gallbladder', bag.cut(tummy.grow(0.04), first.grow(0.04)), voxel=0.08)
+    bed = liver().keep(FRONT_SLOPE, k=3.5).cut(LUNG_BASES.grow(-0.65), k=1.8).cut(CAVA.grow(0.08), bag.grow(0.05), tummy.grow(0.06), gullet.grow(0.2), first.grow(0.06), right.grow(0.08), hat.grow(0.05), pouch.grow(0.1), large.piece(cut(2), cut(9), pouches).grow(0.08), PORTAL.grow(0.05), k=0.35).cut(cone((-2.35, 117.05, 4.3), (-2.4, 116.2, 3.75), 0.28, 0.28), cone((-3.35, 116.1, 3.6), (-2.75, 115.6, 3.2), 0.24, 0.24))
+    organ('Caudate lobe of liver', whole(lobe), voxel=0.1); bed = bed.cut(caudate().grow(0.08), k=0.1)
+    behind = lambda point, normal: half(point, normal)
+    middle = behind((-1.35, 120, 1.0), (-7.0, 0.6, -2.6)); fissure = behind((0.35, 120, 5), (-1, 0.1, 0.12)); wing = behind((-1.8, 120, 0.6), (-4.4, -1.6, -8.3)); level = behind((-6, 117.9, 3), (0.05, -1, 0.1)); slant = behind((4, 120.2, 6), (-0.42, -1, 0.12))
+    # half(point, normal) keeps the side the normal points away from; other() keeps the far side
+    other = lambda h: Shape(lambda p: -h.f(p), h.lo, h.hi); there = [other(fissure), other(middle)]
+    parts = {'II': [fissure, slant], 'III': [fissure, other(slant)], 'IV': [other(fissure), middle], 'VIII': [*there, wing, level], 'V': [*there, wing, other(level)], 'VII': [*there, other(wing), level], 'VI': [*there, other(wing), other(level)]}
+    for name, sides in parts.items():
+        piece = bed
+        for h in sides: piece = piece.keep(h.grow(-0.03), k=0.12)
+        organ(f'Hepatovenous segment {name}', whole(piece), voxel=0.1)
+    within = FRONT_SLOPE.grow(-0.25).cut(LUNG_BASES.grow(-0.35))     # the finest twigs end under the surface
+    for name, lines in BILE.items(): organ(name, whole(branches(lines, 0.17 if name == 'Left hepatic duct' else 0.13).keep(within), 0.05), voxel=0.04)
+    organ('Common hepatic duct', tube([(-2.35, 117.05, 4.3), (-2.4, 116.2, 3.75), (-2.5, 115.3, 3.0)], [0.22, 0.24, 0.25]), voxel=0.04)
+    organ('Cystic duct', tube([(-3.25, 115.8, 4.05), (-3.35, 116.1, 3.6), (-3.0, 115.95, 3.35), (-2.75, 115.6, 3.2), (-2.55, 115.3, 3.0)], [0.17, 0.14, 0.17, 0.14, 0.16]), voxel=0.04)
+    organ('Common bile duct', tube([(-2.52, 115.25, 2.95), (-2.95, 114.0, 1.85), (-3.45, 112.4, 1.55), (-3.95, 110.8, 1.6), (-4.75, 109.6, 1.95)], [0.27, 0.27, 0.26, 0.24, 0.18]), voxel=0.05)
+    organ('Pancreatic duct', branches([[(-4.75, 109.45, 2.15), (-3.7, 109.9, 2.7), (-2.4, 110.8, 3.35), (-1.0, 111.6, 3.95), (0.2, 112.35, 4.15), (2.0, 113.05, 3.7), (4.1, 113.75, 2.7), (6.0, 114.45, 1.35), (7.3, 114.9, 0.85)], *[[a, b] for a, b in (((4.1, 113.75, 2.7), (4.0, 114.35, 2.3)), ((2.0, 113.05, 3.7), (1.8, 112.4, 3.7)), ((5.4, 114.2, 1.8), (5.7, 113.7, 1.6)), ((-2.4, 110.8, 3.35), (-2.2, 109.4, 3.1)))]], 0.15), voxel=0.04)
+    organ('Pancreatic duct, accessory', tube([(-1.7, 111.2, 3.7), (-2.8, 111.5, 3.6), (-3.8, 111.6, 3.2), (-4.7, 111.5, 2.75)], [0.1, 0.11, 0.1, 0.09]), voxel=0.035)
+
+    # ---- the folds that sling the bowel
+    def behind_the_bowel(place, depth):   # the sheet gives way wherever a loop lies against it
+        out = numpy.hypot(*(line[:, :2] - place).T); near = out < 1.15; return min(depth, (line[near, 2] - numpy.sqrt(1.32 ** 2 - out[near] ** 2)).min(initial=99))
+    RIM = [(6.6, 107.0), (7.0, 104.0), (6.9, 100.5), (6.6, 97.2), (5.6, 94.3), (3.6, 92.2), (0.8, 90.6), (-2.0, 90.6), (-4.0, 92.2), (-5.0, 94.4)]; rows = []
+    for k, (x, y) in enumerate(numpy.concatenate([curve([(*p, 0) for p in RIM], count=37)[0][:, :2]])):
+        t = k / 36; a, b = numpy.array([3.0, 107.2]) * (1 - t) + numpy.array([-5.2, 96.9]) * t, numpy.array([x, y]); wave = numpy.sin(k * 1.5)
+        rows.append([(*q, behind_the_bowel(q, back_wall(q[0], q[1]) - 0.22 - 0.2 * s ** 2 * (1 + wave))) for s, q in ((s, a + (b - a) * (s + 0.05 * s * wave)) for s in numpy.linspace(0, 1, 11))])
+    organ('Mesentery of small intestine', whole(sheet(rows, 0.24, along=110, across=200).cut(AORTA.grow(0.05), CAVA.grow(0.05), first.grow(0.04), large.piece(cut(11), cut(24), pouches).grow(0.05), pouch.grow(0.05), appendix.grow(0.03), *bowel, *[body.parts[f'{n} ureter']['shape'].grow(0.04) for n in ('Left', 'Right')])), voxel=0.08)
+    across = large.piece(cut(5), cut(14), pouches); shelf = [[(-4.6, 110.6, 5.1), (-4.7, 110.2, 5.3), (-5.0, 109.9, 5.4)], [(-2.7, 110.7, 5.15), (-2.9, 110.2, 5.4), (-3.3, 109.6, 5.9)], [(0.1, 111.0, 4.5), (0.0, 110.2, 5.1), (0, 109.3, 6.1)], [(2.4, 111.75, 3.8), (2.9, 110.4, 4.4), (3.4, 109.6, 5.8)], [(4.8, 112.65, 2.4), (5.3, 111.0, 3.3), (6.0, 110.3, 4.7)], [(6.4, 113.3, 1.3), (6.9, 112.0, 1.9), (7.6, 111.2, 3.0)]]
+    organ('Mesocolon', whole(sheet(shelf, 0.24, along=60, across=170).cut(across.grow(0.03), tummy.grow(0.05), gland.grow(0.03), first.grow(0.04))), voxel=0.08)
+    hem = curve(APPENDIX, count=6)[0]; fold = sheet([[p, p * (1 - s) + vec(q) * s, q] for p, q, s in zip(hem, [(-6.4, 95.6, 2.1), (-6.0, 95.4, 2.1), (-5.5, 95.0, 2.2), (-5.0, 94.6, 2.1), (-4.0, 94.0, 2.5), (-2.6, 94.2, 3.0)], [0.5] * 6)], 0.16, along=50, across=110)
+    organ('Mesoappendix', whole(fold.cut(appendix.grow(0.02), pouch.grow(0.03), *bowel), 0.08), voxel=0.05)
+    glands(body, organ)
+
+
+def glands(body, organ):
+    """the hormone glands of the neck and the head"""
+    windpipe = join(tube([(0, 142.5, 0.0), (0, 146.2, 0.8)], 1.24), ellipsoid((0, 146.9, 1.05), (1.32, 1.1, 1.15)))
+    lobe = sweep([(1.75, 144.95, 0.55), (1.95, 146.0, 0.75), (2.1, 147.4, 0.6), (2.05, 148.55, 0.25)], [0.5, 0.72, 0.6, 0.3], [0.8, 1.05, 0.9, 0.45], side=(1, 0, 0.35)); bridge = sweep([(1.7, 145.5, 1.1), (0.85, 145.35, 1.95), (0, 145.3, 2.2), (-0.85, 145.35, 1.95), (-1.7, 145.5, 1.1)], [0.6, 0.52, 0.5, 0.52, 0.6], [0.4, 0.3, 0.26, 0.3, 0.4], side=(0, 1, 0))
+    throat = [body.parts[n]['shape'] for n in ('Trachea', 'Cricoid cartilage', 'Thyroid cartilage') if n in body.parts]
+    organ('Thyroid gland', whole(lobe.join(lobe.mirror(), bridge, k=0.4).join(cone((0.2, 145.6, 2.25), (0.25, 146.9, 2.5), 0.24, 0.13), k=0.25).rough(0.035, 0.6, 41).cut(windpipe.grow(0.03), *[t.grow(0.03) for t in throat], k=0.1), 0.06), 'endocrine', 0.05)
+    for name, place in (('Left superior parathyroid gland', (1.7, 148.0, -0.35)), ('Left inferior parathyroid gland', (1.3, 146.05, -0.35))): organ(name, ellipsoid(place, (0.17, 0.28, 0.12), axes=[(1, 0, 0.3), (0.1, 1, 0), (0, 0, 1)]).cut(lobe.grow(0.02)), 'endocrine', 0.02, paired=True)
+    rear = join(ellipsoid((0, 159.98, 1.38), (0.42, 0.36, 0.27)), cone((0, 160.15, 1.42), (0, 160.8, 1.62), 0.13, 0.09), k=0.15); front = join(ellipsoid((0, 159.95, 1.78), (0.62, 0.4, 0.36)), sweep([(0, 160.2, 1.62), (0, 160.55, 1.7)], [0.22, 0.17], 0.15), k=0.15)
+    organ('Posterior lobe of pituitary gland', rear, 'endocrine', 0.025); organ('Anterior lobe of pituitary gland', front.cut(rear.grow(0.02)), 'endocrine', 0.025)
+    organ('Pineal body', sweep([(0, 161.82, -1.85), (0, 161.62, -2.25), (0, 161.38, -2.72)], [0.2, 0.31, 0.12], [0.16, 0.25, 0.1]).rough(0.015, 0.2, 43), 'endocrine', 0.025)
+
+
+if __name__ == '__main__':
+    numpy.savetxt(sys.argv[1], coil(say=True), fmt='%.2f')

@@ -5,7 +5,7 @@ import numpy
 from scipy.interpolate import PchipInterpolator, RBFInterpolator
 
 # his height above the floor -> hers. The pelvis and thigh keep more of their height than the chest and the shin.
-HEIGHTS = PchipInterpolator([0, 8, 25, 43.5, 65, 86, 101, 112, 125, 141, 151, 158, 174.4], [0, 7.2, 23.2, 40.6, 61.1, 81.0, 94.9, 104.9, 116.7, 131.7, 141.1, 147.8, 163.0])
+HEIGHTS = PchipInterpolator([0, 8, 25, 43.5, 65, 86, 101, 112, 125, 141, 151, 158, 174.4], [0, 7.2, 23.2, 40.6, 61.1, 81.0, 95.0, 105.6, 118.2, 133.5, 142.1, 148.1, 163.0])
 # at each of his heights: how broad and how deep her trunk is beside his, about the line that runs down its middle
 TRUNK = [  # height, half-breadth and half-depth of the ring the map is held at, middle (z), breadth, depth
     (76, 11, 8, 0, 1.00, 0.95), (84, 14, 9, 0, 1.03, 0.97), (91, 14, 9, -1, 1.03, 0.96), (98, 14, 9, 0, 1.01, 0.95), (106, 13, 9, 0, 0.90, 0.88), (114, 13, 10, 0, 0.86, 0.87),
@@ -13,7 +13,7 @@ TRUNK = [  # height, half-breadth and half-depth of the ring the map is held at,
 # the limbs: points down the middle of his (left side), where each goes in x, and how thick hers is beside his
 ARM = [((16.2, 138.0, -3.0), 14.2, 0.86), ((18.8, 126, -2.9), 16.6, 0.85), ((22.6, 110.2, -2.8), 20.1, 0.86), ((24.6, 98, -0.8), 22.0, 0.85), ((26.0, 86, 1.5), 23.4, 0.87), ((27.2, 78, 3.2), 24.6, 0.89), ((28.3, 70.5, 8.0), 25.7, 0.89)]
 LEG = [((11.8, 80, -1.4), 12.0, 0.97), ((10.4, 65, -1.0), 10.5, 0.95), ((7.6, 45, -2.6), 7.3, 0.93), ((8.6, 32, -3.5), 8.1, 0.92), ((7.6, 9, -3.8), 7.1, 0.91), ((9.5, 3.2, 4.5), 8.8, 0.91), ((9.0, 2.0, 12.5), 8.3, 0.91)]
-ARM_HEIGHT = PchipInterpolator([60, 70.5, 78, 86, 98, 110.2, 126, 138, 145], [57.3, 66.7, 73.4, 80.6, 91.7, 102.9, 117.4, 128.9, 135.5])   # an arm shorter than the trunk beside it asks for its own
+ARM_HEIGHT = PchipInterpolator([60, 70.5, 78, 86, 98, 110.2, 126, 138, 145], [57.3, 66.7, 73.4, 80.6, 91.7, 103.2, 118.6, 130.6, 137.3])   # an arm shorter than the trunk beside it asks for its own
 
 
 def _pairs():

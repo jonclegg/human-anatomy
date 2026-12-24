@@ -8,6 +8,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from shapes import *
 from shapes import _ellipsoid_distance, _smooth_max, _smooth_min
+from skull import CRANIAL_CAVITY
 
 RIBBON = 0.33            # thickness of the grey cortex, cm
 MIDLINE = 0.13           # the flat inner face stands this far from the midline, leaving room for the falx
@@ -32,6 +33,15 @@ def form_slope(p, h=0.03):
 def onto_form(p, rounds=2):
     for _ in range(rounds): d, n = form_slope(p); p = p - d[:, None] * n
     return p
+
+@functools.cache
+def _drawn_in(cell=0.2):
+    """on a grid: the way from each point to where it lies in the unbent hemisphere. Where the outer form would meet the bone, the folds are drawn in to 0.8 mm from it, less and less down to 1.8 cm deep"""
+    lo = FORM.lo - 0.8; n = numpy.ceil((FORM.hi + 0.8 - lo) / cell).astype(int) + 1; at = numpy.stack(numpy.meshgrid(*[numpy.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3) * cell + lo
+    d, way = form_slope(at); far = numpy.clip(_smooth_max(CRANIAL_CAVITY.f(at) + 0.08, d, 0.2) - d, 0, 0.6) * numpy.clip(1 + d / 1.8, 0, 1); return lo, cell, (far[:, None] * way).reshape(*n, 3)
+def in_skull(shape):
+    def back(p): lo, cell, way = _drawn_in(); at = ((p - lo) / cell).T; return p + numpy.stack([ndimage.map_coordinates(way[..., c], at, order=1, mode='nearest') for c in range(3)], 1)
+    return shape.warp(back, 0.0)
 
 
 # ---- the crests of the gyri, drawn as seen from the side (z, y), from the midline (z, y), from above and below (x, z), or placed outright (x, y, z)
@@ -402,7 +412,7 @@ def tentorium():
 
 def add(body):
     def b(name, shape, group='brain', **more): return body.add(name, shape, 'nerves', group, **{'voxel': 0.05, **more})
-    tent = tentorium(); b('Falx cerebri', falx(), voxel=0.06); b('Left tentorium cerebelli', tent, voxel=0.06)
+    tent = tentorium().keep(CRANIAL_CAVITY); b('Falx cerebri', falx().keep(CRANIAL_CAVITY), voxel=0.06); b('Left tentorium cerebelli', tent, voxel=0.06)
     shown = {}
     def deep(name, shape, under=(), gap=0.02, **more): shown[name] = b(name, one_piece(fit(shape, [shown[n] for n in under], gap), 0.05, 0.5) if under else shape, **more)
     # the nuclei, deepest first; each next one gives way to those before it
@@ -429,26 +439,26 @@ def add(body):
     red = b('Left red nucleus', ellipsoid((0.5, 161.0, -0.1), (0.24, 0.6, 0.27)), voxel=0.035); crus = b('Left cerebral peduncle', foot().keep(HALF), voxel=0.045)
     hills = [b('Left superior colliculus', join(ellipsoid((0.42, 161.3, -1.72), (0.36, 0.3, 0.32)), cone((0.6, 161.3, -1.65), (1.5, 161.2, -1.5), 0.17, 0.12), k=0.15).keep(HALF), voxel=0.035), b('Left inferior colliculus', join(ellipsoid((0.38, 160.68, -1.75), (0.31, 0.27, 0.29)), cone((0.5, 160.72, -1.7), (1.25, 161.0, -1.55), 0.15, 0.1), k=0.15).keep(HALF), voxel=0.035)]
     b('Left midbrain', fit(midbrain().keep(HALF), [red, crus, duct, *hills], 0.015)); b('Left interpeduncular fossa', fit(ellipsoid((0.2, 161.1, 0.42), (0.17, 0.5, 0.1)), [crus], 0.01), voxel=0.035)
-    olive, pyramid = b('Left olive', OLIVE, voxel=0.04), b('Left pyramid of medulla oblongata', PYRAMID.keep(half((0.03, 0, 0), (-1, 0, 0))), voxel=0.04); b('Left pons', fit(pons().keep(HALF), [fourth, crus, duct], 0.015)); b('Left medulla oblongata', fit(medulla().keep(HALF), [olive, pyramid, fourth, pons()], 0.015))
+    olive, pyramid = b('Left olive', OLIVE, voxel=0.04), b('Left pyramid of medulla oblongata', PYRAMID.keep(half((0.03, 0, 0), (-1, 0, 0))), voxel=0.04); b('Left pons', fit(pons().keep(HALF).keep(CRANIAL_CAVITY.grow(-0.05), k=0.2), [fourth, crus, duct], 0.015)); b('Left medulla oblongata', fit(medulla().keep(HALF), [olive, pyramid, fourth, pons()], 0.015))
 
     # the cerebellum, between the tentorium and the brainstem
     arm = b('Left superior cerebellar peduncle', fit(sweep([(1.05, 158.6, -3.4), (0.8, 159.3, -2.5), (0.42, 160.15, -1.75)], [0.32, 0.27, 0.2], [0.2, 0.18, 0.15]).keep(HALF), [fourth, *hills], 0.01), voxel=0.04)
     stalk = b('Left peduncle of flocculus', fit(tube([(0.3, 158.1, -3.55), (1.1, 158.2, -3.1), (1.8, 158.1, -2.3), (2.2, 157.9, -1.7)], [0.07, 0.09, 0.1, 0.1]), [fourth, arm], 0.01), voxel=0.035)
-    tuft = b('Left flocculus of cerebellum', ellipsoid((2.05, 157.85, -1.6), (0.72, 0.3, 0.45), axes=[(1, 0, -0.35), (0, 1, 0), (0.35, 0, 1)]).rough(0.07, 0.3, 8).cut(stalk.grow(0.01)), voxel=0.04)
+    tuft = b('Left flocculus of cerebellum', ellipsoid((2.05, 157.85, -1.6), (0.72, 0.3, 0.45), axes=[(1, 0, -0.35), (0, 1, 0), (0.35, 0, 1)]).rough(0.07, 0.3, 8).keep(CRANIAL_CAVITY.grow(-0.04), k=0.1).cut(stalk.grow(0.01)), voxel=0.04)
     tonsil = b('Left tonsil of cerebellum', fit(Shape(lambda p: (lambda e, a: e.f(p) + 0.05 * numpy.abs(numpy.sin((p[:, 0] * 0.5 + p[:, 2]) * 13)))(ellipsoid((1.1, 157.0, -3.3), (0.72, 0.95, 1.05)), 0), (0.3, 155.95, -4.45), (1.95, 158.05, -2.1)), [fourth, stalk, medulla()], 0.03), voxel=0.05)
     around = [tent, arm, stalk, tuft, tonsil, fourth, pons(), medulla(), midbrain(), *hills]; clear = [*around, tent.mirror(), arm.mirror(), stalk.mirror(), tonsil.mirror(), pons().mirror()]
     for name, first, last in VERMIS: b(name, fit(lobule(first, last, True, 0.4, low=(-0.8, 156.0, -7.9), high=(0.8, 161.6, -1.2)), clear, 0.03), voxel=0.05)
-    for name, first, last in HEMISPHERE: b(name, one_piece(fit(lobule(first, last, False) if last < 360 else wing(), around, 0.03), 0.06, 0.5), voxel=0.055)
+    for name, first, last in HEMISPHERE: b(name, one_piece(fit((lobule(first, last, False) if last < 360 else wing()).keep(CRANIAL_CAVITY.grow(-0.05), k=0.1), around, 0.03), 0.06, 0.5), voxel=0.055)
 
     # the cortex and what fills it
     b('Left insula', insula(), voxel=0.06)
     for name, shape in HIDDEN.items(): b(name, shape, voxel=0.06)
     b('Left circular sulcus of insula', Shape(lambda p: _smooth_max(numpy.abs(INSULA.f(p) - 0.06) - 0.1, numpy.maximum(numpy.abs(p[:, 0] - 3.5) - 0.3, FORM.f(p) + 0.2), 0.06), INSULA.lo - 0.3, INSULA.hi + 0.3), voxel=0.055)
-    b('Posterior ramus of left lateral sulcus', Shape(lambda p: numpy.maximum(numpy.maximum(numpy.abs(p[:, 1] - sylvian_height(p)) - 0.12, FORM.f(p) + 0.6), numpy.maximum(numpy.maximum(4.3 - p[:, 0], numpy.abs(p[:, 2] + 3.1) - 1.6), 0.15 - INSULA.f(p))), (4.0, 162.4, -5.0), (7.0, 165.8, -1.2)), voxel=0.06)
+    b('Posterior ramus of left lateral sulcus', in_skull(Shape(lambda p: numpy.maximum(numpy.maximum(numpy.abs(p[:, 1] - sylvian_height(p)) - 0.12, FORM.f(p) + 0.6), numpy.maximum(numpy.maximum(4.3 - p[:, 0], numpy.abs(p[:, 2] + 3.1) - 1.6), 0.15 - INSULA.f(p))), (4.0, 162.4, -5.0), (7.0, 165.8, -1.2))), voxel=0.06)
     tucked = list(HIDDEN.values()) + [tent]
-    for name in GYRI: b(name, one_piece(fit(gyrus(name), tucked if name in (SUPERIOR_TEMPORAL, SUPRAMARGINAL, MIDDLE_TEMPORAL, ANGULAR) else [tent], 0.02), 0.07, 0.5, 0.045), voxel=0.06)
-    for name in SULCI: b(name, sulcus(name), voxel=0.06)
-    b('Left cerebral white matter', white([s for n, s in shown.items()]), voxel=0.08)
+    for name in GYRI: b(name, one_piece(fit(in_skull(gyrus(name)), tucked if name in (SUPERIOR_TEMPORAL, SUPRAMARGINAL, MIDDLE_TEMPORAL, ANGULAR) else [tent], 0.02), 0.07, 0.5, 0.045), voxel=0.06)
+    for name in SULCI: b(name, in_skull(sulcus(name)), voxel=0.06)
+    b('Left cerebral white matter', in_skull(white([s for n, s in shown.items()])), voxel=0.08)
 
     # the spinal cord
     b('Anterior horn of spinal cord', horn(True), 'spinal'); b('Posterior horn of spinal cord', horn(False), 'spinal'); thread = b('Central canal of spinal cord', tube(CORD_LINE[:-1], 0.045), 'spinal', voxel=0.035)

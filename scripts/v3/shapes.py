@@ -109,7 +109,7 @@ def frame(along, side=(1, 0, 0)):
 
 def _ellipsoid_distance(q, r):
     k0 = numpy.linalg.norm(q / r, axis=1); k1 = numpy.linalg.norm(q / (r * r), axis=1)
-    return numpy.where(k1 > 1e-9, k0 * (k0 - 1) / numpy.maximum(k1, 1e-9), -numpy.min(r))
+    return numpy.maximum(numpy.where(k1 > 1e-9, k0 * (k0 - 1) / numpy.maximum(k1, 1e-9), -numpy.min(r)), -numpy.min(r))   # never deeper than the smallest radius
 def ellipsoid(centre, radii, axes=None):
     """axes: rows, the directions of the three radii (default x, y, z)"""
     c, r = vec(centre), vec(radii); m = numpy.eye(3) if axes is None else numpy.array([unit(a) for a in axes])
@@ -195,7 +195,7 @@ def sweep(points, wide, deep=None, side=(1, 0, 0), at=None, power=2.0, three=0.0
         round2 = numpy.all(e == 2) if len(e) else True
         k0 = numpy.sqrt((x / ra) ** 2 + (y / rb) ** 2 + z * z) if round2 else ((numpy.abs(x / ra) ** e + numpy.abs(y / rb) ** e) ** (2 / e) + z * z) ** 0.5
         k1 = numpy.sqrt((x / ra ** 2) ** 2 + (y / rb ** 2) ** 2 + (z / numpy.maximum(cap * numpy.minimum(ra, rb), 0.02)) ** 2)
-        return numpy.where(k1 > 1e-6, k0 * (k0 - 1) / numpy.maximum(k1, 1e-6), -numpy.minimum(ra, rb))
+        return numpy.maximum(numpy.where(k1 > 1e-6, k0 * (k0 - 1) / numpy.maximum(k1, 1e-6), -numpy.minimum(ra, rb)), -numpy.minimum(ra, rb))   # never deeper than the thinner half-width, or mesh() takes a flat band for solid and skips it
     tone = None
     if tendon:
         def tone(p): along = place(p)[4]; return (along < tendon[0]) | (along > 1 - tendon[1])

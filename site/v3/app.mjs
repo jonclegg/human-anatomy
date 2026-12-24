@@ -487,7 +487,7 @@ function viewInfo() {
     items: region.parts.map(key => [key, ALL[key].aka || '']), labels: { any: region.parts }, direction: region.direction ? V(...region.direction).normalize() : null };
 }
 const GHOST = 0.16;
-const TONES = ['#ebc2aa', '#c9966f', '#8f5f3d', '#5b3926'];
+const TONES = ['#ebc2aa', '#c9966f', '#8f5f3d', '#5b3926'], HAIR = ['#6b452b', '#3a2619', '#231812', '#17110e'];   // the skin's, and the hair that goes with each
 
 /* the selection: an entry (all its parts, from the sheet's list, the search or stepping) or one picked part (with its entry's text) */
 const selectedParts = () => state.selection ? state.selection.parts : [];
@@ -527,7 +527,7 @@ function applyVisibility() {
     if (chosen.has(index) && !isolate) opacity = Math.max(opacity, 1);
     const look = live?.look && around.own.has(index) ? live.look(part.name) : null;   // how a part looks while its close-up moves: the heart's walls as glass, its cavities the colour of their blood
     if (look?.opacity !== undefined && !chosen.has(index)) opacity = Math.min(opacity, look.opacity);
-    colour.set(part.layer === 'skin' ? TONES[state.tone] : look?.colour || colourOf(part));
+    colour.set(part.layer === 'skin' ? (part.name === 'Hair' ? HAIR : TONES)[state.tone] : look?.colour || colourOf(part));
     const k = index * 4;
     colours[k] = Math.round(colour.r * 255); colours[k + 1] = Math.round(colour.g * 255); colours[k + 2] = Math.round(colour.b * 255);
     colours[k + 3] = Math.round(THREE.MathUtils.clamp(opacity, 0, 1) * 255);

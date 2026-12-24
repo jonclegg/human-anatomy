@@ -276,10 +276,10 @@ def route(points, radius, obstacles, gap=0.05, rounds=12, fixed=()):
 
 # ---- from a field to a mesh
 def mesh(shape, voxel, limit=60_000_000):
-    """(points, triangles) of the surface, by marching cubes, asking the field only near the surface"""
+    """(points, triangles) of the surface, by marching cubes, asking the field only near the surface. A grid of more points than limit is worked in tiles"""
     from skimage.measure import marching_cubes
     lo, hi = shape.lo - 2.5 * voxel, shape.hi + 2.5 * voxel; block = 6; n = numpy.maximum(numpy.ceil((hi - lo) / voxel / block).astype(int), 1)
-    while numpy.prod((n * block + 1).astype(float)) > limit: voxel *= 1.15; n = numpy.maximum(numpy.ceil((hi - lo) / voxel / block).astype(int), 1)
+    if numpy.prod((n * block + 1).astype(float)) > limit: return _tiled(shape, voxel, lo, n, block)
     size = n * block + 1; middles = (numpy.stack(numpy.meshgrid(*[numpy.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3) + 0.5) * block * voxel + lo
     d = numpy.concatenate([shape.f(part) for part in numpy.array_split(middles, max(1, len(middles) // 200000))]); reach = block * voxel * 0.8661
     field = numpy.repeat(numpy.repeat(numpy.repeat(numpy.where(d > 0, 1.0, -1.0).reshape(n), block, 0), block, 1), block, 2).astype(numpy.float32) * reach
@@ -289,6 +289,39 @@ def mesh(shape, voxel, limit=60_000_000):
         at = (part[:, None, :] * block + step[None]).reshape(-1, 3); field[at[:, 0], at[:, 1], at[:, 2]] = shape.f(at * voxel + lo)
     if field.min() >= 0: raise ValueError('nothing of the shape is left')
     points, faces, _, _ = marching_cubes(field, 0.0); return points * voxel + lo, faces.astype(numpy.int64)   # wound so that the outside is out: a solid has a positive volume
+def _tiled(shape, voxel, lo, n, block, tile=16):
+    """mesh() for a large grid: the same grid, cut into tiles of 16 blocks a side, each meshed by itself where the surface passes and welded to its neighbours on the grid points they share"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from skimage.measure import marching_cubes
+    ask = lambda p: numpy.concatenate([shape.f(part) for part in numpy.array_split(p, max(1, len(p) // 200000))])
+    grid = lambda k: numpy.stack(numpy.meshgrid(*[numpy.arange(i) for i in numpy.broadcast_to(k, 3)], indexing='ij'), -1).reshape(-1, 3)
+    # how far each block's middle is from the surface: asked first for groups of 16 blocks a side, then of 4, then for the blocks themselves, each only where the coarser answer is close
+    d = numpy.zeros(n, numpy.float32); asked = numpy.ones((n + tile - 1) // tile, bool)
+    for side, finer in ((tile, 4), (4, 1), (1, 0)):
+        at = numpy.argwhere(asked)
+        if not len(at): raise ValueError('nothing of the shape is left')
+        near = ask((at + 0.5) * side * block * voxel + lo); close = numpy.abs(near) < side * block * voxel * 0.8661 * 1.9
+        if side == 1: d[tuple(at.T)] = near; live = numpy.zeros(n, bool); live[tuple(at[close].T)] = True; continue
+        for place, value in zip(at * side, near): d[tuple(slice(a, a + side) for a in place)] = value
+        asked = numpy.zeros((n + finer - 1) // finer, bool); cells = (at[close][:, None] * (side // finer) + grid(side // finer)[None]).reshape(-1, 3); asked[tuple(cells[(cells < asked.shape).all(1)].T)] = True
+    reach = block * voxel * 0.8661; step = grid(block + 1); points, faces, rim, count = [], [], [], 0
+    around = numpy.argwhere(live); tiles = numpy.unique(numpy.concatenate([numpy.unique((around + s) // tile, axis=0) for s in 2 * grid(2) - 1]), axis=0)        # with the tiles that a block only touches
+    for t in tiles[((tiles >= 0) & (tiles * tile < n)).all(1)]:
+        first, last = t * tile, numpy.minimum((t + 1) * tile, n); size = (last - first) * block + 1
+        signs = d[tuple(numpy.ix_(*[numpy.minimum(numpy.arange(a, b + 1), k - 1) for a, b, k in zip(first, last, n)]))]; field = numpy.where(signs > 0, reach, -reach).astype(numpy.float32)
+        for axis in range(3): field = numpy.repeat(field, block, axis)
+        field = field[:size[0], :size[1], :size[2]].copy(); low = numpy.maximum(first - 1, 0); part = numpy.argwhere(live[tuple(slice(a, b + 1) for a, b in zip(low, last))]) + low
+        for some in numpy.array_split(part, max(1, len(part) // 600)):
+            at = (some[:, None] * block + step[None]).reshape(-1, 3); at = at[((at >= first * block) & (at <= last * block)).all(1)]
+            if len(at): field[tuple((at - first * block).T)] = shape.f(at * voxel + lo)
+        if field.min() >= 0 or field.max() <= 0: continue
+        p, f, _, _ = marching_cubes(field, 0.0); points.append(p.astype(float) + first * block); faces.append(f.astype(numpy.int64) + count); rim.append(numpy.flatnonzero(((p < 1e-3) | (p > size - 1 - 1e-3)).any(1)) + count); count += len(p)
+    if not points: raise ValueError('nothing of the shape is left')
+    points, faces, rim = numpy.vstack(points), numpy.vstack(faces), numpy.concatenate(rim)
+    pairs = rim[cKDTree(points[rim]).query_pairs(1e-3, output_type='ndarray')].reshape(-1, 2); total, label = connected_components(coo_matrix((numpy.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(count, count)), directed=False)
+    kept = numpy.unique(label, return_index=True)[1]; faces = label[faces].astype(numpy.int64); faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 2] != faces[:, 0])]
+    return points[kept] * voxel + lo, faces
 def whole(points, faces, least=0.01):
     """without the specks a cut leaves behind: pieces with under this share of the largest one's triangles"""
     from scipy.sparse import coo_matrix

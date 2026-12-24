@@ -194,10 +194,10 @@ def tree(trunk, radii, branches, on, height, seed=0):
     """a vessel laid already (trunk) with branches: (the share of the trunk where each leaves, the points it goes on to, radius, twigs)"""
     out = [vessel(trunk, radii)]; chance = numpy.random.default_rng(seed)
     for k, (share, points, radius, twigs) in enumerate(branches):
-        start = trunk[int(share * (len(trunk) - 1))]; line = lay(winding([start, *points], 0.09, seed * 10 + k), on, height); line[0] = start; out.append(vessel(line, [radius, radius * 0.8, radius * 0.55]))
+        start = trunk[int(share * (len(trunk) - 1))]; line = lay(winding([start, *points], 0.09, seed * 10 + k), on, height); line[0] = start; out.append(vessel(line, [radius, radius * 0.8, max(radius * 0.55, 0.04)]))
         for j in range(twigs):
             i = int(len(line) * (0.35 + 0.45 * (j + 0.5) / twigs)); way = unit(line[min(i + 4, len(line) - 1)] - line[i - 4]); face = slope(on, line[i:i + 1], 0.05)[0]; aside = numpy.cross(face, way) * (1 if (j + k) % 2 else -1); reach = chance.uniform(0.8, 1.3)
-            twig = lay([line[i], line[i] + (way * 0.8 + aside * 0.5) * reach * 0.5, line[i] + (way * 0.9 + aside * 0.7) * reach], on, height * 0.8); twig[0] = line[i]; out.append(vessel(twig, [radius * 0.62, radius * 0.42]))
+            twig = lay([line[i], line[i] + (way * 0.8 + aside * 0.5) * reach * 0.5, line[i] + (way * 0.9 + aside * 0.7) * reach], on, height * 0.8); twig[0] = line[i]; out.append(vessel(twig, [max(radius * 0.62, 0.045), max(radius * 0.42, 0.038)]))
     return join(*out, k=0.05)
 def ring_line(ring, way, radius, turns, lift=0.0):
     """points round a valve's ring, by turn in degrees from straight up: more than 0 toward the body's right and the front, less than 0 toward the left and the back"""
@@ -206,8 +206,8 @@ def ring_line(ring, way, radius, turns, lift=0.0):
 
 def add(body):
     organ = lambda name, shape, voxel=0.08, **more: body.add(name, shape, 'organs', 'heart', voxel=voxel, paired=False, **more)
-    artery = lambda name, shape, voxel=0.05: body.add(name, shape, 'vessels', 'arteries', voxel=voxel, paired=False)
-    vein = lambda name, shape, voxel=0.05: body.add(name, shape, 'vessels', 'veins', voxel=voxel, paired=False)
+    artery = lambda name, shape, voxel=0.034: body.add(name, shape, 'vessels', 'arteries', voxel=voxel, paired=False)
+    vein = lambda name, shape, voxel=0.034: body.add(name, shape, 'vessels', 'veins', voxel=voxel, paired=False)
     ways = [passage(MITRAL, MITRAL_WAY, MITRAL_RADIUS - 0.07, 0.35, 0.6), passage(TRICUSPID, TRICUSPID_WAY, TRICUSPID_RADIUS - 0.07, 0.35, 0.6)]
     arteries = AORTA_OUTER.join(TRUNK_OUTER)
 

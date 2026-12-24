@@ -377,27 +377,30 @@ def cord_white():
         d = _smooth_max(d, -(_bar(x, v, (0, 1.2), (0, 0.42), 0.03, 0.03) * 1.0), 0.05); d = _smooth_max(d, 0.03 - _bar(x, v, (0, -1.2), (0, -1.0), 0.02, 0.0), 0.06)      # the deep front fissure and the shallow back groove
         d = _smooth_max(d, 0.02 - numpy.hypot(numpy.abs(x) - 0.62 * a, (v + 0.82) * b), 0.06); return numpy.maximum(d, numpy.abs(over) - numpy.where(s > 0.5, 0.12, 0.4))
     return Shape(f, _LOW, _HIGH).keep(CORD_TOP)
-ROOT_HEIGHTS = [152.0, 150.4, 148.75, 147.15, 145.7, 144.35, 142.65, 140.7, 138.6, 136.35, 133.8, 131.1, 128.3, 125.6, 122.75, 119.9, 116.8, 113.6, 110.4]      # the gaps between the vertebrae
+# the middle of each gap between the vertebrae, on the left (C3 to L1): its side, height and depth, and the half-width there is room for
+ROOT_GAPS = [(1.0, 151.95, -2.18, 0.13), (1.05, 150.35, -1.88, 0.13), (1.05, 148.76, -1.9, 0.13), (1.05, 147.25, -2.0, 0.13), (1.05, 145.93, -2.45, 0.13), (1.05, 144.8, -2.92, 0.13), (1.1, 143.08, -3.6, 0.15), (1.1, 141.36, -4.28, 0.13), (1.1, 139.13, -5.18, 0.1), (1.1, 136.7, -6.02, 0.1),
+             (1.1, 134.05, -6.47, 0.12), (1.1, 131.15, -6.72, 0.12), (1.1, 128.27, -6.62, 0.12), (1.1, 125.48, -6.18, 0.12), (1.1, 122.55, -5.62, 0.11), (1.1, 119.52, -4.93, 0.13), (1.1, 116.43, -4.19, 0.16), (1.1, 112.94, -3.34, 0.17), (1.15, 109.65, -2.4, 0.15)]
 def dura():
     """the sac round the cord, cut open at its lower end, with the sleeve of each spinal nerve"""
     line = CORD_LINE[:-2] + CANAL_BELOW[:2] + [(0, 106.5, -2.5), (0, 105.5, -2.45)]
     wide = [0.74, 0.8, 0.86, 0.88, 0.92, 0.92, 0.88, 0.8, 0.74, 0.7, 0.68, 0.68, 0.68, 0.68, 0.68, 0.7, 0.74, 0.8, 0.84, 0.86, 0.86, 0.86, 0.86]; deep = [0.63, 0.61, 0.6, 0.6, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62, 0.64, 0.66, 0.68, 0.68, 0.68, 0.68, 0.68, 0.68]
-    place, low, high = along_cord(line, wide, deep); points = curve(line)[0]; roots = numpy.stack([points[numpy.abs(points[:, 1] - y).argmin()] for y in ROOT_HEIGHTS]); tree = cKDTree(roots)
-    sleeves = join(*[cone(q + (0.45, 0.35, 0.15), q + (1.05, 0.05, 0.45), 0.17, 0.12) for q in roots])
+    place, low, high = along_cord(line, wide, deep); tree = cKDTree([(0, *gap[1:3]) for gap in ROOT_GAPS])
+    sleeves = join(*[cone((0.45, y + 0.12, z - 0.15), (x, y, z), 1.1 * room, room) for x, y, z, room in ROOT_GAPS])
     def f(p):
         x, y, over, t, (a, b) = place(p); k0 = numpy.hypot(x / a, y / b); d = (k0 - 1) * numpy.minimum(a, b); near = tree.query(p)[0] < 2.4; sleeve = numpy.full(len(p), 1.0)
         if near.any(): sleeve[near] = sleeves.f(numpy.stack([numpy.abs(p[near, 0]), p[near, 1], p[near, 2]], 1))
-        d = _smooth_min(d, sleeve, 0.2); return numpy.maximum(numpy.maximum(d, -d - 0.12), numpy.abs(over) - 0.4)
+        d = _smooth_min(d, sleeve, 0.1); return numpy.maximum(numpy.maximum(d, -d - 0.12), numpy.abs(over) - 0.4)
     return Shape(f, low - (0.8, 0, 0), high + (0.8, 0, 0)).keep(CORD_TOP).keep(half((0, 105.5, -2.45), (0, -1, 0)))
-CAUDA = [(112.6, 110.6, (1.7, 110.15, -2.1)), (112.2, 107.5, (1.7, 107.0, -2.1)), (111.9, 104.35, (1.8, 103.8, -2.15)), (111.5, 101.0, (1.85, 100.4, -2.1)), (111.2, 98.0, (2.1, 97.3, -2.5)),
-         (110.9, 94.0, (2.25, 93.0, -3.9)), (110.6, 92.0, (1.85, 91.1, -5.6)), (110.4, 90.2, (1.55, 89.4, -6.95)), (110.2, 89.0, (1.3, 88.0, -7.75))]      # where each root (L1 to S4) leaves the cord, where it turns out of the canal, and its end in the gap
+# where each root (L1 to S4) leaves the cord, where it turns out of the canal, and its way from there: through the gap to its ganglion, or down through the sacrum to its front opening
+CAUDA = [(112.6, 110.6, [(1.1, 109.95, -2.4), (1.7, 110.15, -2.1)]), (112.2, 107.5, [(0.95, 107.5, -2.39), (1.7, 107.0, -2.1)]), (111.9, 104.35, [(1.0, 104.33, -2.35), (1.8, 103.8, -2.15)]), (111.5, 101.0, [(1.02, 100.95, -2.47), (1.85, 100.4, -2.1)]), (111.2, 98.0, [(1.15, 97.9, -3.13), (2.1, 97.3, -2.5)]),
+         (110.9, 94.6, [(1.0, 94.0, -5.45), (1.65, 93.98, -5.42), (2.15, 93.5, -4.7), (2.25, 93.0, -3.9)]), (110.6, 92.6, [(0.65, 91.98, -6.95), (1.4, 91.87, -6.8), (1.8, 91.45, -6.2), (1.85, 91.1, -5.6)]), (110.4, 90.8, [(0.45, 90.12, -8.05), (1.15, 89.95, -7.83), (1.5, 89.65, -7.4), (1.55, 89.4, -6.95)]), (110.2, 89.3, [(0.4, 88.68, -8.8), (0.95, 88.57, -8.65), (1.25, 88.3, -8.2), (1.3, 88.0, -7.75)])]
 def cauda():
     """the roots that run on down below the end of the cord, leaving in pairs, and the thread that ties the cord to the tail bone"""
     canal = curve(CORD_LINE[-4:-1] + CANAL_BELOW, count=400)[0]; at = lambda y: canal[numpy.abs(canal[:, 1] - y).argmin()]; strands = [tube([tuple(at(y) - (0, 0, 0.1)) for y in (109.8, 107, 104, 101, 98, 95.5, 93, 91, 89.5, 88.2)], 0.045)]
-    for k, (start, leave, end) in enumerate(CAUDA):
+    for k, (start, leave, out) in enumerate(CAUDA):
         tilt = numpy.radians(8 + 9 * k); off = vec(0.58 * numpy.cos(tilt) + 0.05, 0, -0.42 * numpy.sin(tilt) + 0.1); room = lambda y: numpy.interp(y, [88, 91, 93.3, 95.6, 99], [0.35, 0.45, 0.6, 0.8, 1.0])
         between = [tuple(at(y) + off * room(y)) for y in numpy.linspace(start - 1.0, leave + 0.5, max(2, int((start - leave) / 2.5)))]
-        strands.append(tube([tuple(at(start) + (0.2, 0, -0.05))] + between + [tuple((at(leave) + vec(end)) / 2 + (0.1, 0.25, -0.05)), end], 0.07))
+        strands.append(tube([tuple(at(start) + (0.2, 0, -0.05))] + between + out, 0.07 if k < 5 else 0.05))
     one = join(*strands[1:]); return strands[0].join(one, one.mirror())
 
 # ---- the folds of dura between the halves of the brain, and under them

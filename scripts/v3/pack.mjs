@@ -12,7 +12,7 @@ const [source, target, only] = process.argv.slice(2);
 await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true;   // simplifying by a second quantity (the tendon marks) is one
 
 /* how far the drawn surface may lie from the full one, cm: at most this, and no more than a share of the structure's own size, so that a small part keeps its shape */
-const ERROR = { skeleton: 0.014, muscles: 0.022, organs: 0.014, vessels: 0.012, nerves: 0.014, skin: 0.014 }, SHARE = 0.0028;
+const ERROR = { skeleton: 0.02, muscles: 0.03, organs: 0.02, vessels: 0.012, nerves: 0.02, skin: 0.026 }, SHARE = 0.0028;
 
 function open(stem) {
   const index = JSON.parse(readFileSync(`${stem}.json`, 'utf8')), data = readFileSync(`${stem}.bin`);

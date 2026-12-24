@@ -16,9 +16,9 @@ HUMERUS_SHAFT = [(17.6, 137.0, -2.9), (18.35, 134, -2.75), (19.2, 131, -2.75), (
 ULNA_SHAFT = [(21.75, 108.6, -4.95), (22.4, 106.3, -4.6), (22.95, 103.6, -3.9), (23.2, 101, -3.0), (23.35, 98.3, -2.15), (23.5, 95.5, -1.3), (23.75, 92.5, -0.45), (24.15, 89.5, 0.4), (24.55, 87.3, 1.15)]
 RADIUS_SHAFT = [(23.85, 108.5, -3.1), (23.85, 107.2, -2.9), (24.0, 105.6, -2.3), (24.55, 103.6, -1.95), (25.05, 101, -1.85), (25.5, 98.3, -1.75), (25.95, 95.7, -1.35), (26.35, 93, -0.7), (26.7, 90.3, 0.15), (26.95, 88.2, 0.85), (27.05, 87.0, 1.2)]
 RADIAL_HEAD = vec(23.85, 108.6, -3.1)
-SCAPULA = dict(superior_angle=(8.4, 140.4, -7.9), inferior_angle=(9.35, 125.8, -10.1), spine_root=(6.5, 137.35, -10.0), acromion=(16.2, 141.4, -3.2), acromion_corner=(16.9, 140.7, -6.2), coracoid_tip=(13.35, 139.4, -0.5), notch=(10.95, 139.2, -4.75),
-               infraglenoid=(14.1, 135.7, -4.3), supraglenoid=(13.95, 139.5, -3.3), medial_border=[(8.4, 140.4, -7.9), (6.9, 138.8, -9.3), (6.15, 136.7, -10.1), (6.15, 134, -10.5), (6.6, 131.3, -11.0), (7.4, 128.6, -11.1), (8.6, 126.0, -10.5)],
-               lateral_border=[(14.0, 135.8, -4.4), (13.2, 133.4, -5.4), (12.0, 130.5, -6.9), (11.0, 128.1, -8.2), (10.0, 126.0, -9.5)], spine_crest=[(6.5, 137.3, -10.1), (9.2, 137.45, -10.2), (11.3, 138.2, -9.6), (13.2, 139.3, -8.5), (14.8, 140.2, -7.5)])
+SCAPULA = dict(superior_angle=(8.4, 140.4, -7.9), inferior_angle=(9.46, 125.8, -10.26), spine_root=(6.5, 137.35, -10.0), acromion=(16.2, 141.4, -3.2), acromion_corner=(16.9, 140.7, -6.2), coracoid_tip=(13.35, 139.4, -0.5), notch=(10.95, 139.2, -4.75),
+               infraglenoid=(14.1, 135.7, -4.3), supraglenoid=(13.95, 139.5, -3.3), medial_border=[(8.4, 140.4, -7.9), (6.9, 138.8, -9.3), (6.15, 136.7, -10.1), (6.15, 134, -10.5), (6.6, 131.3, -11.0), (7.4, 128.6, -11.1), (8.69, 126.0, -10.62)],
+               lateral_border=[(14.0, 135.8, -4.4), (13.46, 133.4, -5.77), (12.51, 130.5, -7.64), (11.48, 128.1, -8.9), (10.26, 126.0, -9.87)], spine_crest=[(6.5, 137.3, -10.1), (9.2, 137.45, -10.2), (11.3, 138.2, -9.6), (13.2, 139.3, -8.5), (14.8, 140.2, -7.5)])
 HUMERUS = dict(greater_tubercle=(19.3, 138.6, -2.6), lesser_tubercle=(17.0, 138.4, -0.6), groove=[(17.95, 140.0, -0.9), (18.15, 137, -1.05), (18.55, 133.5, -1.4)], deltoid_tuberosity=(21.1, 124.3, -2.9), medial_epicondyle=(18.7, 110.75, -3.7), lateral_epicondyle=(24.75, 111.1, -3.9))
 FOREARM = dict(olecranon=(21.5, 110.9, -5.5), coronoid=(21.7, 108.3, -2.5), ulnar_tuberosity=(22.3, 106.6, -3.55), radial_tuberosity=(23.6, 105.7, -1.5), radial_styloid=(28.5, 85.8, 1.7), ulnar_styloid=(24.45, 85.75, 1.0))
 CARPAL_CENTRES = dict(scaphoid=(27.0, 85.5, 1.75), lunate=(25.25, 85.45, 1.75), triquetral=(24.5, 84.6, 2.05), pisiform=(24.4, 84.6, 3.2), trapezium=(28.25, 84.55, 2.6), trapezoid=(27.65, 83.95, 2.0), capitate=(26.45, 84.3, 1.8), hamate=(25.15, 83.9, 2.0))
@@ -60,8 +60,8 @@ def scapula():
     s = {k: numpy.asarray(v, float) for k, v in SCAPULA.items()}
     # the blade: an outline on a slanting plane; how far its middle stands off the plane (hollow in front, over the ribs) and how thick it is, typed in at some places
     right, middle = unit((0.82, 0, 0.57)), vec(10, 133, -8.4); ahead = numpy.cross(right, (0, 1, 0)); flat = lambda q: numpy.stack([(numpy.asarray(q, float) - middle) @ right, numpy.asarray(q, float)[:, 1] - middle[1]], 1)
-    rim = [*SCAPULA['medial_border'][::-1], (9.1, 140.2, -7.1), (10.0, 139.8, -5.9), (10.5, 139.45, -5.3), (12.6, 139.0, -4.3), (13.9, 137.4, -4.2), *SCAPULA['lateral_border'], (9.4, 125.55, -10.15)]
-    inside = [(8.4, 138.4, -8.6), (10.0, 137.95, -7.45), (11.6, 137.6, -6.1), (8.0, 136.5, -9.7), (10.0, 136.2, -8.6), (12.0, 136.0, -6.8), (8.0, 133.8, -10.35), (10.0, 133.6, -9.4), (11.8, 133.5, -7.7), (8.2, 131.0, -10.7), (9.8, 130.8, -9.85), (11.1, 130.6, -8.55), (8.5, 128.4, -10.85), (9.5, 128.2, -10.3), (10.3, 128.1, -9.35), (9.35, 125.9, -10.1)]
+    rim = [*SCAPULA['medial_border'][::-1], (9.1, 140.2, -7.1), (10.0, 139.8, -5.9), (10.5, 139.45, -5.3), (12.6, 139.0, -4.3), (13.9, 137.4, -4.2), *SCAPULA['lateral_border'], (9.51, 125.55, -10.31)]
+    inside = [(8.4, 138.4, -8.6), (10.0, 137.95, -7.45), (11.6, 137.6, -6.1), (8.0, 136.5, -9.7), (10.0, 136.2, -8.6), (12.0, 136.0, -6.8), (8.0, 133.8, -10.35), (10.0, 133.6, -9.4), (11.91, 133.5, -7.86), (8.2, 131.0, -10.7), (10.0, 130.8, -10.14), (11.53, 130.6, -9.17), (8.5, 128.4, -10.85), (9.7, 128.2, -10.59), (10.7, 128.1, -9.92), (9.46, 125.9, -10.26)]
     known = numpy.array(rim + inside, float); stand = RBFInterpolator(flat(known), (known - middle) @ ahead, smoothing=0.02); thick = RBFInterpolator(flat(known), [0.24] * 7 + [0.15] * 3 + [0.35, 0.45] + [0.42, 0.36, 0.3, 0.28, 0.28] + [0.27] + [0.15, 0.15, 0.2, 0.16, 0.14, 0.22, 0.17, 0.14, 0.2, 0.18, 0.15, 0.2, 0.2, 0.18, 0.2, 0.26], kernel='linear', smoothing=0.02)
     blade = leaf(flat(rim), lambda q: stand(q), lambda q: thick(q).clip(0.13, 0.5), middle, right, (0, 1, 0))
     outer = sweep(s['lateral_border'], [0.7, 0.55, 0.45, 0.36, 0.2], [0.55, 0.42, 0.34, 0.28, 0.2], side=(0.5, 0, 0.9)); inner = sweep(s['medial_border'], [0.12, 0.2, 0.26, 0.25, 0.24, 0.26, 0.25])
@@ -71,7 +71,8 @@ def scapula():
     edge = sweep(crest, [0.24, 0.36, 0.42, 0.42, 0.5], [0.22, 0.28, 0.32, 0.34, 0.36], side=(0, 1, 0), cap=1.0)
     acromion = sweep([(13.9, 139.75, -7.95), (15.4, 140.5, -7.0), (16.35, 140.95, -5.1), (16.05, 141.3, -3.25)], [0.45, 0.85, 1.08, 0.95], [0.38, 0.42, 0.42, 0.36], side=[(0.45, 0.25, -0.85), (0.8, 0.0, -0.6), (1, -0.25, 0.05), (1, -0.2, 0.25)], power=2.6, cap=0.8)
     coracoid = sweep([(13.1, 138.4, -4.2), (12.55, 139.6, -3.35), (12.4, 140.1, -2.3), (12.85, 139.9, -1.25), (13.4, 139.35, -0.55)], [0.8, 1.05, 0.88, 0.75, 0.62], [0.6, 0.72, 0.62, 0.55, 0.5], side=(1, 0.3, 0.2), cap=0.8)
-    whole = blade.join(outer, k=1.0).join(inner, k=0.5).join(scapula_neck(), k=0.9).join(spine.cut(ball((14.75, 138.75, -5.75), 0.85), k=0.3), k=0.4).join(edge, k=0.35).join(acromion, k=0.45).join(coracoid, k=0.5)
+    corner = ellipsoid((9.5, 126.2, -10.3), (0.8, 0.95, 0.24), axes=[right, (0, 1, 0), ahead])          # the rounded lower corner, where the two borders meet
+    whole = blade.join(outer, k=1.0).join(inner, k=0.5).join(corner, k=0.6).join(scapula_neck(), k=0.9).join(spine.cut(ball((14.75, 138.75, -5.75), 0.85), k=0.3), k=0.4).join(edge, k=0.35).join(acromion, k=0.45).join(coracoid, k=0.5)
     whole = whole.cut(ball((11.0, 139.35, -4.75), 0.42), k=0.2).cut(ball(SHOULDER, 2.36), k=0.08)      # the notch for the suprascapular nerve; the socket
     end = clavicle().grow(0.14)
     return whole.cut(end, k=0.1).toned(lambda p: (numpy.abs(numpy.linalg.norm(p - SHOULDER, axis=1) - 2.36) < 0.06) & ((p - GLENOID) @ GLENOID_FACE > -0.7) | (end.f(p) < 0.05))

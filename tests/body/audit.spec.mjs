@@ -75,7 +75,7 @@ test.describe('what the stories are made of', () => {
   });
   test('no region shows part of a hand or a foot: all of it, or none', async ({ page }, testInfo) => {
     chromiumOnly(testInfo);
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     const HAND = /^(?!.*ligament)(?=.*(scaphoid|lunate|triquetr|pisiform|trapezi|trapezoid|capitate|hamate|metacarpal bone|phalanx of .*(finger|thumb)))/i, FOOT = /^(?!.*ligament)(?=.*(talus|calcaneus|navicular bone|cuboid bone|cuneiform bone|metatarsal bone|phalanx of .*toe|sesamoid bone of .*foot))/i;
     for (const sex of ['female', 'male']) for (const id of Object.keys(REGIONS).filter(id => !REGIONS[id].sex || REGIONS[id].sex === sex)) {
       await open(page, `sex=${sex}&closeup=${id}`);

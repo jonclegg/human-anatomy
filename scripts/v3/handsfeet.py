@@ -143,7 +143,7 @@ def toe(n, slim=1.0):
 
 def foot(sex='male'):
     man = sex == 'male'; slim = 1.0 if man else 0.95; firm = 1.0 if man else 0.6
-    shin = sweep([(7.75, 20, -3.4), (7.75, 16.5, -3.5), (7.75, 13, -3.6), (7.75, 9.5, -3.6), (7.9, 6.8, -3.3), (8.1, 4.6, -2.6)], numpy.array([1.2, 2.5, 3.0, 3.05, 3.15, 2.9]) * slim, numpy.array([1.2, 2.2, 2.75, 2.85, 3.0, 3.0]) * slim, cap=0.6, step=0.08)
+    shin = sweep([(7.75, 20, -3.4), (7.75, 16.5, -3.5), (7.75, 13, -3.6), (7.75, 9.5, -3.6), (7.9, 6.8, -3.3), (8.1, 4.6, -2.6)], numpy.array([1.2, 2.5, 2.9, 3.0, 3.15, 2.9]) * slim, numpy.array([1.2, 2.2, 2.65, 2.8, 3.0, 3.0]) * slim, cap=0.6, step=0.08)
     cord = sweep([(7.6, 18.5, -5.0), (7.5, 15.5, -6.4), (7.35, 12.5, -7.3), (7.25, 9.2, -7.9), (7.45, 6.0, -8.2), (7.9, 3.8, -7.8)], numpy.array([0.7, 1.1, 1.1, 1.1, 1.4, 1.95]) * slim, [0.6, 0.75, 0.75, 0.75, 0.95, 1.4], cap=0.7, step=0.08)                     # the Achilles tendon
     heel = lump((7.95, 2.65, -7.05), (2.75 * slim, 2.75, 3.1)).join(lump((8.05, 1.35, -6.7), (2.75 * slim, 1.7, 3.0)), k=1.0)
     inner = lump((5.35, 8.8, -3.3), (1.2, 1.6, 1.6)); outer = lump((10.35, 8.0, -4.7), (1.05, 1.8, 1.3), axes=[(1, 0, 0), (0, 1, 0.15), (0, -0.15, 1)]).join(sweep([(9.9, 14.0, -4.4), (10.25, 11.5, -4.7), (10.3, 8.5, -4.8)], [0.5, 0.9, 1.0]), k=0.6)                                                             # the ankle bones: the outer one lower and farther back
@@ -153,9 +153,9 @@ def foot(sex='male'):
     pads = sweep([(6.75, 1.1, 7.7), (8.6, 1.05, 8.35), (10.6, 1.0, 8.1), (12.3, 0.95, 6.9), (13.0, 0.95, 5.7)], numpy.array([1.5, 1.45, 1.4, 1.4, 1.3]) * slim, [1.12, 1.08, 1.0, 0.95, 0.95], side=(0.35, 0, 1), cap=0.7, step=0.08)                       # the ball of the foot
     webs = sweep([(8.2, 1.5, 9.9), (9.15, 1.5, 10.1), (10.8, 1.5, 9.9), (12.3, 1.42, 9.0), (13.5, 1.35, 7.5)], 0.95, 0.85, side=(0, 0, 1), cap=0.6, step=0.08)               # the skin between the roots of the toes
     behind = sweep([(9.9, 15.0, -5.3), (10.3, 11.5, -5.8), (10.2, 7.6, -6.0), (10.1, 5.2, -5.2)], [0.6, 0.85, 0.85, 0.7]).join(sweep([(5.6, 14.0, -4.9), (5.3, 10.5, -5.3), (5.3, 7.4, -5.5), (5.7, 5.0, -4.6)], [0.6, 0.85, 0.85, 0.7]), k=0.3)      # tendons behind the ankle bones
-    front = sweep([(8.0, 13.0, -1.4), (8.3, 9.6, -0.7), (8.7, 7.4, 0.5), (9.2, 5.7, 2.0)], [1.0, 1.3, 1.35, 1.0], [0.6, 0.85, 0.85, 0.6])                                       # and those in front
+    front = sweep([(7.8, 17.5, -2.6), (7.95, 13.0, -1.75), (8.3, 9.6, -0.8), (8.7, 7.4, 0.5), (9.2, 5.7, 2.0)], [0.4, 0.95, 1.3, 1.35, 1.0], [0.3, 0.6, 0.85, 0.85, 0.6])                                       # and those in front
     fill = sweep([(7.6, 18.0, -4.6), (7.6, 13.5, -5.4), (7.5, 9.5, -6.2), (7.6, 6.0, -6.4)], [0.8, 1.35, 1.35, 1.5], [0.8, 1.1, 1.25, 1.3])                                              # the fat between the shin and the tendon
-    body = shin.join(behind, front, fill, k=1.2).join(cord, k=1.3).join(heel, k=1.8).join(instep, k=1.6).join(inner_ray, k=1.4).join(outer_ray, k=2.2).join(lump((11.0, 3.6, 0.7), (1.5, 1.7, 3.6)), k=1.8).join(pads, k=1.3).join(webs, k=0.8).join(inner, k=1.2).join(outer, k=1.0)
+    body = shin.join(behind, front, fill, k=1.2).join(cord, k=1.3).join(heel, k=1.8).join(instep, k=1.6).join(inner_ray, k=1.4).join(outer_ray, k=2.2).join(lump((11.0, 3.6, 0.7), (1.5, 1.7, 3.6)), k=1.8).join(lump((10.75, 5.25, 0.6), (1.25, 1.25, 2.4)), k=1.8).join(pads, k=1.3).join(webs, k=0.8).join(inner, k=1.2).join(outer, k=1.0)
     for x, y, z in ((10.5, 7.2, -7.3), (5.2, 7.3, -7.2)): body = body.cut(lump((x + (1.3 if x > 8 else -1.3), y, z), (0.95, 1.9, 0.8)), k=1.2)      # the hollows beside the tendon
     body = body.cut(lump((4.1, -0.75, 0.7), (2.9, 2.1, 4.4), axes=[(1, 0, -0.1), (0, 1, 0), (0.1, 0, 1)]), k=2.0).join(lump((8.9, 1.75, 0.6), (1.7, 1.35, 4.6)), k=1.4)                              # the arch
     knuckles = [lump(vec(head) + (0, 0.65, 0), (0.6, 0.55, 0.8)) for _, head, *_ in METATARSALS[1:]]; body = body.join(*knuckles, k=0.7)

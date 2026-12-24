@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ENTRIES, SHOWN_WHEN_CHOSEN, REGIONS, DETAILS, STORIES, MOTIONS, NARRATION, SILENT } from './site.mjs';
+import { VERSION, NAME, ENTRIES, SHOWN_WHEN_CHOSEN, REGIONS, DETAILS, STORIES, MOTIONS, NARRATION, SILENT } from './site.mjs';
 
 /* the tests turn the sound on: it plays, but silently, so a test run is never heard on the machine it runs on */
 test.beforeEach(async ({ page }) => {
@@ -109,12 +109,12 @@ test.describe('both bodies', () => {
     await expect(page.locator('#sheetTitle')).toHaveText('Femur');
   });
 
-  test('fitted female parts say so, scanned ones say where they come from', async ({ page }) => {
+  test('a part\'s sheet says where its shape comes from', async ({ page }) => {
     await open(page, { sex: 'female', view: 'skeleton' });
     await model(page, () => window.bodyModel.selectEntry('humerus'));
-    await expect(page.locator('#sheet .source em')).toHaveText('Fitted');
+    await expect(page.locator('#sheet .source')).toContainText(VERSION === 3 ? 'shaped to the proportions' : 'Fitted');
     await model(page, () => window.bodyModel.selectEntry('uterus'));
-    await expect(page.locator('#sheet .source')).toContainText('Visible Human Female');
+    await expect(page.locator('#sheet .source')).toContainText(VERSION === 3 ? 'from anatomical descriptions' : 'Visible Human Female');
   });
 });
 
@@ -145,7 +145,7 @@ test.describe('clothing', () => {
       expect(await model(page, index => window.bodyModel.opacityOf(index), skin)).toBe(1);
       expect(await model(page, () => window.bodyModel.clothing())).toMatchObject({ shown: true, opacity: 1 });
       expect((await model(page, () => window.bodyModel.clothing())).triangles).toBeGreaterThan(500);   // modelled garments: his cut-off jeans are about 700 triangles
-      if (sex === 'male') expect(await model(page, index => window.bodyModel.opacityOf(index), await model(page, () => window.bodyModel.findPart('Pubic hair')))).toBe(0);
+      if (sex === 'male' && VERSION !== 3) expect(await model(page, index => window.bodyModel.opacityOf(index), await model(page, () => window.bodyModel.findPart('Pubic hair')))).toBe(0);
       await page.locator('#contentsBtn').click();
       await expect(page.locator('[data-toggle="clothed"]')).toHaveCount(0);
     });
@@ -227,15 +227,15 @@ test.describe('parts', () => {
     await expect(page.locator('#sheetTitle')).toContainText(/renal artery/i);
   });
 
-  test('both bodies have more than 2,800 structures (2,900 in version 1), with Z-Anatomy\'s additions credited', async ({ page }) => {
+  test('both bodies have more than 2,800 structures (2,900 in version 1), those version 1 took from Z-Anatomy among them', async ({ page }) => {
     for (const sex of ['male', 'female']) {
       await open(page, { sex });
       const found = await model(page, () => ({ count: window.bodyModel.body().parts.length, entries: window.bodyModel.entries() }));
-      expect(found.count, sex).toBeGreaterThan(process.env.BODY_SITE === 'v2' ? 2800 : 2900);
+      expect(found.count, sex).toBeGreaterThan(VERSION === 1 ? 2900 : 2800);
       expect(found.entries, sex).toEqual(expect.arrayContaining(['latissimusDorsi', 'rectusAbdominis', 'facialMuscles', 'thyroid', 'lymphNodes', 'legNerves', 'armNerves', 'brachialPlexus']));
     }
     await model(page, () => window.bodyModel.selectEntry('thyroid'));
-    await expect(page.locator('#sheet .source')).toContainText('Z-Anatomy');
+    await expect(page.locator('#sheet .source')).toContainText(VERSION === 3 ? 'Our own model' : 'Z-Anatomy');
   });
 
   for (const sex of ['male', 'female']) {
@@ -295,7 +295,7 @@ test.describe('picking and the sheet', () => {
     const segment = await model(page, () => { const parts = window.bodyModel.body().parts, index = parts.findIndex(part => /(segment|lobe) of left lung$/.test(part.name)); return { index, name: parts[index]?.name }; });
     expect(segment.index).toBeGreaterThan(-1);
     const chosen = await model(page, index => { window.bodyModel.selectPart(index); return window.bodyModel.state.selection.parts.map(other => window.bodyModel.sideOf(other)); }, segment.index);
-    expect(chosen.length).toBeGreaterThan(process.env.BODY_SITE === 'v2' ? 1 : 5);
+    expect(chosen.length).toBeGreaterThan(VERSION === 1 ? 5 : 1);
     expect(new Set(chosen)).toEqual(new Set(['left']));
     await expect(page.locator('#sheetTitle')).toHaveText('Lungs');
     await expect(page.locator('#sheet .aka')).toContainText(segment.name);
@@ -460,28 +460,37 @@ test.describe('close-ups', () => {
   });
   test('female: the modelled vulva, clitoris and urethra sit in her pelvis and meet her scanned organs', async ({ page }) => {
     await open(page, { sex: 'female', view: 'organs' });
-    const seen = await model(page, () => {
+    const seen = await model(page, version => {
       const m = window.bodyModel, parts = m.body().parts, named = name => { const part = parts.find(item => item.name === name); if (!part) throw new Error(`no ${name}`); return part; };
-      const hips = [named('Left hip bone'), named('Right hip bone')], modelled = parts.filter(part => part.source === 'Wooten Labs' && part.group !== 'breast');   // the breast's small parts are modelled too, on her chest
+      const hips = [named('Left hip bone'), named('Right hip bone')], modelled = parts.filter(part => (version === 3 ? part.own && /clitor|labium|mons pubis|vestib|hymen|urethra|perineal|bulbospong|ischiocavern/i.test(part.name) : part.source === 'Wooten Labs') && part.group !== 'breast');   // the breast's small parts are modelled too, on her chest
       const box = { min: [0, 1, 2].map(c => Math.min(...hips.map(hip => hip.min[c]))), max: [0, 1, 2].map(c => Math.max(...hips.map(hip => hip.max[c]))) };
-      const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), anus = parts.find(part => /external anal sphincter$/i.test(part.name)), meatus = named('External urethral orifice');
+      const crura = [named('Left crus of clitoris'), named('Right crus of clitoris')], urethra = named('Urethra'), bladder = named('Urinary bladder'), vagina = named('Vagina'), hymen = named('Hymen'), glans = named('Glans of clitoris'), shaft = named('Body of clitoris'), hood = named('Prepuce of clitoris'), anus = parts.find(part => /external anal sphincter$/i.test(part.name)), meatus = named('External urethral orifice');
       return {
         modelled: modelled.length, sources: [...new Set(modelled.map(part => part.layer))].sort(),
         outsidePelvis: modelled.filter(part => part.centre[0] < box.min[0] || part.centre[0] > box.max[0] || part.centre[1] > box.max[1] || part.centre[1] < box.min[1] - 6).map(part => part.name),
         clitorisSpan: Math.max(...crura.map(crus => crus.max[0])) - Math.min(...crura.map(crus => crus.min[0])),
         glansWidth: glans.max[0] - glans.min[0],
+        bodyWidth: shaft.max[0] - shaft.min[0], bodyReach: Math.hypot(...shaft.max.map((value, c) => value - shaft.min[c])), hoodWidth: hood.max[0] - hood.min[0], hoodHeight: hood.max[1] - hood.min[1],
+        cruraBelowArch: named('Pubic symphysis').min[1] - Math.max(...crura.map(crus => crus.max[1])),
         urethraLength: Math.hypot(...urethra.max.map((value, c) => value - urethra.min[c])),
         urethraToBladder: bladder.min[1] - urethra.max[1],
         vaginaToOpening: Math.hypot(vagina.centre[0] - hymen.centre[0], vagina.min[1] - hymen.centre[1]),
         midline: Math.abs(glans.centre[0]),
         openingToAnus: hymen.centre[2] - anus.centre[2], clitorisBehindSymphysisFront: named('Pubic symphysis').max[2] - glans.centre[2], clitorisBehindSymphysisBack: named('Pubic symphysis').min[2] - glans.centre[2], meatusToOpening: meatus.centre[2] - hymen.centre[2],
       };
-    });
+    }, VERSION);
     expect(seen.modelled).toBeGreaterThanOrEqual(24);
     expect(seen.sources).toEqual(['muscles', 'organs', 'skin']);
     expect(seen.outsidePelvis).toEqual([]);
     expect(seen.clitorisSpan).toBeGreaterThan(6); expect(seen.clitorisSpan).toBeLessThan(12);   // across the two crura, along the pubic arch
     expect(seen.glansWidth).toBeGreaterThan(0.3); expect(seen.glansWidth).toBeLessThan(1);      // 3–10 mm (Lloyd 2005)
+    /* the body is about 25 mm long and 9 wide, the hood 23 mm measured over its curve (Longhurst 2024). Version 3's first ones were
+       nearly twice that, and its crura hung 2 cm below the pubic arch they are fixed to. (Version 1's hood is wider than this.) */
+    if (VERSION > 1) {
+      expect(seen.bodyWidth).toBeLessThan(1.1); expect(seen.bodyReach).toBeGreaterThan(2); expect(seen.bodyReach).toBeLessThan(3.5);
+      expect(seen.hoodWidth).toBeLessThan(1.3); expect(seen.hoodHeight).toBeLessThan(1.6);
+      expect(seen.cruraBelowArch).toBeLessThan(1.3);
+    }
     expect(seen.urethraLength).toBeGreaterThan(3); expect(seen.urethraLength).toBeLessThan(6.5);
     expect(seen.urethraToBladder).toBeLessThan(0.3);   // it reaches the bladder
     expect(seen.vaginaToOpening).toBeLessThan(1.5);    // the vagina comes down to the opening
@@ -747,7 +756,7 @@ test.describe('navigation', () => {
     await page.keyboard.press('Enter');
     await settle(page);
     expect(await place(page)).toMatchObject({ region: 'heart', entry: 'heartMitralValve' });
-    await expect(page.locator('.trail')).toHaveText(/^\s*Human Anatomy\s*›Heart›Mitral valve\s*$/);
+    await expect(page.locator('.trail')).toHaveText(new RegExp(`^\\s*${NAME}\\s*›Heart›Mitral valve\\s*$`));
     await page.locator('#homeBtn').click();
     await settle(page);
     expect(await place(page)).toEqual({ region: null, view: 'body', entry: null, story: null, contents: false });
@@ -920,12 +929,12 @@ test.describe('anatomy', () => {
     test.skip(testInfo.project.name !== 'chromium', 'geometry, checked once');
     await open(page, { sex: 'female' });
     const waist = await model(page, () => {
-      const m = window.bodyModel, skin = m.findPart('Skin'), points = m.points(skin), height = m.size('skin').y;
+      const m = window.bodyModel, skin = m.findPart('Skin'), points = m.points(skin, Infinity), height = m.size('skin').y;
       /* the narrowest trunk width between the hips and the ribs, and the depth there. Her forearms hang beside her
          waist: the trunk is the run of points through the midline with no gap of 3 cm across. */
       let best = null;
       for (let y = 0.56 * height; y <= 0.66 * height; y += 0.5) {
-        const across = points.filter(p => Math.abs(p[1] - y) < 1.5).sort((a, b) => a[0] - b[0]);   // the hook samples about 2,000 of the skin's points
+        const across = points.filter(p => Math.abs(p[1] - y) < 1.5).sort((a, b) => a[0] - b[0]);   // versions 1 and 2 give about 2,000 of the skin's points, version 3 all of them: it has few where the skin is smooth
         const start = across.findIndex(p => p[0] >= 0);
         if (start < 1) continue;
         let low = start - 1, high = start;
@@ -938,7 +947,7 @@ test.describe('anatomy', () => {
       }
       return { ...best, source: m.part(skin).source };
     });
-    expect(waist.source).toBe('MakeHuman');
+    expect(waist.source).toBe(VERSION === 3 ? 'Wooten Labs' : 'MakeHuman');
     expect(waist.width, 'a waist was measured').toBeDefined();
     expect(waist.width, 'waist width').toBeLessThan(28);
     expect(waist.depth, 'waist depth').toBeLessThan(21);
@@ -947,8 +956,8 @@ test.describe('anatomy', () => {
   const RANGES = {
     male: { height: [160, 190], femur: [42, 52], humerus: [28, 37], tibia: [33, 43], kidney: [9, 13.5], heart: [10, 15], spleen: [8, 14], trachea: [9, 15], spinalCord: [38, 50], pelvisWidth: [24, 32] },
     /* her scanned heart is about 15.5 cm long, above the usual 12–14 cm; the Visible Human Female was 59 and died of a heart
-       attack, so this range allows for her heart as scanned rather than a typical one */
-    female: { height: [150, 180], femur: [38, 48], humerus: [25, 34], tibia: [30, 40], kidney: [9, 13.5], heart: [9, 16.5], spleen: [8, 14], trachea: [8, 14], spinalCord: [35, 48], pelvisWidth: [25, 34], uterus: [5, 10] },
+       attack, so this range allows for her heart as scanned rather than a typical one. Version 3's heart is modelled at a typical size */
+    female: { height: [150, 180], femur: [38, 48], humerus: [25, 34], tibia: [30, 40], kidney: [9, 13.5], heart: VERSION === 3 ? [9, 14] : [9, 16.5], spleen: [8, 14], trachea: [8, 14], spinalCord: [35, 48], pelvisWidth: [25, 34], uterus: [5, 10] },
   };
   for (const sex of ['male', 'female']) {
     test(`${sex}: every measurement falls inside its published range`, async ({ page }, testInfo) => {
@@ -974,6 +983,7 @@ test.describe('anatomy', () => {
 
     test(`${sex}: bone and muscle stay inside the skin`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'geometry, checked once');
+      test.setTimeout(480_000);   // 6,000 points against every triangle of the skin
       await open(page, { sex, view: 'muscles' });
       const share = await model(page, () => {
         const m = window.bodyModel, parts = m.body().parts, skin = [m.findPart('Skin')];

@@ -1,5 +1,5 @@
 // Takes the README's pictures (docs/*.png), its walkthrough (docs/demo.gif) and the picture a shared link shows
-// (site/body/img/share.png, 1200 x 630; with BODY_SITE=v2, site/v2's) from the site as it is served.
+// (site/body/img/share.png, 1200 x 630; with BODY_SITE=v2 or v3, that version's) from the site as it is served.
 // Usage: node scripts/body/readme-shots.mjs [share|stills|demo]     (share: only the shared link's picture; needs the site served: npm run serve:body; the demo needs ffmpeg)
 import { chromium, devices } from '@playwright/test';
 import { execFileSync } from 'node:child_process';

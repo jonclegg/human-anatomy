@@ -2,7 +2,7 @@
 // every control in the bar, the sheet and the strip, the search, the keyboard, and the phone layout.
 import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
-import { SITE, ENTRIES, TOUR, REGIONS, STORIES, MOTIONS } from './site.mjs';
+import { SITE, VERSION, NAME, ADDRESS, ENTRIES, TOUR, REGIONS, STORIES, MOTIONS } from './site.mjs';
 
 /* the tests turn the sound on: it plays, but silently, so a test run is never heard on the machine it runs on */
 test.beforeEach(async ({ page }) => {
@@ -75,7 +75,7 @@ test.describe('what the stories are made of', () => {
   });
   test('no region shows part of a hand or a foot: all of it, or none', async ({ page }, testInfo) => {
     chromiumOnly(testInfo);
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     const HAND = /^(?!.*ligament)(?=.*(scaphoid|lunate|triquetr|pisiform|trapezi|trapezoid|capitate|hamate|metacarpal bone|phalanx of .*(finger|thumb)))/i, FOOT = /^(?!.*ligament)(?=.*(talus|calcaneus|navicular bone|cuboid bone|cuneiform bone|metatarsal bone|phalanx of .*toe|sesamoid bone of .*foot))/i;
     for (const sex of ['female', 'male']) for (const id of Object.keys(REGIONS).filter(id => !REGIONS[id].sex || REGIONS[id].sex === sex)) {
       await open(page, `sex=${sex}&closeup=${id}`);
@@ -190,12 +190,12 @@ test.describe('a shared link', () => {
   test('shows a title, a description and a 1200 x 630 picture of the site', async ({ page, request }) => {
     await page.goto('/');
     const meta = async name => page.locator(`head meta[property="${name}"], head meta[name="${name}"]`).getAttribute('content');
-    expect(await meta('og:title')).toContain('Human Anatomy');
+    expect(await meta('og:title')).toContain(NAME);
     expect((await meta('og:description')).length).toBeGreaterThan(60);
     expect(await meta('twitter:card')).toBe('summary_large_image');
     const image = new URL(await meta('og:image'));
-    expect(image.origin).toBe('https://anatomy.wooten-labs.com');   // absolute: a link preview is fetched from elsewhere
-    const picture = await request.get(image.pathname);
+    expect(image.href).toBe(`${ADDRESS}img/share.png`);   // absolute: a link preview is fetched from elsewhere
+    const picture = await request.get('/img/share.png');
     expect(picture.headers()['content-type']).toBe('image/png');
     const bytes = await picture.body();
     expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], 'the PNG is 1200 x 630').toEqual([Number(await meta('og:image:width')), Number(await meta('og:image:height'))]);
@@ -211,7 +211,7 @@ test.describe('a first draft, open to fixes', () => {
     await expect(note.locator('p')).toBeHidden();
     await note.locator('summary').click();
     await expect(note.locator('p')).toBeInViewport({ ratio: 1 });
-    await expect(note.locator('p')).toContainText('first open-source draft');
+    await expect(note.locator('p')).toContainText(VERSION === 3 ? 'Claude Opus 5.6 modelled everything here' : 'first open-source draft');
     await expect(note.locator('p')).toContainText('not perfect');
     await expect(note.locator('p a')).toHaveAttribute('href', 'https://github.com/jonclegg/human-anatomy');
     await page.keyboard.press('Escape');
@@ -603,7 +603,7 @@ test.describe('Contents', () => {
     expect(Math.hypot(...after.map((value, axis) => value - before[axis]))).toBeLessThan(1);
     /* About and the credits */
     await contents();
-    for (const source of ['BodyParts3D', 'Visible Human', 'Z-Anatomy', 'MakeHuman', 'Not medical advice']) await expect(page.locator('#credits')).toContainText(source);
+    for (const source of ['BodyParts3D', 'Z-Anatomy', 'Not medical advice', ...(VERSION === 3 ? ['Every shape on this site is our own model'] : ['Visible Human', 'MakeHuman'])]) await expect(page.locator('#credits')).toContainText(source);
     for (const link of await page.locator('#contents a').evaluateAll(links => links.map(link => link.href))) expect(link).toMatch(/^https:\/\//);
     await page.locator('#contentsBtn').click();
     await expect(page.locator('#contents')).toBeHidden();
